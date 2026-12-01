@@ -583,7 +583,6 @@ FROM `am360-demo.am360_raw.transactions`
 WHERE investor_id = 'INV-000123'
   AND transaction_status = 'SETTLED'
 GROUP BY month
-HAVING net_flow != 0 OR COUNT(*) &gt; 0
 ORDER BY month;</code></pre>
   <p class="qa-label">Expected output</p>
   <div class="tbl"><table><thead><tr><th>month</th><th class="num">net_flow</th><th>note</th></tr></thead><tbody>

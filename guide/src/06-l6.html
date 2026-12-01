@@ -295,3 +295,337 @@ GROUP BY ui.ssot__Id__c</code></pre>
       <tr><td>Can't select the CI in a segment</td><td>Dimension isn't the segment entity's ID, or it is a streaming insight</td><td>Rebuild with a unified ID dimension; use a batch CI</td></tr>
     </tbody>
   </table></div>
+
+  <h2 id="l6-c">Part C · The ten Asset Management 360 metrics</h2>
+  <p><span class="tag lab">Lab</span> Every metric below follows the same template. The SQL is <b>Data 360 SQL, illustrative</b>: it uses this guide's naming pattern (see <a href="#l4">Level 4</a>) and ruleset ID <code>AM36</code>. Confirm object and field API names, date functions and standard DMO field names in your org before saving. The as-of date is 2026-12-01. In production, <code>CURRENT_DATE</code> supplies it.</p>
+  <aside class="callout note"><p class="callout-t">Assumptions used by the SQL</p><ul>
+    <li>BigQuery facts (commitments, transactions) carry <code>Investor_Id__c</code>, which equals the BigQuery Individual's source ID, so they join to <code>UnifiedLinkssotIndividualAm36__dlm.SourceRecordId__c</code>.</li>
+    <li><b>Option B (BigQuery-only lab):</b> opportunities, cases and engagements also carry <code>Investor_Id__c</code>, mapped as a custom field onto the standard DMO or a custom DMO. In <b>Option A (full stack)</b> you join Opportunity/Case through the CRM Contact or Account ID and MCE engagement through the subscriber key. The pattern is identical; only the join key changes.</li>
+    <li>Standard DMO field names such as <code>ssot__Amount__c</code>, <code>ssot__IsClosed__c</code>, <code>ssot__Priority__c</code> and <code>ssot__CaseStatus__c</code> are shown as <b>illustrative</b>. Read the real names from your Opportunity and Case DMOs.</li>
+  </ul></aside>
+
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Metric</th><th>CI / measure alias</th><th>John Smith</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Total Investor Commitment</td><td><code>total_commitment__c</code></td><td class="num">€2,000,000</td></tr>
+      <tr><td>2</td><td>Actual (Net) Invested Amount</td><td><code>net_invested__c</code></td><td class="num">€1,300,000</td></tr>
+      <tr><td>3</td><td>Number of Funds</td><td><code>fund_count__c</code></td><td class="num">3</td></tr>
+      <tr><td>4</td><td>Fund Diversification Score</td><td><code>diversification_score__c</code></td><td class="num">0.62</td></tr>
+      <tr><td>5</td><td>Total Active Opportunity Value</td><td><code>active_opportunity_value__c</code></td><td class="num">€500,000</td></tr>
+      <tr><td>6</td><td>Investor Engagement Score (90 days)</td><td><code>engagement_score_90d__c</code></td><td class="num">33</td></tr>
+      <tr><td>7</td><td>Open Service Case Count</td><td><code>open_case_count__c</code></td><td class="num">1</td></tr>
+      <tr><td>8</td><td>Investor Risk Indicator</td><td><code>risk_points__c</code> → band</td><td class="num">3 → MEDIUM</td></tr>
+      <tr><td>9</td><td>Upcoming Fund Maturity</td><td><code>days_to_nearest_maturity__c</code></td><td class="num">104 days</td></tr>
+      <tr><td>10</td><td>Investor Lifetime Value</td><td><code>lifetime_committed_capital__c</code> (proxy)</td><td class="num">€2,000,000 (proxy)</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- METRIC 1 -->
+  <h3 id="l6-m1">Metric 1 · Total Investor Commitment</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"Show how much capital the investor has legally promised to our funds." This drives the High-Value segment (≥ €1M).</dd>
+    <dt>Definition</dt><dd>Sum of <code>commitment_amount</code> for commitments with status ACTIVE. FULFILLED and CANCELLED are excluded; lifetime commitments are metric 10. A commitment is a promise, <b>not</b> money transferred.</dd>
+    <dt>Source data</dt><dd>BigQuery <code>commitments</code></dd>
+    <dt>Model dependencies</dt><dd><code>Investment_Commitment__dlm</code> (Commitment_Amount__c, Commitment_Status__c, Investor_Id__c, Fund_Id__c), Unified Link and Unified Individual (AM36)</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT
+  ui.ssot__Id__c                 AS unified_investor_id__c,
+  SUM(c.Commitment_Amount__c)    AS total_commitment__c
+FROM Investment_Commitment__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = c.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE c.Commitment_Status__c = 'ACTIVE'
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>CI configuration:</b> CI "Investor Portfolio Metrics" (<code>Investor_Portfolio_Metrics__cio</code>), dimension <code>unified_investor_id__c</code>, measure <code>total_commitment__c</code> (number, currency display EUR), schedule every 24 h after identity resolution. Metrics 1–4 can share this CI by adding measures. Here they are shown separately for clarity.</p>
+  <p><b>Expected for John:</b> 1,000,000 + 600,000 + 400,000 = <b>€2,000,000</b>.</p>
+  <p><b>Validation:</b> The BigQuery query in Part A (GROUP BY investor) returns 2,000,000 for INV-000123. Compare the counts of investors with commitments in BigQuery vs CI rows; the difference should equal the unmerged and institutional records.</p>
+  <p><b>Common errors:</b> including CANCELLED commitments; joining transactions in the same query (fan-out); grouping by <code>Investor_Id__c</code>, which gives a per-source total rather than per person.</p>
+
+  <!-- METRIC 2 -->
+  <h3 id="l6-m2">Metric 2 · Actual (Net) Invested Amount</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"How much money has the investor actually put to work, net of corrections and withdrawals?" Relationship managers must never confuse this with commitment.</dd>
+    <dt>Definition</dt><dd><b>Net Invested Amount</b> = settled contributions (CAPITAL_CALL + SUBSCRIPTION) − settled REVERSALs − settled REDEMPTIONs. PENDING and FAILED rows are excluded. <b>Distributions are not subtracted</b>: they are returns paid out and are reported separately as Total Distributions.</dd>
+    <dt>Source data</dt><dd>BigQuery <code>transactions</code> (amount always positive; sign derived from type)</dd>
+    <dt>Model dependencies</dt><dd><code>Investment_Transaction__dlm</code> (Amount__c, Transaction_Type__c, Transaction_Status__c, Investor_Id__c), Unified Link and Unified Individual</dd>
+  </dl>
+  <div class="tbl"><table>
+    <thead><tr><th>Layer</th><th>Calculation for John</th><th class="num">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Gross settled contributions</td><td>400k + 250k + 300k + 400k + 100k (TXN-9001…9005)</td><td class="num">€1,450,000</td></tr>
+      <tr><td>Paid-in capital</td><td>− 100k reversal (TXN-9006 reverses TXN-9005)</td><td class="num">€1,350,000</td></tr>
+      <tr><td><b>Net Invested Amount</b></td><td>− 50k redemption (TXN-9008)</td><td class="num"><b>€1,300,000</b></td></tr>
+      <tr><td>Excluded: pending</td><td>TXN-9007 capital call, PENDING</td><td class="num">€150,000</td></tr>
+      <tr><td>Reported separately</td><td>Total Distributions (TXN-9009)</td><td class="num">€80,000</td></tr>
+      <tr><td>Derived</td><td>Unfunded commitment = commitment − paid-in per commitment: PE 350k + INF 300k + RE 0</td><td class="num">€650,000</td></tr>
+    </tbody>
+  </table></div>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT
+  ui.ssot__Id__c AS unified_investor_id__c,
+  SUM(CASE WHEN t.Transaction_Type__c IN ('CAPITAL_CALL','SUBSCRIPTION') THEN t.Amount__c ELSE 0 END)
+                                                         AS gross_contributions__c,
+  SUM(CASE WHEN t.Transaction_Type__c IN ('CAPITAL_CALL','SUBSCRIPTION') THEN t.Amount__c
+           WHEN t.Transaction_Type__c = 'REVERSAL'                       THEN -t.Amount__c
+           ELSE 0 END)                                   AS paid_in_capital__c,
+  SUM(CASE WHEN t.Transaction_Type__c IN ('CAPITAL_CALL','SUBSCRIPTION') THEN t.Amount__c
+           WHEN t.Transaction_Type__c IN ('REVERSAL','REDEMPTION')       THEN -t.Amount__c
+           ELSE 0 END)                                   AS net_invested__c,
+  SUM(CASE WHEN t.Transaction_Type__c = 'DISTRIBUTION' THEN t.Amount__c ELSE 0 END)
+                                                         AS total_distributions__c
+FROM Investment_Transaction__dlm t
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = t.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE t.Transaction_Status__c = 'SETTLED'
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>CI configuration:</b> add the four measures to Investor Portfolio Metrics, or create "Investor Cash Flows" (<code>Investor_Cash_Flows__cio</code>); 24 h schedule.</p>
+  <p><b>Expected for John:</b> gross 1,450,000 · paid-in 1,350,000 · <b>net 1,300,000</b> · distributions 80,000.</p>
+  <p><b>Validation:</b> Reproduce in BigQuery with the CASE query from Part A and reconcile against the transaction ledger. Check edge cases: a reversal whose original is still PENDING; a FAILED capital call (excluded); a redemption larger than paid-in, which should be flagged by a data-quality check.</p>
+  <p><b>Common errors:</b> summing raw <code>amount</code> without signs (gives 1,680,000 for John's settled rows); subtracting distributions; including PENDING; counting a reversal and also removing its original row (double removal).</p>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"Commitment is the promise, €2 million for John. Net invested is cash actually deployed: settled capital calls and subscriptions, minus reversals and redemptions, which is €1.3 million. I exclude pending transactions and report distributions separately, because a distribution is a return on capital, not a withdrawal of the investment. I expose gross, paid-in and net as separate measures so finance can reconcile each layer."</p></aside>
+
+  <!-- METRIC 3 -->
+  <h3 id="l6-m3">Metric 3 · Number of Funds</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"In how many of our funds does the investor participate?" This drives the Diversified Investors segment (≥ 3).</dd>
+    <dt>Definition</dt><dd>Count of distinct <code>fund_id</code> across ACTIVE commitments. A second measure counts distinct asset classes.</dd>
+    <dt>Source data</dt><dd><code>commitments</code>, <code>funds</code></dd>
+    <dt>Model dependencies</dt><dd><code>Investment_Commitment__dlm</code> → <code>Fund__dlm</code> (N:1 on Fund_Id__c), Unified Link and Unified Individual</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT
+  ui.ssot__Id__c                      AS unified_investor_id__c,
+  COUNT(DISTINCT c.Fund_Id__c)        AS fund_count__c,
+  COUNT(DISTINCT f.Asset_Class__c)    AS asset_class_count__c
+FROM Investment_Commitment__dlm c
+JOIN Fund__dlm f                          ON f.Fund_Id__c = c.Fund_Id__c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = c.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE c.Commitment_Status__c = 'ACTIVE'
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>Expected for John:</b> fund_count <b>3</b>, asset_class_count <b>3</b>. (Lukas 4, Nordlicht 3 in the account-level variant, Maria 1, Sophie 1.)</p>
+  <p><b>Validation:</b> <code>SELECT investor_id, COUNT(DISTINCT fund_id) … GROUP BY investor_id</code> in BigQuery.</p>
+  <p><b>Common errors:</b> <code>COUNT(*)</code> instead of <code>COUNT(DISTINCT)</code> (two commitments to the same fund count twice); inner join to Fund dropping commitments whose fund isn't ingested yet.</p>
+
+  <!-- METRIC 4 -->
+  <h3 id="l6-m4">Metric 4 · Fund Diversification Score</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"Is the investor's exposure concentrated in one fund?" Fund count alone doesn't distinguish 98/1/1 from 34/33/33. This is a relationship insight, <b>not</b> investment advice.</dd>
+    <dt>Definition</dt><dd>Diversification = 1 − HHI, where HHI (Herfindahl–Hirschman Index) = Σ (fund share of the investor's active commitment)². The range is 0 (all in one fund) towards 1 (evenly spread).</dd>
+    <dt>Source data</dt><dd><code>commitments</code></dd>
+    <dt>Model dependencies</dt><dd><code>Investment_Commitment__dlm</code>, Unified Link and Unified Individual; requires a per-investor total (subquery)</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate subquery support and names in org"><code>SELECT
+  ui.ssot__Id__c AS unified_investor_id__c,
+  1 - SUM( (fc.fund_amount / tot.total_amount) * (fc.fund_amount / tot.total_amount) )
+                 AS diversification_score__c
+FROM (
+    SELECT Investor_Id__c, Fund_Id__c, SUM(Commitment_Amount__c) AS fund_amount
+    FROM Investment_Commitment__dlm
+    WHERE Commitment_Status__c = 'ACTIVE'
+    GROUP BY Investor_Id__c, Fund_Id__c
+) fc
+JOIN (
+    SELECT Investor_Id__c, SUM(Commitment_Amount__c) AS total_amount
+    FROM Investment_Commitment__dlm
+    WHERE Commitment_Status__c = 'ACTIVE'
+    GROUP BY Investor_Id__c
+) tot ON tot.Investor_Id__c = fc.Investor_Id__c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = fc.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>Expected for John:</b> shares 0.5, 0.3, 0.2 → HHI = 0.25 + 0.09 + 0.04 = 0.38 → <b>0.62</b>.</p>
+  <p><b>Validation:</b> Compute by hand for 3 investors. A single-fund investor (Maria, Sophie) must return 0.</p>
+  <p><b>Common errors:</b> integer division (cast to decimal if amounts are integers); if one person has commitments under two source investor IDs, shares should be computed per <i>unified</i> person (aggregate by unified ID in the inner queries for full rigour); presenting it as a suitability measure.</p>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Subqueries in FROM/JOIN are used here. Documentation confirms subqueries in WHERE and JOIN. If the CI editor rejects derived tables, pre-aggregate fund amounts with a batch Data Transform into a DLO, map it, and compute the score from there.</p></aside>
+
+  <!-- METRIC 5 -->
+  <h3 id="l6-m5">Metric 5 · Total Active Opportunity Value</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"Is there live pipeline with this investor, and how big?" This feeds High-Potential (with engagement) and the sales follow-up Data Action (≥ €500,000).</dd>
+    <dt>Definition</dt><dd>Sum of <code>amount</code> for opportunities that are not closed (stage not CLOSED_WON/CLOSED_LOST).</dd>
+    <dt>Source data</dt><dd>Option A: Sales Cloud Opportunity (CRM connector). Option B: BigQuery <code>opportunities</code>. Never both.</dd>
+    <dt>Model dependencies</dt><dd><code>ssot__Opportunity__dlm</code> (amount, closed flag; Option A joins via Contact/Account → link; Option B via <code>Investor_Id__c</code>)</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — standard field names vary; validate in org"><code>SELECT
+  ui.ssot__Id__c              AS unified_investor_id__c,
+  SUM(o.ssot__Amount__c)      AS active_opportunity_value__c,
+  COUNT(o.ssot__Id__c)        AS active_opportunity_count__c
+FROM ssot__Opportunity__dlm o
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = o.Investor_Id__c   -- Option B key
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE o.ssot__IsClosed__c = false
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>Expected for John:</b> <b>€500,000</b> (OPP-7781, PROPOSAL); his old CLOSED_WON opportunity is excluded. Sophie: €900,000.</p>
+  <p><b>Validation:</b> Compare with a Sales Cloud report "Open opportunities by Contact" for John's Contact.</p>
+  <p><b>Common errors:</b> ingesting both the BigQuery and CRM opportunity copies (€1,000,000 for John); a person-account vs contact join mismatch; an inner join that drops investors without opportunities. That is fine for this CI, because segments treat a missing value as "no active opportunity", but document it.</p>
+
+  <!-- METRIC 6 -->
+  <h3 id="l6-m6">Metric 6 · Investor Engagement Score (last 90 days)</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"How warm is the investor right now?" This feeds High-Potential (≥ 30) and Dormant (no engagement in 90 days).</dd>
+    <dt>Definition</dt><dd>Weighted sum over engagements in the last 90 days (since 2026-09-02): EMAIL_OPEN 1, EMAIL_CLICK 3, WEBINAR_REGISTERED 5, WEBINAR_ATTENDED 10, UNSUBSCRIBE −10, EMAIL_SENT 0. Also output the last engagement date.</dd>
+    <dt>Source data</dt><dd>Option B: BigQuery <code>engagements</code>. Option A: MCE email engagement + webinar events.</dd>
+    <dt>Model dependencies</dt><dd><code>Investor_Engagement__dlm</code> (Engagement category; Engagement_Type__c, Engagement_Timestamp__c as event time, Investor_Id__c)</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — date arithmetic differs by dialect; validate in org"><code>SELECT
+  ui.ssot__Id__c AS unified_investor_id__c,
+  SUM(CASE e.Engagement_Type__c
+        WHEN 'EMAIL_OPEN'         THEN 1
+        WHEN 'EMAIL_CLICK'        THEN 3
+        WHEN 'WEBINAR_REGISTERED' THEN 5
+        WHEN 'WEBINAR_ATTENDED'   THEN 10
+        WHEN 'UNSUBSCRIBE'        THEN -10
+        ELSE 0 END)               AS engagement_score_90d__c,
+  MAX(e.Engagement_Timestamp__c)  AS last_engagement_at__c
+FROM Investor_Engagement__dlm e
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = e.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE e.Engagement_Timestamp__c &gt;= CURRENT_DATE - INTERVAL '90' DAY
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>Expected for John:</b> 6 opens (6) + 4 clicks (12) + 1 registration (5) + 1 attendance (10) = <b>33</b>; last engagement 2026-11-27.</p>
+  <p><b>Dormant logic:</b> because of the WHERE window, a dormant investor (Maria, last engagement 2026-07-14) has <i>no row</i> in this CI. Build a separate measure without the window, <code>MAX(Engagement_Timestamp__c) AS last_engagement_ever__c</code>, and segment on "last engagement before today − 90 days, or no engagement".</p>
+  <p><b>Validation:</b> Count engagements by type for INV-000123 since 2026-09-02 in BigQuery and multiply by the weights. Check time zones: event timestamps are UTC.</p>
+  <p><b>Common errors:</b> using ingestion time instead of the event time field; weights hard-coded in several places (keep them in one CI and document them); no weight for EMAIL_SENT, which inflates scores for over-mailed investors; bot or Apple Mail Privacy opens inflating opens (consider weighting clicks higher, as here).</p>
+
+  <!-- METRIC 7 -->
+  <h3 id="l6-m7">Metric 7 · Open Service Case Count</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"Does the investor have unresolved service issues?" This feeds the Service-Risk segment, Data Action 2 and the risk indicator.</dd>
+    <dt>Definition</dt><dd>Count of cases with status not CLOSED; plus the count of those with priority HIGH or CRITICAL; plus a CRITICAL-only count.</dd>
+    <dt>Source data</dt><dd>Option A: Service Cloud Case. Option B: BigQuery <code>investor_service_history</code>.</dd>
+    <dt>Model dependencies</dt><dd><code>ssot__Case__dlm</code> (status, priority, investor/contact key)</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — standard field names vary; validate in org"><code>SELECT
+  ui.ssot__Id__c AS unified_investor_id__c,
+  COUNT(cs.ssot__Id__c) AS open_case_count__c,
+  SUM(CASE WHEN cs.ssot__Priority__c IN ('HIGH','CRITICAL') THEN 1 ELSE 0 END) AS open_high_case_count__c,
+  SUM(CASE WHEN cs.ssot__Priority__c = 'CRITICAL'           THEN 1 ELSE 0 END) AS open_critical_case_count__c
+FROM ssot__Case__dlm cs
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = cs.Investor_Id__c   -- Option B key
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE cs.ssot__CaseStatus__c &lt;&gt; 'CLOSED'
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>Expected for John:</b> open_case_count <b>1</b> (CS-00001234, ESCALATED), open_high 1, open_critical 0.</p>
+  <p><b>Validation:</b> Service Cloud list view of open cases for John's Contact. Note that Service Cloud status values are org-specific (for example "Escalated", "On Hold"), so use the <code>IsClosed</code> flag where it is mapped rather than a status string.</p>
+  <p><b>Common errors:</b> picklist value mismatch (Service Cloud "High" vs BigQuery "HIGH"; harmonize the case in a transform); counting closed cases; refresh lag: a CI every 24 h means a case closed this morning still counts until the next run. Use a Data Action on the Case DMO for timely escalation.</p>
+
+  <!-- METRIC 8 -->
+  <h3 id="l6-m8">Metric 8 · Investor Risk Indicator</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"Which relationships need attention?" This is a relationship and service risk flag for relationship managers. It is <b>not</b> investment risk, credit risk or suitability, and it must be labelled that way in the UI and in the agent.</dd>
+    <dt>Definition</dt><dd>Points: +2 open HIGH/CRITICAL case; +2 no engagement in 90 days; +1 settled redemption in the last 180 days; +1 KYC status not VERIFIED. Bands: 0–1 LOW, 2–3 MEDIUM, ≥4 HIGH.</dd>
+    <dt>Source data</dt><dd>cases, engagements, transactions, investors (KYC)</dd>
+    <dt>Model dependencies</dt><dd>All of the above DMOs and the unified objects. Bands are text, and CI measures are numeric, so the CI outputs <code>risk_points__c</code> and the band is applied in segments, or in a CRM formula field after copy-field enrichment.</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate subqueries, date arithmetic and names in org"><code>SELECT
+  ui.ssot__Id__c AS unified_investor_id__c,
+  MAX(CASE WHEN hc.investor_id IS NOT NULL THEN 2 ELSE 0 END)
++ MAX(CASE WHEN eg.investor_id IS NULL     THEN 2 ELSE 0 END)
++ MAX(CASE WHEN rd.investor_id IS NOT NULL THEN 1 ELSE 0 END)
++ MAX(CASE WHEN ind.Kyc_Status__c &lt;&gt; 'VERIFIED' THEN 1 ELSE 0 END)   AS risk_points__c
+FROM UnifiedssotIndividualAm36__dlm ui
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.UnifiedRecordId__c = ui.ssot__Id__c
+JOIN ssot__Individual__dlm ind            ON ind.ssot__Id__c = l.SourceRecordId__c
+LEFT JOIN (SELECT DISTINCT Investor_Id__c AS investor_id FROM ssot__Case__dlm
+           WHERE ssot__CaseStatus__c &lt;&gt; 'CLOSED' AND ssot__Priority__c IN ('HIGH','CRITICAL')) hc
+       ON hc.investor_id = l.SourceRecordId__c
+LEFT JOIN (SELECT DISTINCT Investor_Id__c AS investor_id FROM Investor_Engagement__dlm
+           WHERE Engagement_Timestamp__c &gt;= CURRENT_DATE - INTERVAL '90' DAY) eg
+       ON eg.investor_id = l.SourceRecordId__c
+LEFT JOIN (SELECT DISTINCT Investor_Id__c AS investor_id FROM Investment_Transaction__dlm
+           WHERE Transaction_Type__c = 'REDEMPTION' AND Transaction_Status__c = 'SETTLED'
+             AND Transaction_Date__c &gt;= CURRENT_DATE - INTERVAL '180' DAY) rd
+       ON rd.investor_id = l.SourceRecordId__c
+GROUP BY ui.ssot__Id__c</code></pre>
+  <aside class="callout mistake"><p class="callout-t">Careful with multi-source profiles</p><p>John has three link rows. The "no engagement" flag must be true only if <i>none</i> of his source records engaged. With MAX over link rows, a link row without engagement (the Sales Cloud Contact, for example) would wrongly add 2 points. The robust pattern is to aggregate each component per <b>unified ID</b> first (component CIs or sub-aggregates keyed by unified ID), then combine them: open_high ≥ 1 → 2; engagement_score row missing → 2; and so on. Treat the SQL above as the shape of the logic, and in the lab build it from metrics 6 and 7 plus a redemption CI keyed by unified ID, combined with LEFT JOINs on <code>unified_investor_id__c</code>.</p></aside>
+  <p><b>Expected for John:</b> open HIGH case +2, engaged recently 0, redemption on 2026-08-18 (within 180 days) +1, KYC VERIFIED 0 → <b>3 → MEDIUM</b>. Maria: no engagement in 90 days +2 → 2 → MEDIUM. Nordlicht: CRITICAL case +2 → MEDIUM at least.</p>
+  <p><b>Validation:</b> A hand-calculated table for all five cast members; unit-test each component.</p>
+  <p><b>Common errors:</b> the multi-source issue above; labelling the field "Risk" without context so that RMs read it as investment risk; band thresholds hard-coded in multiple places.</p>
+
+  <!-- METRIC 9 -->
+  <h3 id="l6-m9">Metric 9 · Upcoming Fund Maturity</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"Who has capital coming back soon?" This feeds Maturity Candidates (≤ 120 days) for reinvestment conversations.</dd>
+    <dt>Definition</dt><dd>Days from today to the nearest <code>maturity_date</code> among the investor's ACTIVE commitments (the fund maturity date, or the commitment maturity when set).</dd>
+    <dt>Source data</dt><dd><code>commitments</code>, <code>funds</code></dd>
+    <dt>Model dependencies</dt><dd><code>Investment_Commitment__dlm.Maturity_Date__c</code> (or <code>Fund__dlm.Maturity_Date__c</code>)</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — date difference syntax must be validated in org"><code>SELECT
+  ui.ssot__Id__c                              AS unified_investor_id__c,
+  MIN(c.Maturity_Date__c)                     AS nearest_maturity_date__c,
+  MIN(c.Maturity_Date__c) - CURRENT_DATE      AS days_to_nearest_maturity__c   -- Hyper: date - date = days; validate
+FROM Investment_Commitment__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = c.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE c.Commitment_Status__c = 'ACTIVE'
+  AND c.Maturity_Date__c &gt;= CURRENT_DATE
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>Expected for John:</b> nearest maturity 2027-03-15 (Meridian Real Estate Income Fund) → <b>104 days</b>. Lukas also 104 days; Maria 2033-12-31.</p>
+  <p><b>Validation:</b> <code>DATE_DIFF(DATE '2027-03-15', DATE '2026-12-01', DAY)</code> = 104 in BigQuery.</p>
+  <p><b>Common errors:</b> a non-aggregate date expression (wrap it in MIN); including past maturities; storing a "days" value that decays daily. Segment instead on <i>nearest_maturity_date__c ≤ today + 120 days</i>, using relative date operators, so the result stays correct between CI runs.</p>
+
+  <!-- METRIC 10 -->
+  <h3 id="l6-m10">Metric 10 · Investor Lifetime Value</h3>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>"What is this relationship worth to us over its life?"</dd>
+    <dt>Is it defensible?</dt><dd><b>Not as a revenue metric with the current data.</b> Revenue LTV for an asset manager is driven by management and performance fees, fee rates per share class, fund life and churn probability. None of these exist in the eight source tables. Presenting commitments × an invented rate as "LTV" would mislead.</dd>
+    <dt>What we deliver instead</dt><dd><b>Lifetime Committed Capital</b>: total ever committed across ACTIVE and FULFILLED commitments (CANCELLED excluded). It is a transparent relationship-size proxy, and it is labelled as such.</dd>
+    <dt>Optional extension</dt><dd>If finance adds <code>management_fee_rate</code> per fund and the remaining fund life, an <span class="tag illus">Illustrative</span> fee-based estimate = Σ commitment × fee rate × remaining years. Validate it with finance before showing it to anyone.</dd>
+  </dl>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT
+  ui.ssot__Id__c                 AS unified_investor_id__c,
+  SUM(c.Commitment_Amount__c)    AS lifetime_committed_capital__c,
+  MIN(c.Commitment_Date__c)      AS relationship_start_date__c
+FROM Investment_Commitment__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = c.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui    ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE c.Commitment_Status__c IN ('ACTIVE','FULFILLED')
+GROUP BY ui.ssot__Id__c</code></pre>
+  <p><b>Expected for John:</b> all three commitments are ACTIVE, so <b>€2,000,000</b> (proxy). It equals metric 1 today and diverges once commitments are fulfilled.</p>
+  <p><b>Validation:</b> Agree the definition with finance and compliance and record it in the BRD (business requirements document; <a href="#l10">Level 10</a>).</p>
+  <p><b>Common errors:</b> inventing fee rates; mixing distributions into "value"; showing a revenue-like number to the agent, which might then quote it to an RM as fact.</p>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"I pushed back on Lifetime Value. Our sources had no fee or revenue data, so any revenue LTV would be fabricated. I delivered Lifetime Committed Capital as a clearly labelled proxy, and I documented the data needed for a real fee-based LTV as a phase-two requirement. Interviewers value that judgement more than a formula."</p></aside>
+
+  <h2 id="l6-validation">Validating the whole metric set</h2>
+  <ol class="steps">
+    <li><b>Golden record test</b>Keep a spreadsheet of John's expected values (the table at the start of Part C) and compare it with the <code>__cio</code> output after every change.</li>
+    <li><b>Reconcile to source</b>Run equivalent BigQuery queries (see <a href="#sqlx">SQL Exercises</a>) and compare totals across all investors, not just John.</li>
+    <li><b>Reconcile to CRM</b>Check open pipeline and open cases against Sales and Service Cloud reports.</li>
+    <li><b>Check identity sensitivity</b>Unmerge John (for example by disabling Rule 1 in a sandbox) and observe how the totals split. This proves the CIs depend on identity resolution correctly.</li>
+    <li><b>Check timing</b>Verify that the run order is ingestion → identity resolution → CIs → segments in the schedule settings.</li>
+  </ol>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes · Calculated Insights</p><ul>
+    <li>A CI is a scheduled aggregation over DMOs that outputs <code>__cio</code> with dimensions and measures (aliases <code>__c</code>).</li>
+    <li>Every measure is an aggregate, and GROUP BY contains every dimension.</li>
+    <li>Schedules: 1/6/12/24 h or manual. Runs over about 2 h may be terminated.</li>
+    <li>Streaming insights: engagement only, WINDOW, COUNT/SUM, up to 5 measures, used for Data Actions, not segments.</li>
+    <li>Transform = prepare rows. CI = measure profiles.</li>
+    <li>Join facts → unified link → unified individual. Aggregate before joining to avoid fan-out.</li>
+    <li>Commitment ≠ net invested: €2.0M vs €1.3M for John (gross 1.45M, paid-in 1.35M; distributions 80k separate; pending 150k excluded).</li>
+    <li>Data 360 SQL is the Hyper dialect, not BigQuery SQL. Validate every function.</li>
+  </ul></aside>
+
+  <h3 id="l6-assignment">Practical assignment</h3>
+  <ol>
+    <li>Build "Investor Portfolio Metrics" with metrics 1–4 and confirm John's values: 2,000,000 · 1,300,000 · 3 · 0.62.</li>
+    <li>Build metrics 5–7 and use them in a draft High-Potential segment (≥30 and active opportunity &gt; 0). Expect John and Sophie.</li>
+    <li>Rebuild the risk indicator from component CIs keyed by unified ID, and show that John scores 3 (MEDIUM) and Maria 2.</li>
+    <li>Write a half-page memo explaining why you did not deliver a revenue LTV.</li>
+  </ol>
+
+  <h3 id="l6-iq">Interview questions for this level</h3>
+  <details class="qa"><summary>How do you calculate total investor investment?</summary><div class="qa-body"><p>First I clarify which number the business means. Commitment is the promised capital: the sum of active commitments, €2M for John. Net invested is settled capital calls and subscriptions minus reversals and redemptions, excluding pending items, €1.3M for John. I build it as a CI over the transaction DMO, joined through the unified link to the Unified Individual and grouped by unified ID, with a CASE expression that derives the sign from the transaction type. Distributions are a separate measure.</p></div></details>
+  <details class="qa"><summary>Why do your totals double when you add transactions to the commitment CI?</summary><div class="qa-body"><p>That is join fan-out. Each commitment row repeats once per matching transaction row. I aggregate each fact table per investor (or per unified ID) in its own subquery or CI, and then join the aggregates.</p></div></details>
+  <details class="qa"><summary>Can a streaming insight drive a segment?</summary><div class="qa-body"><p>No. Streaming insights work on engagement data in time windows and are meant to trigger Data Actions in near real time. For segmentation I use batch CIs, or rapid-publish segments if I need fresher audiences.</p></div></details>
+  <details class="qa"><summary>Is Data 360 SQL the same as BigQuery SQL?</summary><div class="qa-body"><p>No. Data 360 SQL is based on the Hyper engine dialect. It queries DMOs and DLOs by API name, lower-cases unquoted identifiers and has different date functions. BigQuery-only constructs such as <code>QUALIFY</code>, <code>SAFE_DIVIDE</code> and <code>DATE_DIFF</code> don't port directly. I prototype logic in BigQuery and then rewrite and validate it in the CI editor's syntax check.</p></div></details>
+
+  <h3 id="l6-refs">Official references</h3>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html" target="_blank" rel="noopener">Data 360 SQL reference</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_a_streaming_insight_using_sql.htm&amp;language=en_US" target="_blank" rel="noopener">Create a streaming insight using SQL</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_batch_transform_overview.htm&amp;type=5" target="_blank" rel="noopener">Batch data transforms</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 limits and guidelines</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html" target="_blank" rel="noopener">Data 360 object model (__dlo, __dlm, __cio)</a></li>
+    <li><a href="https://cloud.google.com/bigquery/docs" target="_blank" rel="noopener">Google BigQuery documentation</a></li>
+  </ul>
+</section>

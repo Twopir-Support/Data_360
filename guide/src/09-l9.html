@@ -1,0 +1,118 @@
+<section class="chapter" id="l9" data-group="Levels" data-num="L9" data-title="Salesforce & Platform Integrations">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 9 · Integrations</div>
+    <h1>Salesforce and External Platform Integrations</h1>
+    <p class="lead">Data 360 (formerly Data Cloud) sits in the middle of the Salesforce ecosystem. This level explains what each integration contributes to Asset Management 360: Sales Cloud, Service Cloud, Marketing Cloud (Engagement and Next, which are different products), Agentforce, and the external data platforms BigQuery, Snowflake and Databricks. For each, you learn what flows in, what flows out, and how to talk about it honestly in an interview.</p>
+  </header>
+
+  <div class="diagram"><p class="diagram-t">Where each integration fits</p>
+    <div class="lane"><div class="lane-t">Sources and consumers</div><div class="flow">
+      <div class="node src"><b>Google BigQuery</b><small>Investors, funds, commitments, transactions</small></div>
+      <div class="node crm"><b>Sales Cloud</b><small>Accounts, Contacts, Opportunities</small></div>
+      <div class="node crm"><b>Service Cloud</b><small>Cases</small></div>
+      <div class="node mc"><b>Marketing Cloud</b><small>Subscribers, email and webinar engagement</small></div>
+    </div></div>
+    <div class="lane"><div class="lane-t">Data 360</div><div class="flow">
+      <div class="node dc"><b>Ingest / federate</b><small>Streams, zero copy</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Harmonize + unify</b><small>DMOs, identity resolution</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Insights</b><small>CIs, segments</small></div>
+    </div></div>
+    <div class="lane"><div class="lane-t">Action</div><div class="flow">
+      <div class="node crm"><b>CRM enrichment</b><small>Related lists, copy fields, LWC</small></div>
+      <div class="node mc"><b>Activation</b><small>MCE Shared DEs / MC Next</small></div>
+      <div class="node ai"><b>Agentforce</b><small>Investor Intelligence Agent</small></div>
+      <div class="node crm"><b>Data Actions</b><small>Platform Event → Flow</small></div>
+    </div></div>
+  </div>
+
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Connector capabilities, auth options and menu labels differ by release, licence and region. Paths shown are typical navigation. Always confirm in your org's Data 360 Setup and the linked documentation.</p></aside>
+
+  <h2 id="l9-sales">A. Sales Cloud</h2>
+  <h3>The Salesforce CRM connector</h3>
+  <p>The <b>Salesforce CRM connector</b> ingests standard and custom objects from one or more Salesforce orgs (the Data 360 home org or other connected orgs). You authorise the org connection in <span class="path">Data Cloud Setup › Salesforce CRM</span>, then create data streams per object. <b>Starter bundles</b> for Sales and Service create the common streams with prebuilt DMO mappings in one go.</p>
+  <dl class="kv">
+    <dt>Refresh</dt><dd>Incremental updates about every 10 minutes (batch mode about 10–15 minutes); optional <b>streaming mode</b> for near real time on supported objects. Periodic full refresh is off by default on new streams.</dd>
+    <dt>Permissions</dt><dd>The connector reads with an integration user's permissions. Field-level security on that user limits which fields appear. A missing field in Data 360 is often an FLS problem.</dd>
+    <dt>Multi-org</dt><dd>Several orgs can be connected; each object stream records its source org so identity resolution can unify across orgs.</dd>
+  </dl>
+
+  <h3>Objects and mappings for AM360</h3>
+  <div class="tbl"><table><thead><tr><th>Sales Cloud object</th><th>Data stream category</th><th>Target DMO(s)</th><th>Notes</th></tr></thead><tbody>
+    <tr><td>Account</td><td>Profile</td><td><code>ssot__Account__dlm</code></td><td>Institutional investors (Nordlicht). Household or person-style accounts for individuals need a decision: map to Account and use Contacts as Individuals.</td></tr>
+    <tr><td>Contact</td><td>Profile</td><td><code>ssot__Individual__dlm</code>, <code>ssot__ContactPointEmail__dlm</code>, <code>ssot__ContactPointPhone__dlm</code></td><td>John's Contact <code>003Wx000004JsMiAAK</code>. One source row maps to several DMOs.</td></tr>
+    <tr><td>Lead</td><td>Profile</td><td><code>ssot__Lead__dlm</code> / Individual + contact points</td><td>Prospective investors. Unify carefully: a Lead converted to a Contact should not become two people.</td></tr>
+    <tr><td>Opportunity</td><td>Other</td><td><code>ssot__Opportunity__dlm</code></td><td><code>OPP-7781</code> €500,000 PROPOSAL. Option A source of record (replaces BigQuery <code>opportunities</code>).</td></tr>
+    <tr><td>OpportunityContactRole</td><td>Other</td><td>Opportunity contact role DMO (if used)</td><td>Links the opportunity to individuals when the opportunity sits on an institutional account.</td></tr>
+    <tr><td>Product2 / OpportunityLineItem</td><td>Other</td><td>Product and line item DMOs, or custom</td><td>Only if funds are modelled as products in CRM. AM360 keeps funds in the custom <code>Fund__dlm</code> from BigQuery as the master.</td></tr>
+    <tr><td>User</td><td>Other</td><td>Mapped as needed</td><td>Resolve RM email to User for task ownership.</td></tr>
+  </tbody></table></div>
+
+  <h3>Bringing Data 360 insights back into Sales Cloud</h3>
+  <div class="tbl"><table><thead><tr><th>Mechanism</th><th>What the RM sees</th><th>Trade-off</th></tr></thead><tbody>
+    <tr><td><b>Related list enrichment</b></td><td>DMO records (e.g. Investment Commitments, Transactions) as a related list on Contact/Account</td><td>Read-only, no copying, limited formatting</td></tr>
+    <tr><td><b>Copy field enrichment</b></td><td><code>Total_Commitment__c</code>, <code>Engagement_Score__c</code> copied onto Contact/Account from Unified Individual/Account or single-dimension CIs</td><td>Batch-refreshed, usable in reports, list views and Flow; overwrites the target field</td></tr>
+    <tr><td><b>Lightning Web Component</b></td><td>Investor 360 dashboard combining profile, CIs and related data (<a href="#l11">Level 11</a>)</td><td>Most flexible; needs development and Apex/API access to Data 360</td></tr>
+    <tr><td><b>Data Actions → Flow</b></td><td>Tasks and alerts (<a href="#l8">Level 8</a>)</td><td>Event-driven; needs idempotent design</td></tr>
+    <tr><td><b>Agentforce</b></td><td>Natural-language answers (section D)</td><td>Needs grounding design and guardrails</td></tr>
+  </tbody></table></div>
+
+  <h3>Sales use cases in AM360</h3>
+  <ul>
+    <li>Prioritised RM call list: High-Potential segment (John, Sophie) surfaced as a list view using copied engagement score and active opportunity value.</li>
+    <li>Pre-meeting brief: the Investor 360 component shows John's €2,000,000 commitment, €1,300,000 net invested, 3 funds and the open €500,000 top-up opportunity.</li>
+    <li>Cross-sell signals: Diversified investors (3+ funds) invited to a multi-strategy review.</li>
+  </ul>
+
+  <h2 id="l9-service">B. Service Cloud</h2>
+  <p>Service Cloud supplies <b>Cases</b>, the investor's service history: statement queries, complaints, KYC updates and redemption requests. The CRM connector ingests Case (and optionally related objects such as CaseComment or EmailMessage, if needed and permitted) into <code>ssot__Case__dlm</code>, related to the Individual through the Contact and to the Account.</p>
+  <div class="tbl"><table><thead><tr><th>Case field</th><th>Why it matters in Data 360</th><th>AM360 value (John)</th></tr></thead><tbody>
+    <tr><td>Status / IsClosed</td><td>Unresolved vs resolved logic. Prefer IsClosed because custom statuses vary.</td><td>ESCALATED (open)</td></tr>
+    <tr><td>Priority</td><td>Service-Risk segment, escalation Data Action</td><td>HIGH</td></tr>
+    <tr><td>Type / Category</td><td>Complaint analytics, risk indicator</td><td>STATEMENT_QUERY</td></tr>
+    <tr><td>CreatedDate / ClosedDate</td><td>Age of case, SLA tracking, service CI</td><td>Opened 2026-11-12</td></tr>
+    <tr><td>ContactId / AccountId</td><td>Link case to unified profile</td><td><code>003Wx000004JsMiAAK</code></td></tr>
+  </tbody></table></div>
+  <h3>Service insights and the unified service view</h3>
+  <ul>
+    <li><b>Open Service Case Count</b> CI per unified individual/account (John = 1) feeds the Investor Risk Indicator (+2 for an open HIGH/CRITICAL case → John's MEDIUM).</li>
+    <li>Agents see the unified profile in the Service Console (enrichments or LWC), so a service agent handling John's statement query knows he is a €2M investor with an active top-up opportunity, without sharing more than the agent's role allows.</li>
+    <li><b>Escalation use case</b>: Data Action 2 escalates CRITICAL cases for high-value investors (Nordlicht) through a Platform Event and Flow.</li>
+    <li><b>Marketing suppression</b>: the Service-Risk segment stops promotional emails while a complaint is open.</li>
+  </ul>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>Avoid ingesting the same case twice. In Option A, Service Cloud is the source of record; the BigQuery <code>investor_service_history</code> table is a lab stand-in only. Ingesting both double-counts John's open cases (2 instead of 1) and pushes his risk indicator to the wrong band.</p></aside>
+
+  <h2 id="l9-mc">C. Marketing Cloud: Engagement vs Next</h2>
+  <aside class="callout warn"><p class="callout-t">Two different products</p><p><b>Marketing Cloud Engagement (MCE)</b> and <b>Marketing Cloud Next</b> are not interchangeable names. MCE is the long-established, separate marketing platform (formerly ExactTarget). Marketing Cloud Next is built natively on the Salesforce Platform with Data 360 as its data layer and Agentforce capabilities. Always say which one you mean.</p></aside>
+  <div class="tbl"><table><thead><tr><th>Aspect</th><th>Marketing Cloud Engagement</th><th>Marketing Cloud Next</th></tr></thead><tbody>
+    <tr><td>Platform</td><td>Separate platform and tenant, with its own users and business units (BUs)</td><td>Native on the Salesforce Platform (same org as CRM and Data 360)</td></tr>
+    <tr><td>Data model</td><td>Data Extensions (tables), All Subscribers, Contact Builder</td><td>Data 360 DMOs and unified profiles directly</td></tr>
+    <tr><td>Audience</td><td>Data 360 segments activated into <b>Shared Data Extensions</b>; also MCE's own SQL Query Activities and filters</td><td>Data 360 segment builder used natively, including natural-language segment creation</td></tr>
+    <tr><td>Orchestration</td><td>Journey Builder, Automation Studio</td><td>Flow-based orchestration</td></tr>
+    <tr><td>Identity</td><td>Subscriber Key / Contact Key</td><td>Unified profile and contact points in Data 360</td></tr>
+    <tr><td>Consent</td><td>Subscriber status, publication lists, unsubscribe per key; Data 360 consent filters at activation</td><td>Consent checked per contact point at send time using Data 360 consent data</td></tr>
+    <tr><td>Integration with CRM</td><td>Marketing Cloud Connect</td><td>Native</td></tr>
+    <tr><td>Commercial note</td><td>Now sold as Engagement+, which includes access to Next</td><td>Sometimes marketed under Agentforce Marketing</td></tr>
+    <tr><td>AM360 choice</td><td>Used in the project (existing MCE account with legacy subscriber keys)</td><td>Discussed as the future option</td></tr>
+  </tbody></table></div>
+  <p><a href="https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-next-for-marketing-cloud-engagement-foundations/get-to-know-marketing-cloud-next-with-marketing-cloud-engagement" target="_blank" rel="noopener">Trailhead: Marketing Cloud Next for Marketing Cloud Engagement users</a> <span class="tag lic">Licence-dependent</span></p>
+
+  <h3>MCE ↔ Data 360 integration for AM360</h3>
+  <ol class="steps">
+    <li><b>Connect MCE</b><span class="path">Data Cloud Setup › Marketing Cloud</span>: authenticate with an MCE admin user and choose the business units.</li>
+    <li><b>Ingest</b>Marketing Cloud starter data bundles bring email engagement (sends, opens, clicks, bounces, unsubscribes) and subscriber/contact data into DLOs mapped to <code>ssot__EmailEngagement__dlm</code>, Individual and Contact Point Email. Webinar engagement from the webinar platform (or BigQuery in Option B) goes to <code>Webinar_Engagement__dlm</code>.</li>
+    <li><b>Unify</b>John's MCE record (<code>MC-SK-104577</code>, "Jon", john.smith@example.com) matches his BigQuery and Sales Cloud records by normalized email (<a href="#l5">Level 5</a>).</li>
+    <li><b>Compute</b>The Engagement Score CI uses MCE opens and clicks plus webinar events: John = 33.</li>
+    <li><b>Activate</b>Segments land in MCE as Shared Data Extensions (<a href="#l7-mce">Level 7 walk-through</a>). Journey Builder entry sources read them.</li>
+    <li><b>Trigger</b>Data Actions can also fire MCE Journey API events for immediate sends.</li>
+  </ol>
+
+  <h3>Key MCE concepts interviewers expect</h3>
+  <dl class="kv">
+    <dt>Subscriber Key / Contact Key</dt><dd>Unique contact ID in MCE. Best practice is the CRM Contact/Lead ID. In MCE activation, Data 360 sets it from the Party field of the activated contact point.</dd>
+    <dt>Data Extension (DE)</dt><dd>A table in MCE. Sendable DEs have a Subscriber Key relationship. Shared DEs live in the enterprise-level shared folder and are visible across BUs as permitted.</dd>
+    <dt>Journey Builder</dt><dd>Multi-step customer journeys with entry sources (DE, API event, CRM data), waits, decisions and goals.</dd>
+    <dt>Campaign engagement</dt><dd>Opens (affected by mail privacy features, so treat as a weak signal), clicks (stronger), unsubscribes and bounces. AM360 weights clicks 3 and opens 1 for that reason.</dd>
+    <dt>Personalization</dt><dd>AMPscript or personalization strings use DE attributes such as FirstName, RM_Name and fund name.</dd>
+    <dt>Consent and preferences</dt><dd>Preference centre and publication lists in MCE; Data 360 consent DMOs; both must agree.</dd>
+  </dl>
+EOF

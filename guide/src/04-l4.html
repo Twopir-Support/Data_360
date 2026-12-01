@@ -236,3 +236,295 @@
   </table></div>
 
   <aside class="callout note"><p class="callout-t">Source of record: Option A vs Option B</p><p>In production, Opportunities live in <b>Sales Cloud</b>, cases in <b>Service Cloud</b>, and campaigns and email engagement in <b>Marketing Cloud</b>. Each is ingested through its own connector (<b>Option A: full stack</b>). Tables 5–8 in BigQuery are synthetic stand-ins, so learners without those orgs can complete the lab (<b>Option B: BigQuery-only lab</b>). Never ingest both copies into the same unified profile without deduplicating them, or opportunity values and engagement scores will be double counted.</p></aside>
+
+  <h2 id="l4-mapping-concepts">Data mapping in Data 360</h2>
+  <p><b>Data mapping</b> connects DLO fields to DMO fields. It happens in the data stream's mapping canvas (<span class="path">Data Streams › [stream] › Data Mapping › Start / Edit</span>) or from the DMO side in the Data Model tab. One DLO can map to <b>several</b> DMOs. For example, the investor DLO feeds Individual, Contact Point Email, Contact Point Phone and Party Identification. Several DLOs can also map to the <b>same</b> DMO: Individual receives records from BigQuery, Sales Cloud and Marketing Cloud.</p>
+  <h3>Field mapping rules</h3>
+  <ul>
+    <li><b>Primary key mapping is mandatory.</b> Each DMO needs its PK field mapped (for example <code>ssot__Id__c</code> on Individual).</li>
+    <li><b>Contact points need a Party.</b> Contact Point Email's <code>ssot__PartyId__c</code> must hold the same value as the Individual's <code>ssot__Id__c</code> from the same source. That link is what lets identity resolution use the email.</li>
+    <li><b>Make IDs unique across sources.</b> If two sources could produce the same ID value, prefix them in a formula field (<code>BQ-INV-000123</code>). In AM360 the formats already differ (<code>INV-…</code> vs <code>003…</code> vs <code>MC-SK-…</code>).</li>
+    <li><b>Map Last Modified Date</b> where reconciliation rules use Last Updated.</li>
+    <li><b>Data source fields</b> such as <code>ssot__DataSourceId__c</code> and <code>ssot__DataSourceObjectId__c</code> record where a row came from. Map or populate them, because Source Priority reconciliation uses them.</li>
+  </ul>
+
+  <h3>Data type compatibility</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>BigQuery type</th><th>Typical DLO type</th><th>Map to DMO type</th><th>Watch out for</th></tr></thead>
+    <tbody>
+      <tr><td>STRING</td><td>Text</td><td>Text, Email, Phone, URL</td><td>Length limits; leading zeros in IDs</td></tr>
+      <tr><td>NUMERIC / FLOAT64</td><td>Number</td><td>Number / Currency-style number</td><td>FLOAT rounding on money: keep NUMERIC at source</td></tr>
+      <tr><td>INT64</td><td>Number</td><td>Number</td><td></td></tr>
+      <tr><td>DATE</td><td>Date</td><td>Date</td><td>Don't map to DateTime (avoids time zone shifts)</td></tr>
+      <tr><td>TIMESTAMP</td><td>DateTime</td><td>DateTime</td><td>UTC; event time for engagement</td></tr>
+      <tr><td>BOOL</td><td>Boolean</td><td>Boolean</td><td>Some connectors deliver text "true"/"false". Add a formula if needed.</td></tr>
+    </tbody>
+  </table></div>
+  <p>A DLO field can only map to a DMO field of a compatible type. If types don't match, fix the type in the source view (preferred), add a DLO formula field, or reshape with a batch data transform.</p>
+
+  <h3>Relationship mapping</h3>
+  <p>Relationships between DMOs are defined in the Data Model (<span class="path">Data Model › [DMO] › Relationships</span>). You link a field on one DMO to the key of another and choose the cardinality. Standard DMOs come with standard relationships (Contact Point Email → Individual through Party). For custom DMOs you create them: <code>Investment_Commitment__dlm.Investor_Id__c</code> → <code>ssot__Individual__dlm.ssot__Id__c</code> (N:1). Relationships let segmentation filter on related objects ("Individuals with a Commitment where Fund asset class = REAL_ESTATE"), and let calculated insights and data graphs join correctly.</p>
+
+  <h2 id="l4-mapping">Source-to-target mapping matrix (all eight tables)</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>BigQuery source</th><th>Data 360 target DMO(s)</th><th>Std / Custom</th><th>Category</th><th>Purpose</th><th>Option A instead</th></tr></thead>
+    <tbody>
+      <tr><td><code>investors</code> → <code>v_investor_individuals</code></td><td><code>ssot__Individual__dlm</code>, <code>ssot__ContactPointEmail__dlm</code>, <code>ssot__ContactPointPhone__dlm</code>, <code>ssot__PartyIdentification__dlm</code></td><td>Standard</td><td>Profile</td><td>Investor identity and contact points for identity resolution</td><td>Same (BigQuery remains master for investor data). Sales Cloud Contact also maps to Individual.</td></tr>
+      <tr><td><code>investors</code> → <code>v_investor_institutions</code></td><td><code>ssot__Account__dlm</code>, <code>ssot__PartyIdentification__dlm</code> (LEI)</td><td>Standard</td><td>Profile</td><td>Institutional investor identity</td><td>Same. Sales Cloud Account also maps to Account.</td></tr>
+      <tr><td><code>funds</code></td><td><code>Fund__dlm</code></td><td>Custom</td><td>Other</td><td>Fund reference (asset class, maturity)</td><td>Same</td></tr>
+      <tr><td><code>commitments</code></td><td><code>Investment_Commitment__dlm</code></td><td>Custom</td><td>Other</td><td>Investor–fund commitments (M:N bridge)</td><td>Same</td></tr>
+      <tr><td><code>transactions</code></td><td><code>Investment_Transaction__dlm</code></td><td>Custom</td><td>Other</td><td>Capital calls, distributions, redemptions, reversals</td><td>Same</td></tr>
+      <tr><td><code>opportunities</code></td><td><code>ssot__Opportunity__dlm</code></td><td>Standard (+ custom fields <code>Fund_Id__c</code>)</td><td>Other</td><td>Investment pipeline</td><td>Sales Cloud Opportunity via CRM starter bundle; do <b>not</b> ingest the BigQuery copy</td></tr>
+      <tr><td><code>campaigns</code></td><td><code>ssot__Campaign__dlm</code></td><td>Standard</td><td>Other</td><td>Campaign context for engagement</td><td>Sales Cloud / MC Campaign</td></tr>
+      <tr><td><code>engagements</code></td><td><code>Investor_Engagement__dlm</code> (custom, Engagement category, event time <code>Engagement_Timestamp__c</code>)</td><td>Custom</td><td>Engagement</td><td>Opens, clicks, webinar events for scoring and dormancy</td><td>MC Engagement email events → <code>ssot__EmailEngagement__dlm</code>; webinar platform events → <code>Webinar_Engagement__dlm</code></td></tr>
+      <tr><td><code>investor_service_history</code></td><td><code>ssot__Case__dlm</code></td><td>Standard (semantically equivalent)</td><td>Other</td><td>Service history and open issues</td><td>Service Cloud Case via starter bundle</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout expert"><p class="callout-t">Why engagements are custom in Option B</p><p>The BigQuery table mixes email and webinar events in one stream. <code>ssot__EmailEngagement__dlm</code> is built for email send, open and click events, and webinar attendance isn't an email engagement. One custom Engagement-category DMO keeps the scoring logic in one place. In Option A, email events come natively from Marketing Cloud into Email Engagement, and only webinar events need the custom <code>Webinar_Engagement__dlm</code>. In that case the engagement score insight unions both sources.</p></aside>
+
+  <h2 id="l4-fields">Detailed field mappings</h2>
+  <h3>v_investor_individuals → Individual, contact points, Party Identification</h3>
+  <p>Add these <b>formula fields</b> on the stream first: <code>party_id_type = 'AM360_INVESTOR_ID'</code>, <code>party_id_name = 'AM360 Investor ID'</code>, <code>email_cp_id = CONCAT(investor_id,'-EMAIL')</code>, <code>phone_cp_id = CONCAT(investor_id,'-PHONE')</code>, <code>party_ident_id = CONCAT(investor_id,'-PID')</code>. <span class="tag org">Validate formula syntax in org</span></p>
+  <div class="tbl"><table>
+    <thead><tr><th>DLO field</th><th>Target DMO</th><th>Target field</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>investor_id</td><td>Individual</td><td><code>ssot__Id__c</code></td><td>PK</td></tr>
+      <tr><td>first_name</td><td>Individual</td><td><code>ssot__FirstName__c</code></td><td></td></tr>
+      <tr><td>last_name</td><td>Individual</td><td><code>ssot__LastName__c</code></td><td></td></tr>
+      <tr><td>date_of_birth</td><td>Individual</td><td><code>ssot__BirthDate__c</code></td><td>Sensitive; restrict access</td></tr>
+      <tr><td>kyc_status / risk_profile</td><td>Individual</td><td><code>KYC_Status__c</code> / <code>Risk_Profile__c</code> (custom fields)</td><td>Extend the standard DMO with custom fields</td></tr>
+      <tr><td>relationship_manager_email</td><td>Individual</td><td><code>Relationship_Manager_Email__c</code></td><td>Custom</td></tr>
+      <tr><td>updated_at</td><td>Individual</td><td><code>ssot__LastModifiedDate__c</code></td><td>Needed for Last Updated reconciliation</td></tr>
+      <tr><td>email_cp_id (formula)</td><td>Contact Point Email</td><td><code>ssot__Id__c</code></td><td>PK</td></tr>
+      <tr><td>investor_id</td><td>Contact Point Email</td><td><code>ssot__PartyId__c</code></td><td>Links email to the Individual</td></tr>
+      <tr><td>email</td><td>Contact Point Email</td><td><code>ssot__EmailAddress__c</code></td><td>Lower-cased in view</td></tr>
+      <tr><td>phone_cp_id (formula)</td><td>Contact Point Phone</td><td><code>ssot__Id__c</code></td><td>PK</td></tr>
+      <tr><td>investor_id</td><td>Contact Point Phone</td><td><code>ssot__PartyId__c</code></td><td></td></tr>
+      <tr><td>phone</td><td>Contact Point Phone</td><td><code>ssot__TelephoneNumber__c</code> (check formatted/E.164 field names)</td><td>Exact Normalized phone matching handles formats</td></tr>
+      <tr><td>country_code / city</td><td>Contact Point Address (optional)</td><td><code>ssot__CountryId__c</code> / <code>ssot__CityName__c</code></td><td>Optional; address matching not used in AM360</td></tr>
+      <tr><td>party_ident_id (formula)</td><td>Party Identification</td><td><code>ssot__Id__c</code></td><td>PK</td></tr>
+      <tr><td>investor_id</td><td>Party Identification</td><td><code>ssot__PartyId__c</code> and <code>ssot__IdentificationNumber__c</code></td><td>Party = Individual; number = INV-000123</td></tr>
+      <tr><td>party_id_type / party_id_name</td><td>Party Identification</td><td><code>ssot__PartyIdentificationType__c</code> / <code>ssot__Name__c</code></td><td>Number, Name and Type must all match for unification</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Standard field API names (for example the phone number fields on Contact Point Phone, or the identification-type field on Party Identification) differ slightly between releases. Use the mapping canvas field picker as the authority. The structure here (PK, Party link, value field) is what matters.</p></aside>
+
+  <h3>v_investor_institutions → Account and Party Identification (LEI)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>DLO field</th><th>Target DMO</th><th>Target field</th></tr></thead>
+    <tbody>
+      <tr><td>investor_id</td><td>Account</td><td><code>ssot__Id__c</code></td></tr>
+      <tr><td>organization_name</td><td>Account</td><td><code>ssot__Name__c</code></td></tr>
+      <tr><td>country_code</td><td>Account</td><td>Billing/registered country field or custom <code>Country_Code__c</code></td></tr>
+      <tr><td>kyc_status</td><td>Account</td><td><code>KYC_Status__c</code> (custom)</td></tr>
+      <tr><td>CONCAT(investor_id,'-LEI') (formula)</td><td>Party Identification</td><td><code>ssot__Id__c</code></td></tr>
+      <tr><td>investor_id</td><td>Party Identification</td><td><code>ssot__PartyId__c</code> (party = Account)</td></tr>
+      <tr><td>legal_entity_identifier</td><td>Party Identification</td><td><code>ssot__IdentificationNumber__c</code> = 5299000NORDLICHT0042</td></tr>
+      <tr><td>'LEI' (formula)</td><td>Party Identification</td><td>Type and Name = LEI</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>funds, commitments, transactions → custom DMOs</h3>
+  <div class="grid3">
+    <div class="card"><h4><code>Fund__dlm</code></h4><dl class="kv"><dt>Fund_Id__c</dt><dd>PK ← fund_id</dd><dt>Fund_Name__c</dt><dd>← fund_name</dd><dt>Asset_Class__c</dt><dd>← asset_class</dd><dt>Maturity_Date__c</dt><dd>← maturity_date (Date)</dd><dt>Vintage_Year__c</dt><dd>← vintage_year</dd><dt>Fund_Status__c</dt><dd>← fund_status</dd></dl></div>
+    <div class="card"><h4><code>Investment_Commitment__dlm</code></h4><dl class="kv"><dt>Commitment_Id__c</dt><dd>PK ← commitment_id</dd><dt>Investor_Id__c</dt><dd>← investor_id (→ Individual or Account)</dd><dt>Fund_Id__c</dt><dd>← fund_id (→ Fund)</dd><dt>Commitment_Amount__c</dt><dd>← commitment_amount</dd><dt>Commitment_Status__c</dt><dd>← commitment_status</dd><dt>Maturity_Date__c</dt><dd>← maturity_date</dd><dt>Currency__c</dt><dd>← currency</dd></dl></div>
+    <div class="card"><h4><code>Investment_Transaction__dlm</code></h4><dl class="kv"><dt>Transaction_Id__c</dt><dd>PK ← transaction_id</dd><dt>Commitment_Id__c</dt><dd>← commitment_id</dd><dt>Investor_Id__c</dt><dd>← investor_id</dd><dt>Fund_Id__c</dt><dd>← fund_id</dd><dt>Transaction_Type__c</dt><dd>← transaction_type</dd><dt>Amount__c</dt><dd>← amount</dd><dt>Transaction_Status__c</dt><dd>← transaction_status</dd><dt>Transaction_Date__c</dt><dd>← transaction_date</dd><dt>Reverses_Transaction_Id__c</dt><dd>← reverses_transaction_id</dd></dl></div>
+  </div>
+  <p>To create a custom DMO, go to <span class="path">Data Model › New › Custom Data Model Object</span>, or create it from the mapping canvas ("New Custom Object") based on the DLO's fields. Choose the category to match the stream and set the PK.</p>
+
+  <h2 id="l4-relationships">DMO relationships and cardinality</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>From (many side)</th><th>Field</th><th>To (one side)</th><th>Cardinality</th><th>Standard / custom</th></tr></thead>
+    <tbody>
+      <tr><td>Contact Point Email</td><td><code>ssot__PartyId__c</code></td><td>Individual</td><td>N:1</td><td>Standard</td></tr>
+      <tr><td>Contact Point Phone</td><td><code>ssot__PartyId__c</code></td><td>Individual</td><td>N:1</td><td>Standard</td></tr>
+      <tr><td>Party Identification</td><td><code>ssot__PartyId__c</code></td><td>Individual / Account</td><td>N:1</td><td>Standard</td></tr>
+      <tr><td>Account Contact</td><td>Account / Individual (contact) keys</td><td>Account and Individual</td><td>N:1 each (bridge)</td><td>Standard</td></tr>
+      <tr><td>Investment_Commitment__dlm</td><td><code>Investor_Id__c</code></td><td>Individual (and separately Account)</td><td>N:1</td><td>Custom</td></tr>
+      <tr><td>Investment_Commitment__dlm</td><td><code>Fund_Id__c</code></td><td>Fund__dlm</td><td>N:1</td><td>Custom</td></tr>
+      <tr><td>Investment_Transaction__dlm</td><td><code>Commitment_Id__c</code></td><td>Investment_Commitment__dlm</td><td>N:1</td><td>Custom</td></tr>
+      <tr><td>Investment_Transaction__dlm</td><td><code>Fund_Id__c</code></td><td>Fund__dlm</td><td>N:1</td><td>Custom</td></tr>
+      <tr><td>Opportunity</td><td>Account / contact key, <code>Fund_Id__c</code></td><td>Account / Individual, Fund</td><td>N:1</td><td>Standard + custom</td></tr>
+      <tr><td>Case</td><td>Account / contact key</td><td>Account / Individual</td><td>N:1</td><td>Standard</td></tr>
+      <tr><td>Investor_Engagement__dlm</td><td><code>Investor_Id__c</code></td><td>Individual</td><td>N:1</td><td>Custom</td></tr>
+      <tr><td>Investor_Engagement__dlm</td><td><code>Campaign_Id__c</code></td><td>Campaign</td><td>N:1</td><td>Custom</td></tr>
+      <tr><td>Unified Link (AM36)</td><td><code>SourceRecordId__c</code> / <code>UnifiedRecordId__c</code></td><td>Individual / Unified Individual</td><td>N:1</td><td>System (identity resolution)</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout mistake"><p class="callout-t">Common mistake: relationships to the unified object</p><p>Relate engagement and transaction DMOs to the <b>source</b> Individual (by source investor ID), not directly to the Unified Individual. Identity resolution creates the bridge (Unified Link) automatically. Segments and insights then roll up from unified to link to source to related records. If you relate to the unified ID directly, you have to hard-code IDs that change when rulesets re-run.</p></aside>
+
+  <h2 id="l4-samples">Sample records: John Smith from DLO to DMO</h2>
+  <h3>DLO row (am360_investor_individuals__dlo)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>investor_id</th><th>first_name</th><th>last_name</th><th>email</th><th>phone</th><th>country_code</th><th>kyc_status</th><th>updated_at</th></tr></thead>
+    <tbody><tr><td>INV-000123</td><td>John</td><td>Smith</td><td>john.smith@example.com</td><td>+353 1 555 0123</td><td>IE</td><td>VERIFIED</td><td>2026-10-04 08:12:00 UTC</td></tr></tbody>
+  </table></div>
+  <h3>Resulting DMO rows</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>DMO</th><th>ssot__Id__c</th><th>Party / link</th><th>Key values</th></tr></thead>
+    <tbody>
+      <tr><td>Individual</td><td>INV-000123</td><td>—</td><td>FirstName John, LastName Smith, KYC_Status__c VERIFIED</td></tr>
+      <tr><td>Contact Point Email</td><td>INV-000123-EMAIL</td><td>PartyId INV-000123</td><td>EmailAddress john.smith@example.com</td></tr>
+      <tr><td>Contact Point Phone</td><td>INV-000123-PHONE</td><td>PartyId INV-000123</td><td>+353 1 555 0123</td></tr>
+      <tr><td>Party Identification</td><td>INV-000123-PID</td><td>PartyId INV-000123</td><td>Number INV-000123, Type AM360_INVESTOR_ID</td></tr>
+      <tr><td>Investment Commitment</td><td>CMT-0451 / 0452 / 0453</td><td>Investor_Id__c INV-000123</td><td>1,000,000 PE-01 · 600,000 INF-02 · 400,000 RE-03, all ACTIVE</td></tr>
+      <tr><td>Investment Transaction</td><td>TXN-9001 … TXN-9009</td><td>Commitment_Id__c</td><td>9 rows: 7 SETTLED money-in/out/reversal + 1 PENDING + 1 DISTRIBUTION</td></tr>
+    </tbody>
+  </table></div>
+  <h3>The same person in other sources (before identity resolution)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Source</th><th>Individual ssot__Id__c</th><th>First name</th><th>Email</th><th>Phone</th></tr></thead>
+    <tbody>
+      <tr><td>BigQuery</td><td>INV-000123</td><td>John</td><td>john.smith@example.com (lower-cased in view; raw <code>John.Smith@Example.com</code>)</td><td>+353 1 555 0123</td></tr>
+      <tr><td>Sales Cloud Contact</td><td>003Wx000004JsMiAAK</td><td>John</td><td>john.smith@example.com</td><td>01 555 0123</td></tr>
+      <tr><td>Marketing Cloud Engagement</td><td>MC-SK-104577</td><td>Jon</td><td>john.smith@example.com</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <p>These are three Individual records with three IDs. Harmonization has put them in the same shape. <a href="#l5">Level 5</a> unifies them into one Unified Individual.</p>
+
+  <h2 id="l4-institutional">Modelling institutional investors differently</h2>
+  <p>An individual investor <i>is</i> a person. An institutional investor (a pension fund, insurer or family office) is an <b>organization</b> that acts through people. Mixing the two causes the most damaging data-model errors in this domain.</p>
+  <div class="diagram"><p class="diagram-t">Nordlicht Pensionskasse AG and its CIO</p>
+    <div class="flow">
+      <div class="node src"><b>v_investor_institutions</b><small>INV-000452, LEI 5299000NORDLICHT0042</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Account DMO</b><small>Nordlicht Pensionskasse AG</small></div><span class="arr">←</span>
+      <div class="node dc"><b>Account Contact</b><small>role: CIO</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Individual DMO</b><small>Anna Weber<br>anna.weber@nordlicht-pk.example</small></div>
+    </div>
+    <div class="flow">
+      <div class="node dc"><b>Party Identification</b><small>Type LEI on the Account</small></div>
+      <div class="node dc"><b>Commitments</b><small>Investor_Id__c = INV-000452 → Account<br>€25,000,000 across PE-01, INF-02, PC-05</small></div>
+      <div class="node dc"><b>Case CS-00001302</b><small>CRITICAL, on the Account; contact Anna</small></div>
+    </div>
+  </div>
+  <ul>
+    <li><b>Commitments belong to the Account</b>, not to Anna Weber. Anna's personal profile must never show €25M.</li>
+    <li><b>Account identity resolution</b> runs as a separate ruleset on Account (it produces Unified Account), matching on LEI through Party Identification, or on name plus country. Fuzzy matching is not available on Account fields.</li>
+    <li><b>Individual identity resolution</b> matches Anna across Sales Cloud and Marketing Cloud on her personal work email. She is a person and will appear in the Unified Individual set.</li>
+    <li><b>Never</b> match an Individual to an Account. Never use shared mailboxes (<code>info@nordlicht-pk.example</code>, <code>investments@…</code>) or switchboard numbers as match keys. Exclude them with a formula flag or a data transform. <a href="#l5">Level 5</a> shows the rules.</li>
+    <li><b>Segments:</b> "High-Value" for institutions is built <b>on Unified Account</b>. If marketing must email the people, the segment selects Account Contacts (Anna) of qualifying accounts. Consent applies to Anna's email.</li>
+  </ul>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"Individuals and institutions need separate party models. In BigQuery I split investors into two views by investor type. Individuals map to Individual with contact points and a Party Identification for the investor ID. Institutions map to Account with a Party Identification of type LEI. People at institutions, like Nordlicht's CIO Anna Weber, are Individuals linked through Account Contact. Commitments and cases attach to the Account, so Anna's personal profile never inherits €25 million. Identity resolution runs one ruleset on Individual and a separate one on Account. That avoids the classic false merge between a company and its contact."</p></aside>
+
+  <h2 id="l4-harmonization">Harmonization and data quality</h2>
+  <p><b>Harmonization</b> makes data from different sources consistent in structure (the same DMOs), semantics (the same meaning) and format (the same codes and units). <b>Data quality</b> measures whether the data is fit for use: accurate, complete, consistent, timely, unique and valid.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Issue</th><th>AM360 example</th><th>Where to fix</th><th>Technique</th></tr></thead>
+    <tbody>
+      <tr><td>Duplicate records (same source)</td><td>Two BigQuery rows for INV-000207 after a migration</td><td>BigQuery (best), or the PK collapses them</td><td>Dedupe in the view with <code>QUALIFY ROW_NUMBER() OVER (PARTITION BY investor_id ORDER BY updated_at DESC) = 1</code></td></tr>
+      <tr><td>Duplicates across sources</td><td>John in BigQuery, Sales Cloud, Marketing Cloud</td><td>Data 360</td><td>Identity resolution, not mapping</td></tr>
+      <tr><td>Missing values</td><td>Institution without LEI; engagement row without investor_id</td><td>Source + Data 360</td><td>Report nulls; don't default to fake values (blank values never match in Party Identification, which is correct); keep unknown subscribers out of scoring</td></tr>
+      <tr><td>Email format and case</td><td><code>John.Smith@Example.com</code></td><td>View + identity resolution</td><td><code>LOWER(TRIM())</code>; Exact Normalized matching</td></tr>
+      <tr><td>Phone format</td><td><code>+353 1 555 0123</code> vs <code>01 555 0123</code></td><td>Source + identity resolution</td><td>Store E.164 where possible; Exact Normalized phone. A local number needs a country context to normalize, so map country.</td></tr>
+      <tr><td>Country</td><td>"Ireland", "IRL", "IE"</td><td>Source view or batch transform</td><td>ISO-3166 alpha-2 mapping table</td></tr>
+      <tr><td>Dates</td><td>"03/05/2026" (US or EU?)</td><td>Source</td><td>ISO-8601 <code>DATE</code>; UTC <code>TIMESTAMP</code> for events</td></tr>
+      <tr><td>Currency</td><td>A USD-denominated commitment</td><td>Source or insight</td><td>Store amount + ISO-4217 currency; convert with a dated FX rate table in BigQuery, or <code>TRY_CONVERT_CURRENCY</code> in multi-currency calculated insights (validate in org)</td></tr>
+      <tr><td>Enumerations</td><td>"Settled", "SETTLED", "S"</td><td>Source view</td><td>Upper-case canonical codes; CASE mapping</td></tr>
+      <tr><td>Semantic drift</td><td>"amount" negative in one feed, positive + type in another</td><td>Source contract</td><td>Agree a convention (AM360: always positive, sign from type)</td></tr>
+    </tbody>
+  </table></div>
+  <pre class="code" data-lang="bigquery sql"><code>-- Data profiling: completeness and validity of investors (run before mapping)
+SELECT
+  investor_type,
+  COUNT(*)                                             AS total,
+  COUNTIF(email IS NULL OR email = '')                 AS missing_email,
+  COUNTIF(NOT REGEXP_CONTAINS(email, r'^[^@\s]+@[^@\s]+\.[^@\s]+$')) AS invalid_email,
+  COUNTIF(phone IS NULL)                               AS missing_phone,
+  COUNTIF(LENGTH(country_code) != 2)                   AS bad_country,
+  COUNTIF(investor_type = 'INSTITUTIONAL' AND legal_entity_identifier IS NULL) AS missing_lei
+FROM `am360-demo.am360_raw.investors`
+GROUP BY investor_type;</code></pre>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>Fix data quality as close to the source as possible: the source system, then the warehouse view, then a Data 360 batch transform, with DLO formula fields as a last resort. Fixes made only in Data 360 leave every other consumer of the warehouse with bad data. Equally, don't wait for perfect source data before starting. Put profiling numbers in front of the data owner and agree acceptance thresholds (for example "≥98% of individuals have a valid email").</p></aside>
+
+  <h2 id="l4-design">Data model design considerations</h2>
+  <ul>
+    <li><b>Grain:</b> state the grain of every DMO ("one row per transaction"). Most aggregation bugs are grain bugs.</li>
+    <li><b>Category correctness:</b> Profile, Engagement or Other decides which features are available, and it can't be changed later.</li>
+    <li><b>Extend before inventing:</b> add custom fields to standard DMOs (KYC status on Individual) rather than creating parallel custom party objects.</li>
+    <li><b>Stable, globally unique IDs</b> across sources.</li>
+    <li><b>Relationships to source-level party records</b>, not unified IDs.</li>
+    <li><b>Sensitive fields:</b> date of birth and KYC data need field-level controls, and possibly a separate data space.</li>
+    <li><b>Multi-currency:</b> decide early whether amounts are converted at source or at insight time.</li>
+    <li><b>Volume:</b> transactions grow fastest. Consider federation with acceleration, and keep insights incremental where possible.</li>
+    <li><b>Data spaces:</b> if MCC had separate brands or regions with legal separation, model them in separate data spaces (<a href="#l12">Level 12</a>).</li>
+    <li><b>Document it:</b> keep a mapping workbook (source column → DLO field → DMO field → transformation → owner) under version control.</li>
+  </ul>
+
+  <h2 id="l4-validate">Validating the harmonized model</h2>
+  <p>A model is correct only when it reproduces the business's own numbers. Validate it in four layers:</p>
+  <ol class="steps">
+    <li><b>Record counts</b>Source rows = DLO rows = DMO rows for each object, per source. Individuals in BigQuery plus institutions should equal total investors.</li>
+    <li><b>Control totals</b>Sum of commitment_amount and settled amounts by transaction type, compared between BigQuery and the DMO.</li>
+    <li><b>Referential integrity</b>Every commitment's Investor_Id__c exists as an Individual or Account, and every transaction's Commitment_Id__c exists.</li>
+    <li><b>Spot checks with the business</b>Profile Explorer shows John Smith's unified profile with 3 commitments and 3 funds. The RM (Priya Nair) confirms the numbers match the fund administrator's statement.</li>
+  </ol>
+  <pre class="code" data-lang="data 360 sql" data-note="Data 360 SQL · illustrative — validate in org"><code>-- Control totals on DMOs: compare with BigQuery
+SELECT Transaction_Type__c, Transaction_Status__c,
+       COUNT(*) AS n, SUM(Amount__c) AS total
+FROM Investment_Transaction__dlm
+GROUP BY Transaction_Type__c, Transaction_Status__c;
+
+-- Orphan check: transactions whose commitment did not arrive
+SELECT t.Transaction_Id__c
+FROM Investment_Transaction__dlm t
+LEFT JOIN Investment_Commitment__dlm c
+  ON t.Commitment_Id__c = c.Commitment_Id__c
+WHERE c.Commitment_Id__c IS NULL;          -- expect zero rows
+
+-- John Smith: expect 3 commitments totalling 2000000
+SELECT COUNT(*) AS commitments, SUM(Commitment_Amount__c) AS total_commitment
+FROM Investment_Commitment__dlm
+WHERE Investor_Id__c = 'INV-000123' AND Commitment_Status__c = 'ACTIVE';</code></pre>
+  <div class="tbl"><table>
+    <thead><tr><th>Check</th><th>Expected for John Smith</th></tr></thead>
+    <tbody>
+      <tr><td>Active commitments</td><td class="num">3 · €2,000,000</td></tr>
+      <tr><td>Distinct funds / asset classes</td><td class="num">3 / 3</td></tr>
+      <tr><td>Transactions</td><td class="num">9 (8 SETTLED, 1 PENDING)</td></tr>
+      <tr><td>Settled CAPITAL_CALL + SUBSCRIPTION</td><td class="num">€1,450,000</td></tr>
+      <tr><td>Settled REVERSAL / REDEMPTION / DISTRIBUTION</td><td class="num">€100,000 / €50,000 / €80,000</td></tr>
+      <tr><td>Open cases</td><td class="num">1 (CS-00001234, HIGH)</td></tr>
+    </tbody>
+  </table></div>
+
+  <aside class="callout mistake"><p class="callout-t">Common mistakes and troubleshooting</p><ul>
+    <li><b>Contact point not linked</b> (PartyId empty or mismatched): emails exist but identity resolution doesn't use them. Check that <code>ssot__PartyId__c</code> equals the Individual ID.</li>
+    <li><b>PK not mapped</b> on a DMO: mapping can't be saved, or records are dropped.</li>
+    <li><b>Commitments mapped to Individual for institutions:</b> €25M shows on Anna Weber. Fix the relationship target and split the views.</li>
+    <li><b>DateTime instead of Date</b> for maturity: off-by-one days near midnight UTC.</li>
+    <li><b>Both BigQuery and Sales Cloud opportunities mapped:</b> the active opportunity value doubles to €1,000,000 for John.</li>
+    <li><b>Relationship missing</b> between Commitment and Fund: segments on "asset class" return nobody.</li>
+  </ul></aside>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>PK identifies a row, FK relates tables; M:N needs a bridge (commitments).</li>
+    <li>Normalize in DMOs; denormalize in calculated insights, data graphs and enrichments.</li>
+    <li>Standard DMO only when the meaning truly matches; otherwise custom. Party data must be standard for identity resolution.</li>
+    <li>One DLO can map to many DMOs, and many DLOs can map to one DMO. Contact points link through <code>ssot__PartyId__c</code>.</li>
+    <li>Individuals → Individual; institutions → Account + LEI Party Identification; their people → Individual via Account Contact.</li>
+    <li>Harmonize formats at source: lower-case email, E.164 phone, ISO country, ISO dates, amount + currency.</li>
+    <li>Validate with counts, control totals, orphan checks, and a business spot check in Profile Explorer.</li>
+  </ul></aside>
+
+  <h2 id="l4-assignment">Practical assignment</h2>
+  <ol>
+    <li>Draw the AM360 ER diagram from memory, with PKs, FKs and cardinalities. Mark the bridge table.</li>
+    <li>Produce a mapping workbook (spreadsheet) for all eight tables, using the matrix and field tables above. Add a "transformation" and "owner" column.</li>
+    <li>Create the custom DMOs <code>Fund__dlm</code>, <code>Investment_Commitment__dlm</code> and <code>Investment_Transaction__dlm</code>, with their relationships.</li>
+    <li>Map <code>v_investor_individuals</code> to Individual, Contact Point Email, Contact Point Phone and Party Identification. Prove John's email is linked to his Individual in Data Explorer.</li>
+    <li>Map <code>v_investor_institutions</code> to Account and LEI Party Identification. Explain in writing why Nordlicht's commitments must not appear on Anna Weber.</li>
+    <li>Run the validation queries and fill in the "expected for John Smith" table with your actual results. Investigate any difference.</li>
+  </ol>
+  <details class="qa"><summary>Check yourself: why not map the fund to the standard Product DMO?</summary><div class="qa-body"><p>Product describes something sold, with SKUs and pricing. A fund has a term (vintage, maturity), a status lifecycle and commitments with capital calls. Forcing it into Product would misuse fields, confuse anyone reading the model, and give no feature benefit, because identity resolution doesn't use products. A custom Fund DMO with clear fields is the honest model.</p></div></details>
+  <details class="qa"><summary>Check yourself: what is the grain of Investment_Commitment__dlm and why does it matter?</summary><div class="qa-body"><p>One row per investor per fund commitment. Summing commitment amounts per investor is correct at this grain. Joining commitments to transactions before summing multiplies each commitment by its number of transactions. For John, CMT-0451 has four transactions, so €1M would be counted four times. Aggregate each table at its own grain first.</p></div></details>
+
+  <h2 id="l4-refs">Official references</h2>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html" target="_blank" rel="noopener">Data 360 object model (DLO, DMO)</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dmo-mapping/guide/c360dm-contact-point-consent-dmo.html" target="_blank" rel="noopener">DMO mapping reference (Contact Point Consent and other DMOs)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=005317085&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">Identity resolution using Party Identification</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_batch_transform_overview.htm&amp;type=5" target="_blank" rel="noopener">Batch data transforms</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 limits and guidelines</a></li>
+    <li><a href="https://cloud.google.com/bigquery/docs" target="_blank" rel="noopener">Google BigQuery documentation</a></li>
+  </ul>
+</section>

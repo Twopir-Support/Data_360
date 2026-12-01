@@ -1,0 +1,1618 @@
+[
+ {
+  "id": "B01",
+  "level": "beginner",
+  "topic": "Data 360 fundamentals",
+  "q": "What is Salesforce Data 360 (formerly Data Cloud)?",
+  "a": "<p>Data 360 is Salesforce's real-time data platform. Salesforce renamed Data Cloud to Data 360 on 14 October 2025, and the features did not change. It connects data from Salesforce clouds and external systems, stores or federates it, and harmonizes it into a common data model. Identity resolution then unifies the records into profiles. Those profiles drive calculated insights, segments, activations, data actions, enrichments in CRM, and grounding for Agentforce.</p><p>It runs on the Salesforce platform with metadata, permissions and trust built in. It is not a separate product you bolt on.</p>",
+  "simple": "It collects customer data from everywhere, works out which records belong to the same person, and makes that combined view usable across Salesforce.",
+  "example": "Meridian Crest Capital has investor data in BigQuery, Sales Cloud, Service Cloud and Marketing Cloud. Data 360 combines them, so a relationship manager sees one John Smith with €2,000,000 committed, a €500,000 open opportunity and one escalated case.",
+  "points": [
+   "Renamed from Data Cloud to Data 360 in Oct 2025; UI and docs still often say Data Cloud",
+   "Ingest or federate, then harmonize, unify, analyse and act",
+   "Native to the Salesforce platform (metadata, permissions, Flow, Agentforce)",
+   "Outputs: unified profiles, insights, segments, activations, data actions"
+  ],
+  "followups": [
+   "How is it different from a data warehouse?",
+   "Which licence or edition gives you Data 360 in an org?"
+  ]
+ },
+ {
+  "id": "B02",
+  "level": "beginner",
+  "topic": "Data 360 fundamentals",
+  "q": "What is a unified customer (investor) profile?",
+  "a": "<p>A unified profile is a single record that represents one real person or organization. Identity resolution builds it by linking source records from different systems. In Data 360 that record is the <b>Unified Individual</b> (or Unified Account for organizations), and link objects connect it back to every source record.</p><p>The source records stay unchanged. Reconciliation rules decide which value wins for each unified attribute, for example the most recently updated email. Insights, segments and engagement data then hang off the unified ID.</p>",
+  "simple": "One \"golden\" view of a person, built from all the scattered records about them.",
+  "example": "John Smith exists as INV-000123 in BigQuery, Contact 003Wx000004JsMiAAK in Sales Cloud and Subscriber Key MC-SK-104577 in Marketing Cloud. Data 360 links all three to one Unified Individual.",
+  "points": [
+   "Built by identity resolution (match + reconciliation rules)",
+   "Source records are not overwritten",
+   "Link object keeps lineage back to each source",
+   "Used as the \"Segment On\" entity and for insights"
+  ],
+  "followups": [
+   "What happens to the source records after unification?",
+   "How do you see a unified profile in the UI?"
+  ]
+ },
+ {
+  "id": "B03",
+  "level": "beginner",
+  "topic": "Data 360 fundamentals",
+  "q": "How is Data 360 different from a traditional Salesforce CRM?",
+  "a": "<p>CRM (Sales Cloud and Service Cloud) is a <b>transactional system of engagement</b>. Users create and edit records like Accounts, Contacts, Opportunities and Cases one at a time, with sharing rules and automation per record.</p><p>Data 360 is a <b>data platform</b>. It takes in high volumes of data from many sources, including non-Salesforce ones, in batch or streaming mode, and maps it to a canonical model. It then unifies identities and computes aggregates across billions of rows. You don't normally type data into Data 360. You configure pipelines and consume the results in CRM, Marketing Cloud and Agentforce.</p>",
+  "simple": "CRM is where people work on records. Data 360 is where data from everywhere is combined and analysed, and the results are fed back to CRM.",
+  "example": "An RM edits John's Opportunity in Sales Cloud. Data 360 brings in that Opportunity along with BigQuery transactions, computes Net Invested Amount = €1,300,000, and copies it back to the Contact page.",
+  "points": [
+   "CRM = record-level transactions; Data 360 = big-data harmonization and unification",
+   "Data 360 stores data in a lakehouse (DLOs/DMOs), not as standard CRM objects",
+   "Results flow back via enrichments, data actions and Agentforce",
+   "Different storage and credit-based consumption model"
+  ],
+  "followups": [
+   "Why not just load BigQuery data into custom CRM objects?",
+   "How do Data 360 results appear on a CRM record page?"
+  ]
+ },
+ {
+  "id": "B04",
+  "level": "beginner",
+  "topic": "Data 360 fundamentals",
+  "q": "How is Data 360 different from a data warehouse such as BigQuery?",
+  "a": "<p>A warehouse like BigQuery is a general-purpose analytical store. You design schemas, write SQL and build BI on top. Data 360 also uses lakehouse storage, but it adds things a warehouse does not give you out of the box:</p><ul><li>a <b>canonical customer data model</b> (DMOs)</li><li><b>identity resolution</b></li><li>business-user <b>segmentation</b></li><li><b>activation</b> to marketing and ad channels</li><li><b>data actions</b></li><li>native use inside Salesforce apps and Agentforce</li></ul><p>They are complementary. Zero copy federation and data sharing let each one read the other's data without duplicate pipelines.</p>",
+  "simple": "A warehouse stores and analyses data. Data 360 turns customer data into unified profiles you can act on inside Salesforce.",
+  "example": "MCC keeps its fund accounting data in BigQuery (am360_raw). Data 360 ingests or federates that data to build investor profiles and segments. It can also share calculated insights back to BigQuery for analysts.",
+  "points": [
+   "Warehouse = analytics; Data 360 = customer activation platform",
+   "Data 360 ships an opinionated model and identity resolution",
+   "Zero copy reduces duplication between the two",
+   "Do not position Data 360 as a warehouse replacement"
+  ],
+  "followups": [
+   "When would you keep logic in BigQuery instead of Data 360?",
+   "What is data sharing out of Data 360?"
+  ]
+ },
+ {
+  "id": "B05",
+  "level": "beginner",
+  "topic": "Data 360 fundamentals",
+  "q": "Explain data lake, data warehouse, data lakehouse and CDP.",
+  "a": "<ul><li><b>Data lake</b>: cheap storage for raw data in any format (files, JSON, Parquet), with the schema applied when you read it.</li><li><b>Data warehouse</b>: structured, modelled tables tuned for SQL analytics, with the schema applied when you write it.</li><li><b>Lakehouse</b>: lake storage in open table formats such as Iceberg or Delta, combined with warehouse features like ACID transactions and SQL performance.</li><li><b>Customer Data Platform (CDP)</b>: a packaged system that collects customer data, unifies identities and activates segments to marketing channels.</li></ul><p>Data 360 is a CDP-plus-platform built on a lakehouse. Its storage is Iceberg-based, and it adds identity resolution, segmentation and activation.</p>",
+  "simple": "Lake = raw storage, warehouse = tidy tables, lakehouse = both, CDP = customer profiles you can act on.",
+  "example": "BigQuery is MCC's warehouse. Data 360 acts as the CDP layer that builds investor profiles and activates the \"High-Value Investors\" segment.",
+  "points": [
+   "Schema-on-read vs schema-on-write",
+   "Lakehouse uses open table formats (Iceberg/Delta)",
+   "CDP focuses on identity and activation",
+   "Data 360 combines lakehouse + CDP + Salesforce platform"
+  ],
+  "followups": [
+   "Why do open table formats matter for zero copy?",
+   "Is Data 360 a CDP or more than that?"
+  ]
+ },
+ {
+  "id": "B06",
+  "level": "beginner",
+  "topic": "Architecture",
+  "q": "Explain the complete Data 360 architecture.",
+  "a": "<p>I describe it as a pipeline in layers:</p><ol><li><b>Connect</b>: data sources and connectors (CRM, Marketing Cloud, BigQuery, Ingestion API, files), or zero copy federation.</li><li><b>Ingest</b>: data streams land raw data in Data Lake Objects (DLOs). Batch or streaming data transforms can clean it.</li><li><b>Harmonize</b>: DLO fields are mapped to Data Model Objects (DMOs) in the Customer 360 model.</li><li><b>Unify</b>: identity resolution rulesets create Unified Individuals and Unified Accounts.</li><li><b>Analyse</b>: calculated and streaming insights, plus Query API and Data Explorer.</li><li><b>Act</b>: segments and activations, data actions, enrichments in CRM, and Agentforce grounding.</li></ol><p>Data spaces and permission sets govern access to every layer.</p>",
+  "simple": "Connect, ingest, map, unify, analyse, act.",
+  "example": "BigQuery investors → am360_investors__dlo → ssot__Individual__dlm → UnifiedssotIndividualAm36__dlm → Total Commitment insight → High-Value segment → MCE Shared Data Extension, plus a data action that creates an RM Task.",
+  "points": [
+   "Name the layers in order",
+   "DLO = raw storage, DMO = canonical model",
+   "Identity resolution before insights and segments",
+   "Mention governance: data spaces and permission sets"
+  ],
+  "followups": [
+   "Where do data transforms fit?",
+   "What is the difference between activation and data actions?"
+  ]
+ },
+ {
+  "id": "B07",
+  "level": "beginner",
+  "topic": "Architecture",
+  "q": "What is a data space?",
+  "a": "<p>A data space is a logical partition inside one Data 360 org. It separates data, metadata and processes such as data streams, identity resolution, segments and activations. You typically split by brand, region or business unit. Users get access through permissions.</p><p>Every org has a <b>default</b> data space, which you can rename but not delete. How many extra data spaces you can have depends on your licence: the standard licence includes one, and more come as an add-on. Check the current Data 360 Limits and Guidelines page.</p>",
+  "simple": "Separate \"rooms\" in one Data 360 org so different teams only see their own data.",
+  "example": "MCC could keep a \"Wealth EU\" data space for individual investors and an \"Institutional\" data space for pension funds, so institutional RMs cannot segment retail investors.",
+  "points": [
+   "Default data space always exists",
+   "Partitions data and processes, not just visibility",
+   "Count is licence-dependent",
+   "DLOs can be shared into several data spaces via mapping/filters"
+  ],
+  "followups": [
+   "How do data spaces differ from sharing rules?",
+   "When would you not use multiple data spaces?"
+  ]
+ },
+ {
+  "id": "B08",
+  "level": "beginner",
+  "topic": "Data streams & ingestion",
+  "q": "What is a data stream?",
+  "a": "<p>A data stream is the configuration that brings data from one source object into Data 360. Examples are one BigQuery table, one CRM object or one Ingestion API object. It defines:</p><ul><li>the connector and source object</li><li>the category (Profile, Engagement or Other)</li><li>the primary key, plus the event time field for Engagement streams</li><li>the refresh mode and schedule</li><li>the target <b>Data Lake Object</b></li></ul><p>After you create it, you map the DLO to DMOs.</p>",
+  "simple": "A data stream is a scheduled pipe from one source table into Data 360.",
+  "example": "MCC creates one stream per BigQuery table, for example am360_raw.transactions → am360_transactions__dlo, category Other, primary key transaction_id, incremental on updated_at.",
+  "points": [
+   "One stream per source object",
+   "Creates a DLO",
+   "Needs a primary key",
+   "Category chosen at creation and cannot be changed"
+  ],
+  "followups": [
+   "What happens after you click Deploy?",
+   "Which refresh modes exist?"
+  ]
+ },
+ {
+  "id": "B09",
+  "level": "beginner",
+  "topic": "Data streams & ingestion",
+  "q": "What are the data stream categories and why do they matter?",
+  "a": "<p><b>Profile</b> holds data about who someone is, such as investors or contacts. <b>Engagement</b> holds time-stamped events such as email opens or webinar attendance. <b>Other</b> covers everything else, such as funds, commitments and transactions.</p><p>Engagement streams need an <b>Event Time field</b>. This is the immutable timestamp of the event, used for time-based segmentation and retention. You cannot change the category after creating the stream, so choose it carefully. The category also controls which DMOs the stream can map to.</p>",
+  "simple": "The category tells Data 360 whether the data describes a person, an event, or something else.",
+  "example": "investors = Profile; engagements = Engagement (event time = engagement_timestamp); funds, commitments, transactions = Other.",
+  "points": [
+   "Three categories: Profile, Engagement, Other",
+   "Engagement requires immutable event time",
+   "Category is fixed after creation",
+   "Affects mapping and segmentation behaviour"
+  ],
+  "followups": [
+   "Why should event time never change?",
+   "Could transactions be Engagement instead of Other?"
+  ]
+ },
+ {
+  "id": "B10",
+  "level": "beginner",
+  "topic": "Data streams & ingestion",
+  "q": "What is the difference between batch and streaming ingestion?",
+  "a": "<p><b>Batch</b> moves data on a schedule, such as hourly or daily, in chunks. Examples are a BigQuery data stream or Ingestion API bulk CSV jobs.</p><p><b>Streaming</b> sends small events continuously with low latency. Examples are Ingestion API streaming (JSON micro-batches of up to 200 KB, processed asynchronously about every 3 minutes), Web and Mobile SDK events, and CRM connector streaming mode.</p><p>Choose based on how fresh the data needs to be, the volume, and cost. Streaming is not \"instant\" end to end, because downstream jobs such as identity resolution, insights and segment publishes have their own schedules.</p>",
+  "simple": "Batch is the daily delivery truck. Streaming is a constant drip of small parcels.",
+  "example": "Fund and commitment data change rarely, so daily batch from BigQuery is fine. Webinar attendance from a registration platform could stream through the Ingestion API.",
+  "points": [
+   "Batch = scheduled chunks; streaming = continuous small events",
+   "Ingestion API supports both",
+   "End-to-end latency also depends on IR, CI and segment schedules",
+   "Streaming costs more credits"
+  ],
+  "followups": [
+   "How fresh does the High-Potential segment really need to be?",
+   "What is CRM connector streaming mode?"
+  ]
+ },
+ {
+  "id": "B11",
+  "level": "beginner",
+  "topic": "Data streams & ingestion",
+  "q": "What is the difference between a data source (connection) and a data stream?",
+  "a": "<p>A <b>data source</b>, also called a connection or connector instance, holds <i>how to connect</i>: endpoint, authentication, project or account details. For BigQuery that means the project ID, the service account email and the JSON key or Workload Identity Federation details.</p><p>A <b>data stream</b> holds <i>what to bring in</i> from that connection: one object or table, its category, primary key, refresh mode and schedule. One connection can feed many data streams.</p>",
+  "simple": "The connection is the door. Each data stream is one item you carry through it.",
+  "example": "One BigQuery connection to project am360-demo feeds eight streams, one per table in am360_raw.",
+  "points": [
+   "Connection = authentication and endpoint",
+   "Stream = object-level ingestion settings",
+   "1 connection to many streams",
+   "Credential rotation happens on the connection"
+  ],
+  "followups": [
+   "What breaks if the service account key is rotated?",
+   "Can two data spaces share a data stream?"
+  ]
+ },
+ {
+  "id": "B12",
+  "level": "beginner",
+  "topic": "Zero copy & federation",
+  "q": "What is zero copy data federation?",
+  "a": "<p>Zero copy lets Data 360 work with data that stays in an external platform such as BigQuery, Snowflake, Databricks or Redshift, without physically copying it in.</p><ul><li><b>Query federation</b> pushes SQL down to the source at runtime.</li><li><b>File federation</b> reads open table files such as Iceberg directly.</li><li><b>Data sharing</b> goes the other way: it exposes Data 360 objects to the external platform.</li></ul><p>Federated data appears as an external DLO that you map like any other. Availability depends on licence, connector and region. Federated queries still consume credits and push compute to the source. You can also turn on <b>acceleration</b> to cache results.</p>",
+  "simple": "You use the data where it lives instead of copying it.",
+  "example": "MCC could federate am360_raw.transactions from BigQuery, so finance doesn't have to maintain a second copy. Freshness would then depend on query-time access rather than a daily copy.",
+  "points": [
+   "Query federation vs file federation vs data sharing",
+   "External DLO, then normal mapping",
+   "Licence, connector and region dependent",
+   "Costs credits on both sides"
+  ],
+  "followups": [
+   "When would you still choose ingestion?",
+   "What is acceleration?"
+  ]
+ },
+ {
+  "id": "B13",
+  "level": "beginner",
+  "topic": "Zero copy & federation",
+  "q": "Explain Data 360 ingestion versus zero copy federation.",
+  "a": "<p><b>Ingestion</b> physically copies data into Data 360 storage (DLOs) on a schedule or as a stream. Data 360 then owns that copy: fast and predictable downstream processing, but a second copy that has to stay in sync.</p><p><b>Zero copy federation</b> leaves the data in the source. Data 360 queries it at runtime, or reads its open table files, through an external DLO. That means no duplication and fresher data, but performance and cost depend on the source, network and pushed-down queries. Feature support can also differ by connector.</p><p>I decide per object, based on data volume, freshness needs, data residency, cost and connector support.</p>",
+  "simple": "Ingestion = make a copy. Federation = look at the original.",
+  "example": "Option chosen in the lab: ingest all eight BigQuery tables for predictable identity resolution and calculated insights. Production alternative: federate the large transactions table, possibly with acceleration.",
+  "points": [
+   "Physical storage vs federated access",
+   "Trade-offs: freshness, cost, performance, governance",
+   "Both end in DLOs mapped to DMOs",
+   "Check entitlement and connector support"
+  ],
+  "followups": [
+   "Can identity resolution run on federated data?",
+   "How would you validate that federation is available in an org?"
+  ]
+ },
+ {
+  "id": "B14",
+  "level": "beginner",
+  "topic": "Data modelling & harmonization",
+  "q": "What is the difference between a DLO and a DMO?",
+  "a": "<p>A <b>Data Lake Object (DLO)</b>, suffix <code>__dlo</code>, is the storage container a data stream writes into. Its structure mirrors the source fields.</p><p>A <b>Data Model Object (DMO)</b>, suffix <code>__dlm</code>, is a <i>virtual</i>, canonical object in the Customer 360 data model, such as Individual, Contact Point Email, Opportunity or Case. You map DLO fields to DMO fields, and several DLOs can map into one DMO. Identity resolution, insights and segmentation all work on DMOs, not DLOs.</p>",
+  "simple": "A DLO is the raw table as delivered. A DMO is the standardized business view of it.",
+  "example": "am360_investors__dlo (first_name, email) maps to ssot__Individual__dlm.ssot__FirstName__c and ssot__ContactPointEmail__dlm.ssot__EmailAddress__c.",
+  "points": [
+   "DLO = physical, source-shaped",
+   "DMO = virtual, canonical, standard or custom",
+   "Many DLOs can map to one DMO",
+   "Downstream features use DMOs"
+  ],
+  "followups": [
+   "Can one DLO map to multiple DMOs?",
+   "Where do you see DMO API names?"
+  ]
+ },
+ {
+  "id": "B15",
+  "level": "beginner",
+  "topic": "Data modelling & harmonization",
+  "q": "When do you use a standard DMO versus a custom DMO?",
+  "a": "<p>Use a <b>standard DMO</b> when the business meaning really matches: Individual, Account, Contact Point Email, Opportunity, Case, Campaign, Email Engagement. Standard DMOs plug straight into identity resolution, starter bundles, activation and Salesforce apps.</p><p>Create a <b>custom DMO</b> when no standard object fits semantically. Don't force data into an object just because some field names look alike. You can also add custom fields to standard DMOs.</p>",
+  "simple": "Reuse a standard object if it means the same thing. Otherwise create your own.",
+  "example": "Investors → Individual or Account (standard). Funds, commitments and transactions → Fund__dlm, Investment_Commitment__dlm, Investment_Transaction__dlm (custom), because no standard DMO represents a fund commitment.",
+  "points": [
+   "Semantic fit beats field-name similarity",
+   "Standard DMOs unlock identity resolution and app integration",
+   "Custom DMOs need relationships defined manually",
+   "Avoid overloading standard objects"
+  ],
+  "followups": [
+   "Could transactions map to a standard sales order object?",
+   "How do you relate a custom DMO to Individual?"
+  ]
+ },
+ {
+  "id": "B16",
+  "level": "beginner",
+  "topic": "Data modelling & harmonization",
+  "q": "What is data harmonization?",
+  "a": "<p>Harmonization means turning data from different sources into one consistent model. It has three parts:</p><ul><li>mapping source fields to shared DMOs</li><li>standardizing formats: dates, currencies, country codes, phone and email</li><li>aligning meanings, so that \"ACTIVE\" in one system and \"Open\" in another become the same status</li></ul><p>In Data 360 it happens through data stream formula fields, data transforms and DLO-to-DMO mapping. Good harmonization is a prerequisite for accurate identity resolution and insights.</p>",
+  "simple": "Making data from different systems speak the same language.",
+  "example": "BigQuery country_code \"IE\" and a CRM country value \"Ireland\" are both normalized to ISO alpha-2 \"IE\". Phone +353 1 555 0123 and 01 555 0123 are normalized before matching.",
+  "points": [
+   "Field mapping + format standardization + semantic alignment",
+   "Done via formulas, transforms and mapping",
+   "Directly affects match quality",
+   "Document it in a source-to-target mapping"
+  ],
+  "followups": [
+   "Where would you normalize currency?",
+   "What happens if dates arrive as strings?"
+  ]
+ },
+ {
+  "id": "B17",
+  "level": "beginner",
+  "topic": "Data modelling & harmonization",
+  "q": "What are primary keys and foreign keys, and why do they matter in Data 360?",
+  "a": "<p>A <b>primary key</b> uniquely identifies a row, for example <code>investor_id</code>. A <b>foreign key</b> points to another table's primary key, for example <code>commitments.investor_id</code>.</p><p>In Data 360 every data stream needs a primary key so that upserts and incremental refresh work. DMO <b>relationships</b> are defined between key fields, and those relationships let insights, segments and data graphs traverse objects. Duplicate or null primary keys cause records to be overwritten or rejected.</p>",
+  "simple": "A primary key is a row's unique ID. A foreign key is how a row points to its parent.",
+  "example": "commitments.commitment_id (PK) links to investors.investor_id and funds.fund_id (FKs), so CMT-0451 links John to Aurora PE Fund III.",
+  "points": [
+   "Every stream needs a unique PK",
+   "FKs become DMO relationships",
+   "Composite keys need a formula field",
+   "Bad keys cause silent overwrites"
+  ],
+  "followups": [
+   "How do you handle a composite key?",
+   "What cardinality is investor → commitment?"
+  ]
+ },
+ {
+  "id": "B18",
+  "level": "beginner",
+  "topic": "Identity resolution",
+  "q": "What is identity resolution and why is it needed?",
+  "a": "<p>Identity resolution decides which source records represent the same real-world person or organization, and builds a unified profile from them.</p><p>It is needed because each system has its own IDs and its own data quality: a BigQuery investor ID, a CRM Contact ID, a Marketing Cloud Subscriber Key, each with its own typos and formats. Without it you double-count investors, send duplicate emails and give agents incomplete context.</p><p>A ruleset combines <b>match rules</b> (who is the same) with <b>reconciliation rules</b> (which attribute value wins).</p>",
+  "simple": "It works out that three records are really one person.",
+  "example": "INV-000123, Contact 003Wx000004JsMiAAK and MC-SK-104577 all share john.smith@example.com once the email is normalized, so they become one Unified Individual.",
+  "points": [
+   "Match rules + reconciliation rules = ruleset",
+   "Output: Unified Individual + link object",
+   "Source data unchanged",
+   "Runs on a schedule, not instantly in batch"
+  ],
+  "followups": [
+   "How often does identity resolution run?",
+   "How do you prevent false merges?"
+  ]
+ },
+ {
+  "id": "B19",
+  "level": "beginner",
+  "topic": "Identity resolution",
+  "q": "What is a Unified Individual and a Unified Link object?",
+  "a": "<p>The <b>Unified Individual</b> DMO holds one record per resolved person, with reconciled attributes. The <b>link</b> object maps every source Individual ID to its Unified Individual ID, so you can join source data such as transactions or cases to the unified profile.</p><p>Object names depend on the ruleset ID. With no ID they are <code>UnifiedIndividual__dlm</code> and <code>IndividualIdentityLink__dlm</code>. With ruleset ID AM36 they appear as <code>UnifiedssotIndividualAm36__dlm</code> and <code>UnifiedLinkssotIndividualAm36__dlm</code>. Confirm the exact names in the Data Model tab.</p>",
+  "simple": "Unified Individual = the merged person. Link object = the cross-reference back to each original record.",
+  "example": "The link object has three rows for John (INV-000123, 003Wx000004JsMiAAK, MC-SK-104577), all pointing to the same Unified Individual ID.",
+  "points": [
+   "One unified row per person",
+   "Link object holds source-to-unified mapping",
+   "Names include the ruleset ID",
+   "Insights join through the link object"
+  ],
+  "followups": [
+   "Can the Unified Individual ID change between runs?",
+   "How do you segment on unified data?"
+  ]
+ },
+ {
+  "id": "B20",
+  "level": "beginner",
+  "topic": "Identity resolution",
+  "q": "What is the difference between match rules and reconciliation rules?",
+  "a": "<p><b>Match rules</b> decide <i>whether</i> two source profiles are the same entity. Each rule is a set of criteria that must all match, such as fuzzy first name + exact last name + exact normalized email. The methods are Exact, Exact Normalized, Fuzzy, and Party Identification matches. If any one rule matches, the profiles unify.</p><p><b>Reconciliation rules</b> decide <i>which value</i> the unified profile shows when sources disagree. The options are Last Updated, Most Frequent and Source Priority, set per object and overridable per field.</p>",
+  "simple": "Match rules: are these the same person? Reconciliation rules: which phone number do we keep?",
+  "example": "Match: fuzzy first name (\"Jon\" vs \"John\") + exact last name + normalized email links John's MC record. Reconciliation: Source Priority Sales Cloud > BigQuery > Marketing Cloud for first name gives \"John\", not \"Jon\".",
+  "points": [
+   "Rules are OR-ed; criteria inside a rule are AND-ed",
+   "Exact, Exact Normalized, Fuzzy, Party Identification",
+   "Last Updated needs a last-modified field mapped",
+   "Reconciliation never changes source data"
+  ],
+  "followups": [
+   "Why use Source Priority for IDs?",
+   "What is a false positive match?"
+  ]
+ },
+ {
+  "id": "B21",
+  "level": "beginner",
+  "topic": "Calculated insights",
+  "q": "What is a calculated insight?",
+  "a": "<p>A calculated insight (CI) is a reusable metric defined in SQL, or in the visual Insight Builder, over DMOs. It aggregates measures such as SUM, COUNT or AVG by dimensions, usually the Unified Individual ID. The output is written to an object with the <code>__cio</code> suffix on a schedule: every 1, 6, 12 or 24 hours, or manually.</p><p>CIs feed segments, activations, enrichments into CRM, and agent grounding. Every measure must be an aggregate, and the GROUP BY must include all dimensions.</p>",
+  "simple": "A saved, scheduled calculation per customer, such as \"total committed\".",
+  "example": "\"Total Investor Commitment\" CI: SUM(Commitment_Amount__c) per Unified Individual = €2,000,000 for John.",
+  "points": [
+   "SQL or Insight Builder",
+   "Dimensions + aggregated measures",
+   "Scheduled refresh; output __cio",
+   "Used in segments, activations, enrichments, agents"
+  ],
+  "followups": [
+   "Calculated insight vs streaming insight?",
+   "What happens when the CI refresh fails?"
+  ]
+ },
+ {
+  "id": "B22",
+  "level": "beginner",
+  "topic": "Calculated insights",
+  "q": "What are dimensions and measures in a calculated insight?",
+  "a": "<p><b>Dimensions</b> are the \"by what\" of a metric. They are the grouping attributes, such as Unified Individual ID, fund ID or asset class, and you can have up to 10.</p><p><b>Measures</b> are the \"how much\". They are numeric aggregates such as SUM(amount) or COUNT(DISTINCT fund_id), up to 50.</p><p>In SQL, dimensions appear in SELECT and GROUP BY, and measures are aggregate expressions. Aliases end in <code>__c</code>. To use a CI in a segment on Unified Individual, it must include the unified ID as a dimension.</p>",
+  "simple": "Dimensions are the labels you group by. Measures are the numbers you add up.",
+  "example": "Dimension: customer_id__c (unified ID). Measures: total_commitment__c = 2,000,000 and fund_count__c = 3 for John.",
+  "points": [
+   "Dimensions group; measures aggregate",
+   "Aliases end in __c",
+   "Include the profile ID to segment on it",
+   "Limits: about 10 dimensions, 50 measures (check limits page)"
+  ],
+  "followups": [
+   "Can a measure be non-aggregated?",
+   "Why add asset class as a dimension?"
+  ]
+ },
+ {
+  "id": "B23",
+  "level": "beginner",
+  "topic": "SQL",
+  "q": "What is the difference between WHERE and HAVING?",
+  "a": "<p><code>WHERE</code> filters <i>rows before</i> grouping and aggregation. <code>HAVING</code> filters <i>groups after</i> aggregation, so it can use aggregates like <code>SUM(amount) &gt;= 1000000</code>.</p><p>The logical order is FROM/JOIN → WHERE → GROUP BY → aggregates → HAVING → SELECT → ORDER BY. Filter as early as you can, in WHERE, for performance.</p>",
+  "simple": "WHERE picks rows. HAVING picks totals.",
+  "example": "<code>SELECT investor_id, SUM(commitment_amount) FROM commitments WHERE commitment_status = 'ACTIVE' GROUP BY investor_id HAVING SUM(commitment_amount) &gt;= 1000000</code> returns John (2,000,000), Lukas (1,200,000) and Nordlicht (25,000,000).",
+  "points": [
+   "WHERE before GROUP BY",
+   "HAVING works on aggregates",
+   "Logical query order",
+   "Filter early for performance"
+  ],
+  "followups": [
+   "Can you reference a SELECT alias in WHERE?",
+   "What does the query return for Maria?"
+  ]
+ },
+ {
+  "id": "B24",
+  "level": "beginner",
+  "topic": "SQL",
+  "q": "Explain INNER JOIN versus LEFT JOIN with an example.",
+  "a": "<p><code>INNER JOIN</code> returns only rows that match in both tables. <code>LEFT JOIN</code> returns every row from the left table, plus matches from the right, with NULLs where there is no match.</p><p>Use LEFT JOIN when \"no related rows\" is itself information, for example investors with no transactions. Watch for row multiplication: joining two child tables at once can double-count sums.</p>",
+  "simple": "INNER = only pairs that match. LEFT = everyone on the left, matched or not.",
+  "example": "investors LEFT JOIN transactions finds investors with no transactions (transaction_id IS NULL). INNER JOIN would drop them.",
+  "points": [
+   "INNER drops unmatched rows",
+   "LEFT keeps left rows with NULLs",
+   "Fan-out risk when joining multiple child tables",
+   "Use IS NULL to find missing children"
+  ],
+  "followups": [
+   "How do you avoid double counting when joining commitments and transactions?",
+   "What is an anti-join?"
+  ]
+ },
+ {
+  "id": "B25",
+  "level": "beginner",
+  "topic": "SQL",
+  "q": "What does GROUP BY do, and which aggregate functions do you use most?",
+  "a": "<p><code>GROUP BY</code> collapses rows that share values in the listed columns into one row per group, so aggregates can be computed per group. Common aggregates are <code>COUNT</code>, <code>COUNT(DISTINCT …)</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code> and <code>MAX</code>.</p><p>Every non-aggregated column in SELECT must appear in GROUP BY. Aggregates ignore NULLs, except <code>COUNT(*)</code>. Data 360 calculated insights use the same principle: dimensions go in GROUP BY, measures are aggregates.</p>",
+  "simple": "GROUP BY puts rows into buckets so you can count or total each bucket.",
+  "example": "<code>SELECT investor_id, COUNT(DISTINCT fund_id) AS fund_count FROM commitments GROUP BY investor_id</code> gives John 3, Lukas 4, Maria 1.",
+  "points": [
+   "Non-aggregated columns must be grouped",
+   "COUNT(*) vs COUNT(col) vs COUNT(DISTINCT col)",
+   "Aggregates ignore NULL",
+   "Same rule for CI dimensions and measures"
+  ],
+  "followups": [
+   "What does AVG do with NULLs?",
+   "How would you count investors per country?"
+  ]
+ },
+ {
+  "id": "B26",
+  "level": "beginner",
+  "topic": "Segmentation & activation",
+  "q": "What is a segment?",
+  "a": "<p>A segment is a dynamic audience defined by criteria on a profile entity. It usually segments on Unified Individual, or on Unified Account for business-to-business (B2B). Criteria can use direct attributes, related objects such as cases or engagements, and calculated insight values.</p><p>The segment's membership is recalculated when it is published, on a schedule or on demand. Segment types include Standard, Waterfall, Dynamic and Real-time. Members can then be activated to targets.</p>",
+  "simple": "A saved filter that returns the list of people matching a rule, kept up to date.",
+  "example": "\"High-Value Investors\" = Total Investor Commitment ≥ €1,000,000. Members: John, Lukas (and Nordlicht in the Unified Account version).",
+  "points": [
+   "Segment On entity (Unified Individual/Account)",
+   "Attribute, related-object and insight criteria",
+   "Membership refreshed on publish",
+   "Segment types: Standard, Waterfall, Dynamic, Real-time"
+  ],
+  "followups": [
+   "How often does a standard segment publish?",
+   "Why might Nordlicht not appear in an Individual segment?"
+  ]
+ },
+ {
+  "id": "B27",
+  "level": "beginner",
+  "topic": "Segmentation & activation",
+  "q": "What are activation and activation targets?",
+  "a": "<p><b>Activation</b> sends a published segment's members, plus selected attributes and contact points, to a destination. That destination is the <b>activation target</b>: Marketing Cloud Engagement, Marketing Cloud Personalization, Amazon S3, SFTP, Google Cloud Storage, Azure Blob, ad platforms such as Google Ads, Meta, LinkedIn and Amazon Ads, or Data 360 and Salesforce org targets.</p><p>You configure the target once, then create activations that pick the segment, the contact points (email, phone) and any attributes. Activations refresh when the segment publishes.</p>",
+  "simple": "Activation is delivering your audience list to the tool that will use it.",
+  "example": "\"Maturity Candidates\" (John, Lukas) is activated to MCE. It lands as a Shared Data Extension, and a reinvestment journey reads from it.",
+  "points": [
+   "Target = destination configuration",
+   "Activation = segment + contact points + attributes",
+   "Runs after segment publish",
+   "Available targets depend on licences"
+  ],
+  "followups": [
+   "How does the Subscriber Key get populated in MCE?",
+   "What happens if a member has no email?"
+  ]
+ },
+ {
+  "id": "B28",
+  "level": "beginner",
+  "topic": "Segmentation & activation",
+  "q": "What is the difference between an activation and a data action?",
+  "a": "<p>An <b>activation</b> is <i>audience-based and batch</i>. It sends the members of a published segment to a target such as MCE or S3 on the segment's publish schedule.</p><p>A <b>data action</b> is <i>event-based</i>. When a DMO record changes or a streaming insight meets a condition, Data 360 sends that one event to a target: Platform Event, Webhook, Marketing Cloud Engagement or Amazon Kinesis.</p><p>Neither one writes CRM records by itself. A Flow or Apex subscribed to the Platform Event does that.</p>",
+  "simple": "Activation = send a list on a schedule. Data action = fire an alert when something happens.",
+  "example": "Activation: send \"Dormant Investors\" (Maria) to MCE weekly. Data action: when John's opportunity ≥ €500,000 is detected, publish a Platform Event, and a Flow creates a sales follow-up Task.",
+  "points": [
+   "Segment/batch vs record/event",
+   "Different targets",
+   "Data actions trigger downstream automation",
+   "Neither writes arbitrary CRM records directly"
+  ],
+  "followups": [
+   "Which targets support data actions?",
+   "How do you avoid duplicate events?"
+  ]
+ },
+ {
+  "id": "B29",
+  "level": "beginner",
+  "topic": "Data actions",
+  "q": "What is a data action?",
+  "a": "<p>A data action is an event rule in Data 360. It watches a DMO, a DLO or a streaming insight. When a record change meets your conditions, it sends a payload to a <b>data action target</b>: a Salesforce Platform Event (<code>DataObjectDataChgEvent</code>), a Webhook (signed with an HMAC secret), Marketing Cloud Engagement, or Amazon Kinesis. You can enrich the payload with related attributes.</p><p>Downstream systems decide what to do. For example, a platform-event-triggered Flow creates a Task.</p>",
+  "simple": "An automatic \"tell someone when X happens\" rule.",
+  "example": "Data action 2 fires for Nordlicht Pensionskasse AG: high-value investor with a CRITICAL escalated case (CS-00001302). Flow raises a service escalation.",
+  "points": [
+   "Conditions on DMO/DLO changes or streaming insights",
+   "Targets: Platform Event, Webhook, MCE, Kinesis",
+   "Payload enrichment",
+   "Flow/Apex performs the CRM action"
+  ],
+  "followups": [
+   "Why does John not trigger data action 2?",
+   "How do you test a data action?"
+  ]
+ },
+ {
+  "id": "B30",
+  "level": "beginner",
+  "topic": "Sales & Service Cloud",
+  "q": "How does Data 360 get data from Sales Cloud and Service Cloud?",
+  "a": "<p>Through the <b>Salesforce CRM connector</b>. You connect the org: the home org, or another org with a connected-org setup. Then you create data streams per object, such as Account, Contact, Lead, Opportunity and Case. <b>Starter bundles</b> for Sales and Service provide prebuilt streams with DMO mappings.</p><p>Refresh is incremental, about every 10 minutes, with an optional streaming mode for near real time. Periodic full refresh is off by default for new streams.</p>",
+  "simple": "A built-in connector copies CRM objects into Data 360 and keeps them updated.",
+  "example": "Option A (full stack): MCC ingests Contact, Account, Opportunity (OPP-7781, €500,000) and Case (CS-00001234) through the CRM connector instead of the BigQuery stand-in tables.",
+  "points": [
+   "CRM connector + starter bundles",
+   "Incremental about every 10 min; optional streaming",
+   "Field-level access via the integration user",
+   "Don't ingest duplicate copies from BigQuery too"
+  ],
+  "followups": [
+   "What permissions does the connector need?",
+   "How do Data 360 results get back into CRM?"
+  ]
+ },
+ {
+  "id": "B31",
+  "level": "beginner",
+  "topic": "Marketing Cloud",
+  "q": "What is the difference between Marketing Cloud Engagement and Marketing Cloud Next?",
+  "a": "<p><b>Marketing Cloud Engagement (MCE)</b> is the established, separate marketing platform. It uses Data Extensions, Email Studio, Journey Builder, Automation Studio and SQL Query Activities, and connects to CRM through Marketing Cloud Connect. Data 360 activates segments into it as Shared Data Extensions.</p><p><b>Marketing Cloud Next</b> is built natively on the Salesforce platform with Data 360 as its data layer, plus Agentforce. It uses Data 360 segments directly and Flow for orchestration, and checks consent per contact point at send time. They are different products and not interchangeable. MCE is now sold as Engagement+, which includes access to Next.</p>",
+  "simple": "Engagement is the classic standalone marketing tool. Next is the new one built on Data 360.",
+  "example": "MCC's existing nurture emails run in MCE, so the guide activates segments to MCE. A future roadmap item could move journeys to MC Next.",
+  "points": [
+   "MCE = Data Extensions + Journey Builder, separate platform",
+   "Next = native on Salesforce platform, Data 360 data layer",
+   "Different integration patterns",
+   "Never claim they are the same"
+  ],
+  "followups": [
+   "How does a Data 360 segment reach MCE?",
+   "What changes for consent in Next?"
+  ]
+ },
+ {
+  "id": "B32",
+  "level": "beginner",
+  "topic": "Agentforce",
+  "q": "What is Agentforce and how does it use Data 360?",
+  "a": "<p>Agentforce is Salesforce's platform for AI agents. The Atlas Reasoning Engine plans the work and chooses <b>topics</b> (each with instructions) and <b>actions</b> (Flow, Apex, prompt templates, standard actions).</p><p>Data 360 supplies trusted context in three ways:</p><ul><li><b>grounding</b> through Prompt Builder templates</li><li><b>retrieval-augmented generation (RAG)</b> through a Data 360 search index and retriever</li><li>structured profile context through data graphs and calculated insights</li></ul><p>The Einstein Trust Layer adds zero data retention with LLM providers, toxicity detection, secure retrieval and audit.</p>",
+  "simple": "Agentforce agents answer and act. Data 360 gives them accurate customer facts to work from.",
+  "example": "The Investor Intelligence Agent answers \"What is John Smith's total commitment?\" with €2,000,000 from the CI. It refuses suitability advice and routes those questions to a human.",
+  "points": [
+   "Topics, instructions, actions, Atlas",
+   "Grounding: Prompt Builder, retrievers, data graphs",
+   "Trust Layer",
+   "Agent respects user/agent permissions"
+  ],
+  "followups": [
+   "How do you stop the agent giving investment advice?",
+   "What is a retriever?"
+  ]
+ },
+ {
+  "id": "B33",
+  "level": "beginner",
+  "topic": "Snowflake, Databricks & BigQuery",
+  "q": "How can Google BigQuery connect to Data 360?",
+  "a": "<p>Through the BigQuery connector, which supports three patterns:</p><ul><li><b>ingestion</b> data streams that copy tables into DLOs</li><li>zero copy <b>query federation</b> (generally available, commercial)</li><li><b>data sharing</b> out to BigQuery via a Data Share Target and Analytics Hub</li></ul><p>Authentication uses a Google service account, either with a JSON private key or with Workload Identity Federation (Salesforce IDP). Least-privilege roles are BigQuery Metadata Viewer, BigQuery Job User, BigQuery Data Viewer and BigQuery Read Session User.</p>",
+  "simple": "A Google service account lets Data 360 read BigQuery tables, by copying them or by querying them in place.",
+  "example": "MCC grants a service account the four roles on the am360_raw dataset in project am360-demo, creates one connection, then eight data streams.",
+  "points": [
+   "Ingestion, query federation, data sharing",
+   "Service account JSON key or Workload Identity Federation",
+   "Four least-privilege roles",
+   "Connector options can vary; validate in org"
+  ],
+  "followups": [
+   "What extra permissions does Large Result Set need?",
+   "How is this different for Snowflake?"
+  ]
+ },
+ {
+  "id": "B34",
+  "level": "beginner",
+  "topic": "Business analysis",
+  "q": "What is the difference between functional and non-functional requirements?",
+  "a": "<p><b>Functional</b> requirements say what the system must <i>do</i>. For example, \"show an RM the investor's total commitment\" or \"send Dormant Investors to MCE weekly\".</p><p><b>Non-functional</b> requirements say <i>how well</i> or <i>under which constraints</i>: data freshness (CIs refreshed every 6 hours), performance, volume, security, General Data Protection Regulation (GDPR) consent, data residency in the EU, availability and auditability.</p><p>In Data 360 projects the non-functional requirements often drive architecture decisions, such as ingestion vs federation, refresh schedules and data spaces.</p>",
+  "simple": "Functional = what it does. Non-functional = how fast, how safe, how big.",
+  "example": "FR: \"RM sees Net Invested Amount on the Contact page.\" NFR: \"Value no older than 24 hours; EU-resident data; only RMs of that investor can see it.\"",
+  "points": [
+   "Clear FR/NFR split",
+   "NFRs drive architecture choices",
+   "Make NFRs measurable",
+   "Include privacy and residency"
+  ],
+  "followups": [
+   "Give an NFR that would push you toward zero copy",
+   "How do you verify an NFR in UAT?"
+  ]
+ },
+ {
+  "id": "B35",
+  "level": "beginner",
+  "topic": "Business analysis",
+  "q": "How do you write a user story with acceptance criteria for a Data 360 feature?",
+  "a": "<p>Use the format \"As a <i>role</i>, I want <i>capability</i>, so that <i>benefit</i>\", and add testable acceptance criteria, often in Given/When/Then form. Good criteria reference concrete data, freshness and edge cases.</p><p>Example: \"As a relationship manager, I want to see an investor's Net Invested Amount so that I can prepare for review meetings.\"</p><ul><li><b>Given</b> John has settled contributions of €1,450,000, a €100,000 reversal and a €50,000 redemption, <b>then</b> the value shows €1,300,000.</li><li>Pending transactions are excluded.</li><li>The value refreshes within 24 hours.</li></ul>",
+  "simple": "A short \"who, what, why\" plus checks that prove it works.",
+  "example": "The acceptance test uses John's TXN-9001 to TXN-9009 and expects €1,300,000. Pending TXN-9007 (€150,000) must not count.",
+  "points": [
+   "Role, capability, benefit",
+   "Given/When/Then",
+   "Use real test data and edge cases",
+   "Include freshness/security criteria"
+  ],
+  "followups": [
+   "Who signs off acceptance?",
+   "How do you test the reversal case?"
+  ]
+ },
+ {
+  "id": "B36",
+  "level": "beginner",
+  "topic": "Security & governance",
+  "q": "How is consent handled in Data 360?",
+  "a": "<p>Consent is modelled with consent DMOs: Contact Point Consent, Data Use Purpose, Data Use Legal Basis, Engagement Channel Type Consent, Communication Subscription Consent and Privacy Consent Log. Consent is tied to the <b>contact point</b>, such as a specific email address, not just to the person.</p><p>You ingest consent from the system of record, for example MCE unsubscribes or CRM preferences. Then you apply it in segment criteria and activation filters, and in MC Next it is checked at send time. Validate your org's consent filtering behaviour for each target.</p>",
+  "simple": "Data 360 stores who agreed to be contacted on which address for what purpose, and you respect it when activating.",
+  "example": "An UNSUBSCRIBE engagement from MC for an investor email must exclude that email from the \"Maturity Candidates\" activation, even though the investor still appears in the segment.",
+  "points": [
+   "Consent DMOs exist",
+   "Consent per contact point",
+   "Ingest from system of record",
+   "Apply in segments/activations; validate per target"
+  ],
+  "followups": [
+   "Where is the source of truth for consent?",
+   "How does GDPR right-to-erasure affect Data 360?"
+  ]
+ },
+ {
+  "id": "B37",
+  "level": "beginner",
+  "topic": "Security & governance",
+  "q": "How do users get access to Data 360?",
+  "a": "<p>Through Data 360 <b>permission sets</b>, such as admin, marketing manager or specialist, and data-aware specialist types. Admins assign them to users after the org is provisioned. Access to data spaces is granted separately, so a user only sees the streams, DMOs, segments and activations of their data spaces.</p><p>Connectors use integration users and credentials. CRM users see Data 360 data through enrichments and Lightning components, which follow their CRM permissions. Check the current permission set names in Setup, because they change between releases.</p>",
+  "simple": "Permission sets decide who can configure or use Data 360, and data spaces decide which data they see.",
+  "example": "MCC gives the Data 360 admin permission set to the platform team, marketing permissions to two marketers limited to the \"Wealth EU\" data space, and nothing extra to RMs, who see enrichments on Contact pages.",
+  "points": [
+   "Standard Data 360 permission sets",
+   "Data space membership",
+   "Least privilege",
+   "Names vary by release; validate in Setup"
+  ],
+  "followups": [
+   "How do you restrict field-level access?",
+   "Who should own connector credentials?"
+  ]
+ },
+ {
+  "id": "B38",
+  "level": "beginner",
+  "topic": "Certification & career",
+  "q": "Which Salesforce certification proves Data 360 knowledge, and what does it cover?",
+  "a": "<p>The <b>Salesforce Certified Data 360 Consultant</b> exam, formerly Data Cloud Consultant. It has 60 scored questions plus up to 5 unscored, takes 105 minutes, needs 70% to pass, and costs US$200 (US$100 retake).</p><p>Domain weightings:</p><ul><li>Solution Positioning 14%</li><li>Setup and Administration 13%</li><li>Data Source Connection and Ingestion 18%</li><li>Harmonization and Unification 17%</li><li>Data Enhancements, Sharing and Analysis 18%</li><li>Data Activations and Utilization 20%</li></ul><p>Always check the current exam guide before booking.</p>",
+  "simple": "Data 360 Consultant is the certification that maps to this role.",
+  "example": "This guide's levels map to the domains: L3 = Ingestion, L4–L5 = Harmonization and Unification, L6 = Enhancements, L7–L8 = Activation.",
+  "points": [
+   "Exact current name",
+   "Format and pass mark",
+   "Domain weightings",
+   "Re-check exam guide"
+  ],
+  "followups": [
+   "Which domain is your weakest?",
+   "Which other certifications complement it?"
+  ]
+ },
+ {
+  "id": "B39",
+  "level": "beginner",
+  "topic": "Certification & career",
+  "q": "How should you rate yourself 0–10 on Data 360 in an interview?",
+  "a": "<p>Rate honestly against evidence, and separate <b>theory</b>, <b>lab</b> and <b>production</b> experience. Roughly:</p><ul><li><b>0–2</b>: definitions only</li><li><b>3–5</b>: can configure core features in a lab or trial</li><li><b>6–7</b>: delivered a full lab end to end and can troubleshoot</li><li><b>8–10</b>: production delivery, with real volumes and incidents you can describe</li></ul><p>Back every number with a concrete example. Interviewers probe the highest ratings first.</p>",
+  "simple": "Give the number you can defend with examples.",
+  "example": "\"I'd rate identity resolution a 6. I built and tuned a ruleset in a lab, including fuzzy first name for Jon/John and stopping institutional contacts from merging into accounts. I haven't run it at production scale.\"",
+  "points": [
+   "Separate theory, lab, production",
+   "Back ratings with examples",
+   "Expect probing of high ratings",
+   "Never claim Snowflake/Databricks hands-on from a BigQuery lab"
+  ],
+  "followups": [
+   "Why did you give SQL a 7?",
+   "What would move you from 6 to 8?"
+  ]
+ },
+ {
+  "id": "B40",
+  "level": "beginner",
+  "topic": "Other Salesforce tools",
+  "q": "What are Data Explorer and Profile Explorer used for?",
+  "a": "<p><b>Data Explorer</b> lets you browse records in DLOs, DMOs and calculated insights, with filters and selected columns. It is the first place to check that ingestion and mapping worked. <b>Profile Explorer</b> shows a unified profile with its source records, attributes, engagement and insights. Use it to validate identity resolution and reconciliation.</p><p>For bulk checks, use the Query Editor or Query API with SQL. Exact UI labels vary by release.</p>",
+  "simple": "Data Explorer = look at tables. Profile Explorer = look at one person's combined profile.",
+  "example": "Data Explorer: check am360_transactions__dlo has 9 rows for INV-000123. Profile Explorer: confirm John's unified profile links three source records and shows first name \"John\".",
+  "points": [
+   "Data Explorer for DLO/DMO/CI rows",
+   "Profile Explorer for unified profiles",
+   "Query Editor/API for bulk validation",
+   "Use in UAT and troubleshooting"
+  ],
+  "followups": [
+   "How do you validate counts at scale?",
+   "What do you check if a profile is missing?"
+  ]
+ },
+ {
+  "id": "I01",
+  "level": "intermediate",
+  "topic": "Data streams & ingestion",
+  "q": "What happens after you create (deploy) a data stream?",
+  "a": "<p>When you deploy a stream, Data 360:</p><ol><li>creates the <b>DLO</b> (<code>__dlo</code>), using the schema you confirmed, including any formula fields</li><li>schedules the first run, which is a full load, followed by refreshes in the mode you chose (Upsert, Full Refresh, Incremental or Partial) on the schedule (hourly, daily, weekly or monthly, UTC)</li><li>records run history: status, rows processed and errors</li></ol><p>The data is not usable downstream until you <b>map the DLO to DMOs</b>, either directly in the stream or through a data transform. After mapping, identity resolution (for Profile data), calculated insights and segments can use it. For an Engagement stream, the event time field drives time-based features.</p>",
+  "simple": "It builds the raw table, loads it, and waits for you to map it.",
+  "example": "Deploying the BigQuery transactions stream creates am360_transactions__dlo. The first run loads TXN-9001 to TXN-9009 for John. You then map it to Investment_Transaction__dlm, and the Net Invested CI can use it.",
+  "points": [
+   "DLO created + first full load",
+   "Refresh mode and schedule apply",
+   "Mapping is a separate required step",
+   "Monitor run history"
+  ],
+  "followups": [
+   "Where do you check rows processed?",
+   "What if the first run fails on a primary key?"
+  ]
+ },
+ {
+  "id": "I02",
+  "level": "intermediate",
+  "topic": "Data streams & ingestion",
+  "q": "Explain the refresh modes: Upsert, Full Refresh, Incremental and Partial.",
+  "a": "<ul><li><b>Full Refresh</b>: replaces all DLO data each run. It is simple and catches source deletes, but it is expensive for large tables.</li><li><b>Incremental</b>: pulls only rows changed since the last run, using a last-modified datetime field such as <code>updated_at</code>. It is efficient but does not see hard deletes.</li><li><b>Upsert</b>: inserts new rows or updates existing ones by primary key (common for file-based connectors).</li><li><b>Partial</b>: Ingestion API partial updates that change only the supplied fields.</li></ul><p>Which modes are available depends on the connector, and you choose the mode at creation.</p>",
+  "simple": "Full = reload everything. Incremental and upsert = only new or changed rows.",
+  "example": "Funds (a few rows) uses Full Refresh daily. Transactions uses Incremental on updated_at, so the reversal TXN-9006 arrives as a new row. A deleted row in BigQuery would need a soft-delete flag or a periodic full refresh.",
+  "points": [
+   "Mode per connector",
+   "Incremental needs a reliable last-modified column",
+   "Deletes need a strategy",
+   "Chosen at creation"
+  ],
+  "followups": [
+   "How do you handle hard deletes with incremental?",
+   "What breaks if updated_at is not updated on change?"
+  ]
+ },
+ {
+  "id": "I03",
+  "level": "intermediate",
+  "topic": "Data streams & ingestion",
+  "q": "Walk me through connecting BigQuery and creating a data stream.",
+  "a": "<ol><li><b>GCP</b>: prepare the dataset (am360_raw, region EU), create a service account, and grant BigQuery Metadata Viewer, Job User, Data Viewer and Read Session User. Generate a JSON key, or set up Workload Identity Federation.</li><li><b>Data 360</b>: in Setup, add a Google BigQuery connection with the service account email, project ID and key, then test it.</li><li><b>Stream</b>: create a new data stream from BigQuery and select the dataset and table. Set the category, primary key, record-modified field, refresh mode and schedule, then deploy.</li><li><b>Validate</b> the DLO in Data Explorer.</li><li><b>Map</b> it to DMOs.</li></ol><p>Labels vary by release, so validate in your org.</p>",
+  "simple": "Give a Google service account read access, register it in Data 360, then pick tables.",
+  "example": "Eight streams, one per am360_raw table. investors goes through the two views v_investor_individuals and v_investor_institutions, so individuals and institutions map to different DMOs.",
+  "points": [
+   "Least-privilege roles",
+   "JSON key vs Workload Identity Federation",
+   "PK + modified field for incremental",
+   "Validate then map"
+  ],
+  "followups": [
+   "How do you rotate the key?",
+   "Why use views for investors?"
+  ]
+ },
+ {
+  "id": "I04",
+  "level": "intermediate",
+  "topic": "Data streams & ingestion",
+  "q": "When would you use the Ingestion API, and what is the difference between streaming and bulk?",
+  "a": "<p>Use the Ingestion API when no native connector exists, for example a custom portal or webinar platform. You create an Ingestion API connector with a schema (YAML/OpenAPI) and a connected app for OAuth, then data streams per object.</p><ul><li><b>Streaming</b>: JSON micro-batches up to 200 KB per request, processed asynchronously about every 3 minutes, with partial updates.</li><li><b>Bulk</b>: CSV jobs, files up to 150 MB, up to 100 files per job, full replace.</li></ul><p>Check the current limits page.</p>",
+  "simple": "It is a door for custom apps to push data into Data 360, in small live pieces or big files.",
+  "example": "MCC's webinar provider pushes WEBINAR_ATTENDED events through Ingestion API streaming into Webinar_Engagement__dlm, with event time = attendance timestamp.",
+  "points": [
+   "Connector + schema + connected app",
+   "Streaming vs bulk semantics",
+   "Async processing",
+   "Limits per docs"
+  ],
+  "followups": [
+   "How do you handle schema changes?",
+   "How do you secure the connected app?"
+  ]
+ },
+ {
+  "id": "I05",
+  "level": "intermediate",
+  "topic": "Other Salesforce tools",
+  "q": "How do you move Data 360 configuration between orgs (sandbox to production)?",
+  "a": "<p>Data 360 metadata is deployed with <b>data kits</b>. A data kit packages data stream definitions, mappings, DMOs, calculated insights, segments and similar components. You add it to a package or change set, or deploy it with the Salesforce CLI, and then deploy or install it in the target org.</p><p>Some items still need steps after deployment: connections and credentials, the first stream run, identity resolution runs, and activation targets. Keep a runbook, version-control the metadata, and use Data 360-enabled sandboxes where your licence includes them. Validate which components your release supports.</p>",
+  "simple": "Package the Data 360 setup into a data kit, deploy it, then reconnect credentials and run the jobs.",
+  "example": "MCC builds AM360 in a sandbox, adds the BigQuery streams, DMOs and CIs to a data kit, deploys to production, re-enters the BigQuery service account key, and runs the streams and ruleset AM36.",
+  "points": [
+   "Data kits",
+   "Packages / CLI / change sets",
+   "Post-deploy manual steps",
+   "Runbook + version control"
+  ],
+  "followups": [
+   "Which items can't be packaged?",
+   "How do you test deployments?"
+  ]
+ },
+ {
+  "id": "I06",
+  "level": "intermediate",
+  "topic": "Data streams & ingestion",
+  "q": "How does the Salesforce CRM connector refresh data?",
+  "a": "<p>CRM data streams refresh <b>incrementally about every 10 minutes</b> (batch mode runs every 10–15 minutes). An optional <b>streaming mode</b> gives near-real-time changes. Periodic full refresh is <b>off by default</b> on new streams; turn it on if you need to reconcile deletes or drift.</p><p>Starter bundles for Sales and Service create the streams with DMO mappings already in place. Field access depends on the connector's integration user permissions, and new fields have to be added to the stream.</p>",
+  "simple": "CRM changes come through roughly every 10 minutes, or nearly live in streaming mode.",
+  "example": "When Service escalates John's case CS-00001234 to CRITICAL, streaming mode gets the change into Data 360 within minutes. That can fire data action 2, subject to downstream processing.",
+  "points": [
+   "Incremental about every 10 min",
+   "Streaming mode optional",
+   "Full refresh off by default",
+   "Integration user field access"
+  ],
+  "followups": [
+   "A new custom field is missing in Data 360—why?",
+   "Would you enable streaming for Opportunity?"
+  ]
+ },
+ {
+  "id": "I07",
+  "level": "intermediate",
+  "topic": "Snowflake, Databricks & BigQuery",
+  "q": "What do you need to set up BigQuery zero copy query federation?",
+  "a": "<p>You need the same service account and least-privilege roles as ingestion: Metadata Viewer, Job User, Data Viewer and Read Session User. Authenticate with a JSON key or Workload Identity Federation. Then create federated data streams, which produce external DLOs, and map them.</p><p>The optional <b>Large Result Set</b> setting needs more: permission to create tables and datasets, Storage Object User on a GCS bucket, and a dataset named <code>sf_temp_dataset</code> in the same region. Confirm the entitlement and region support in your org. Federation is generally available for commercial orgs. Consider acceleration for heavy downstream use.</p>",
+  "simple": "Same Google account and roles, plus a temp dataset if results are large.",
+  "example": "MCC federates am360_raw.transactions (region EU). The temp dataset sf_temp_dataset is also created in EU.",
+  "points": [
+   "Same roles as ingestion",
+   "Large Result Set extras",
+   "Same-region temp dataset",
+   "Entitlement and region validation"
+  ],
+  "followups": [
+   "How do you confirm federation is enabled?",
+   "What does BigQuery bill for here?"
+  ]
+ },
+ {
+  "id": "I08",
+  "level": "intermediate",
+  "topic": "Zero copy & federation",
+  "q": "What is acceleration in zero copy federation and when would you use it?",
+  "a": "<p>Acceleration caches the results of a federated object in a Data 360 DLO on a refresh schedule. Downstream processing then reads the cache instead of querying the source every time.</p><p>Use it when the federated data is queried often or feeds heavy jobs such as identity resolution, calculated insights or segments, when source latency or cost is high, and when slightly stale data is acceptable. The trade-off is that you are back to keeping a copy, with its freshness and storage cost. Without acceleration you get live reads but depend on the source's performance.</p>",
+  "simple": "A local cache of remote data so queries run faster.",
+  "example": "Federated BigQuery transactions are accelerated every 6 hours, so the Net Invested CI does not run large scans on BigQuery each time.",
+  "points": [
+   "Cache of federated data in a DLO",
+   "Freshness vs performance trade-off",
+   "Reduces source query cost/latency",
+   "Still governed by source permissions at refresh"
+  ],
+  "followups": [
+   "How does acceleration change data freshness?",
+   "Who pays the query cost in BigQuery?"
+  ]
+ },
+ {
+  "id": "I09",
+  "level": "intermediate",
+  "topic": "Data modelling & harmonization",
+  "q": "How do you map external data to standard DMOs?",
+  "a": "<ol><li>Profile the source and understand what each table means.</li><li>Choose DMOs by semantic fit. For Profile data, the standard pattern is Individual + Contact Point Email + Contact Point Phone + Party Identification for external IDs.</li><li>In the data stream mapping canvas, map each DLO field to a DMO field, adding custom DMO fields where needed.</li><li>Map the <b>primary key</b> (Individual ID) and the <b>Party</b> field on contact points so they relate to the Individual.</li><li>Fix type mismatches with formula fields or transforms.</li><li>Check required fields and relationships, then validate in Data Explorer.</li></ol>",
+  "simple": "Match each source column to the right standard field, and link contact points back to the person.",
+  "example": "investor_id → Individual.ssot__Id__c; email → ContactPointEmail.ssot__EmailAddress__c with ssot__PartyId__c = investor_id; investor_id also → PartyIdentification (type \"BigQuery Investor ID\").",
+  "points": [
+   "Semantic fit first",
+   "Contact points need PartyId",
+   "Party Identification for external IDs",
+   "Validate types and required fields"
+  ],
+  "followups": [
+   "Why does a missing PartyId break identity resolution?",
+   "Can one DLO map to Individual and ContactPointEmail at once?"
+  ]
+ },
+ {
+  "id": "I10",
+  "level": "intermediate",
+  "topic": "Data modelling & harmonization",
+  "q": "How should institutional investors be modelled differently from individual investors?",
+  "a": "<p>An institution is an organization, so it belongs on the <b>Account</b> DMO, with its Legal Entity Identifier (LEI) in Party Identification. Its people, such as the CIO, are <b>Individuals</b> related to the Account through an account-contact relationship.</p><p>Split the source with views (individuals vs institutions) so each maps correctly. Run identity resolution separately for Individuals and Accounts, and never match a person to a company. Don't use shared mailboxes or switchboard numbers as match keys. Segment institutions on Unified Account.</p>",
+  "simple": "Companies are Accounts and people are Individuals. Keep them apart and link them.",
+  "example": "Nordlicht Pensionskasse AG (LEI 5299000NORDLICHT0042) → Account; Anna Weber (anna.weber@nordlicht-pk.example) → Individual linked to it. The €25,000,000 commitment rolls up to the Account.",
+  "points": [
+   "Account vs Individual",
+   "LEI as Party Identification",
+   "Account contact relationship",
+   "Separate rulesets and segments"
+  ],
+  "followups": [
+   "How would a High-Value segment include Nordlicht?",
+   "What if an institution's email is info@?"
+  ]
+ },
+ {
+  "id": "I11",
+  "level": "intermediate",
+  "topic": "Data modelling & harmonization",
+  "q": "How do you define relationships and cardinality between DMOs?",
+  "a": "<p>In the data model you add a relationship from a field on one DMO to the key field of another, with a cardinality of one-to-one or many-to-one. For example, <code>Investment_Commitment__dlm.Investor_Id__c</code> → <code>ssot__Individual__dlm.ssot__Id__c</code> is many-to-one (N:1).</p><p>Many-to-many relationships are modelled with a bridge object: commitments bridge investors and funds. Relationships let segments filter on related objects, let calculated insights join cleanly, and let data graphs traverse the model. A wrong key or cardinality silently drops rows or multiplies them.</p>",
+  "simple": "Relationships tell Data 360 how tables connect and how many children a parent can have.",
+  "example": "Fund 1–N Commitment N–1 Individual; Commitment 1–N Transaction. John has 3 commitments and 9 transactions.",
+  "points": [
+   "Define N:1 from child to parent",
+   "Bridge for M:N",
+   "Key type and format must match",
+   "Enables related-object segmentation"
+  ],
+  "followups": [
+   "What happens if the fund_id format differs?",
+   "How do you model a commitment that spans two investors?"
+  ]
+ },
+ {
+  "id": "I12",
+  "level": "intermediate",
+  "topic": "Data modelling & harmonization",
+  "q": "What are Contact Point and Party Identification DMOs used for?",
+  "a": "<p><b>Contact Point Email</b> and <b>Contact Point Phone</b> (plus address and app) store reachable addresses separately from the Individual, so one person can have many. Each row carries <code>ssot__PartyId__c</code> pointing to the Individual. They are used for matching and activation, and consent is attached to them.</p><p><b>Party Identification</b> stores external identifiers: Identification Number, Name and Type. Examples are a BigQuery investor ID, a passport number or an LEI. Identity resolution can match on it, but only if all three values match exactly.</p>",
+  "simple": "Contact points hold how to reach someone. Party Identification holds their IDs in other systems.",
+  "example": "John has two email contact points (John.Smith@Example.com from BigQuery and john.smith@example.com from CRM), which normalize to the same value. His Party Identification row is Number INV-000123, Type \"BigQuery Investor ID\".",
+  "points": [
+   "One-to-many from Individual",
+   "PartyId links them",
+   "Activation uses contact points",
+   "Party ID match needs Number+Name+Type"
+  ],
+  "followups": [
+   "Why separate contact points from the Individual?",
+   "Which contact point gets activated if there are two?"
+  ]
+ },
+ {
+  "id": "I13",
+  "level": "intermediate",
+  "topic": "Data modelling & harmonization",
+  "q": "How do you handle data type mismatches and normalization during mapping?",
+  "a": "<p>Find mismatches during profiling: dates stored as strings, amounts as text, booleans as \"Y\"/\"N\", mixed country formats. Then fix them as early as possible:</p><ul><li>in the source view (preferred for BigQuery)</li><li>in data stream formula fields</li><li>in batch data transforms</li></ul><p>Normalize currency (store an ISO code with the amount), dates (ISO 8601, timezone-aware timestamps), country (ISO alpha-2), phone (E.164) and email case. Validate with counts and spot checks after mapping.</p>",
+  "simple": "Fix formats before the data reaches the model so everything compares like with like.",
+  "example": "investors.country_code is already ISO alpha-2 (\"IE\"). The CRM MailingCountry \"Ireland\" is converted with a formula. All amounts are EUR, and the currency column is mapped for future multi-currency use.",
+  "points": [
+   "Fix upstream where possible",
+   "Formula fields vs transforms",
+   "Standard formats (ISO, E.164)",
+   "Validate after mapping"
+  ],
+  "followups": [
+   "Where would you convert currencies?",
+   "How do timezone issues affect engagement windows?"
+  ]
+ },
+ {
+  "id": "I14",
+  "level": "intermediate",
+  "topic": "Identity resolution",
+  "q": "How would you configure an identity resolution ruleset for John Smith's records?",
+  "a": "<p>Create an Individual ruleset (ID AM36) in the data space. Example match rules, where any one rule matching unifies the records:</p><ol><li>Exact Normalized email</li><li>Fuzzy first name (Medium) + Exact last name + Exact Normalized email</li><li>Exact last name + Exact Normalized phone + Fuzzy first name</li><li>Party Identification on CRM Contact ID</li></ol><p>Reconciliation: Source Priority for names (Sales Cloud > BigQuery > MC), Last Updated for email and phone. Run it, then validate in Profile Explorer and through link object counts. Confirm the ruleset object names in the Data Model tab.</p>",
+  "simple": "Tell Data 360 which fields must agree, and which source wins when they don't.",
+  "example": "BigQuery John.Smith@Example.com, CRM john.smith@example.com and MC john.smith@example.com all normalize to the same email. \"Jon\" vs \"John\" passes fuzzy matching. Result: one Unified Individual linking 3 sources, with first name \"John\".",
+  "points": [
+   "Email/phone normalized",
+   "Fuzzy only on names",
+   "Source Priority for curated fields",
+   "Validate with link counts"
+  ],
+  "followups": [
+   "Would rule 1 alone be risky?",
+   "How do you test false positives?"
+  ]
+ },
+ {
+  "id": "I15",
+  "level": "intermediate",
+  "topic": "Identity resolution",
+  "q": "Explain Exact, Exact Normalized and Fuzzy matching.",
+  "a": "<ul><li><b>Exact</b>: case-insensitive equality.</li><li><b>Exact Normalized</b>: strips formatting before comparing (email, phone and address, plus case for first name), so +353 1 555 0123 and 01 555 0123 can match once normalized to E.164.</li><li><b>Fuzzy</b>: an AI model with High, Medium or Low precision that tolerates typos and nicknames. Since 2024 it works on any text field, with up to 2 fuzzy fields besides first name per rule and 6 per ruleset. It is not available on Account fields.</li></ul><p>Real-time matching uses only Exact and Exact Normalized.</p>",
+  "simple": "Exact = identical, normalized = identical after cleanup, fuzzy = close enough.",
+  "example": "MC first name \"Jon\" matches CRM \"John\" only with fuzzy. Emails match with Exact Normalized.",
+  "points": [
+   "Three methods",
+   "Normalization on email/phone/address",
+   "Fuzzy precision levels",
+   "Fuzzy limits and real-time restriction"
+  ],
+  "followups": [
+   "Why not fuzzy-match on email?",
+   "What precision would you choose for names?"
+  ]
+ },
+ {
+  "id": "I16",
+  "level": "intermediate",
+  "topic": "Identity resolution",
+  "q": "How does Party Identification matching work?",
+  "a": "<p>Records unify on Party Identification only when <b>Identification Number</b>, <b>Identification Name</b> and <b>Party Identification Type</b> all match exactly. Blank values never match, and each identifier type needs its own match rule.</p><p>Name and Type often need formula fields on the DLO, because sources don't carry those columns. Party Identification is the most reliable match when systems share a key. For example, a CRM Contact ID stored on the BigQuery investor row and as the Marketing Cloud Subscriber Key.</p>",
+  "simple": "If two systems hold the same official ID, match on it, but all three parts must be identical.",
+  "example": "If MCC adopted best practice (Subscriber Key = CRM Contact ID), MC and CRM records for John would match on Party Identification Type \"Salesforce Contact ID\" = 003Wx000004JsMiAAK. Today MC uses legacy MC-SK-104577, so email matching is needed.",
+  "points": [
+   "Number+Name+Type exact",
+   "Blanks never match",
+   "Formula fields for constant Name/Type",
+   "One rule per ID type"
+  ],
+  "followups": [
+   "Why might Party ID matches silently fail?",
+   "How would you model LEI?"
+  ]
+ },
+ {
+  "id": "I17",
+  "level": "intermediate",
+  "topic": "Identity resolution",
+  "q": "How do you choose reconciliation rules?",
+  "a": "<p>Decide field by field, based on which source is most trustworthy:</p><ul><li><b>Source Priority</b> for curated fields and IDs, for example CRM names maintained by RMs.</li><li><b>Last Updated</b> for volatile contact data. This needs a reliable last-modified field mapped.</li><li><b>Most Frequent</b> when several sources vote, such as country.</li></ul><p>Set a default per object and override per field. Document the rationale and test with conflicting data. Reconciliation affects only unified attributes. Source records and insights computed from source objects are unaffected.</p>",
+  "simple": "Pick the most trusted source for each field.",
+  "example": "First name: Source Priority Sales Cloud > BigQuery > MC → \"John\". Phone: Last Updated → the most recently changed number.",
+  "points": [
+   "Field-level choice",
+   "Last Updated needs a timestamp",
+   "Document and test",
+   "Doesn't change source data"
+  ],
+  "followups": [
+   "What if updated_at is unreliable in BigQuery?",
+   "How do you validate reconciliation?"
+  ]
+ },
+ {
+  "id": "I18",
+  "level": "intermediate",
+  "topic": "Calculated insights",
+  "q": "How do you calculate total investor investment in Data 360?",
+  "a": "<p>First separate <b>commitment</b> (promised capital) from <b>invested</b> (cash actually paid in). Net Invested Amount = settled CAPITAL_CALL + SUBSCRIPTION − settled REVERSAL − settled REDEMPTION. Pending and failed transactions are excluded, and distributions are reported separately.</p><p>Build it as a calculated insight on Investment_Transaction__dlm, joined to the unified link object. Use SUM with CASE on transaction type and status, grouped by the unified individual ID. Schedule it daily or every 6 hours, and validate against a BigQuery query.</p>",
+  "simple": "Add up money actually paid in, subtract money given back or cancelled, and ignore anything not settled.",
+  "example": "John: 1,450,000 contributions − 100,000 reversal − 50,000 redemption = €1,300,000. Pending €150,000 is excluded, and distributions of €80,000 are shown separately.",
+  "points": [
+   "Commitment ≠ invested",
+   "Status and type logic",
+   "Join via link object to unified ID",
+   "Reconcile with source SQL"
+  ],
+  "followups": [
+   "How would you show unfunded commitment?",
+   "Why not subtract distributions?"
+  ]
+ },
+ {
+  "id": "I19",
+  "level": "intermediate",
+  "topic": "Calculated insights",
+  "q": "What is the difference between a calculated insight and a data transform?",
+  "a": "<p>A <b>data transform</b> reshapes data at the DLO level, before or alongside mapping. Batch transforms are visual: joins, aggregates, appends, filters and formulas across DLOs, writing to DLOs on a schedule. A streaming transform is a single SQL statement that runs continuously from one DLO to another DLO.</p><p>A <b>calculated insight</b> computes metrics over DMOs and unified profiles, with dimensions and measures, and writes a <code>__cio</code> object you can use in segments, activation and enrichments.</p><p>Use transforms for data preparation, and calculated insights for business KPIs.</p>",
+  "simple": "Transforms clean and reshape raw data. Calculated insights compute business metrics per customer.",
+  "example": "Transform: split am360_investors into individual and institution DLOs if views are not possible. CI: Total Investor Commitment per Unified Individual = €2,000,000.",
+  "points": [
+   "Transform → DLO; CI → __cio",
+   "Transform pre-mapping; CI post-unification",
+   "Batch vs streaming transforms",
+   "CI usable in segments"
+  ],
+  "followups": [
+   "Could a transform compute Net Invested?",
+   "Which costs more credits?"
+  ]
+ },
+ {
+  "id": "I20",
+  "level": "intermediate",
+  "topic": "Calculated insights",
+  "q": "Why use a calculated insight instead of a CRM formula or roll-up field?",
+  "a": "<p>CRM formula and roll-up fields work on one org's records, within the limits of its object relationships. A calculated insight aggregates across <b>all sources and unified identities</b>: BigQuery transactions, CRM opportunities and MC engagement for the same person. It also handles large volumes and refreshes on a schedule, and its output is available to segmentation, activation, enrichment and agents.</p><p>A CRM field is still fine for simple, same-record logic that needs to update in real time.</p>",
+  "simple": "Formula fields see one record. Calculated insights see everything about the person.",
+  "example": "Engagement Score 33 for John combines MC email opens and clicks with BigQuery webinar events, which no CRM roll-up could see.",
+  "points": [
+   "Cross-source + unified",
+   "Volume and scheduling",
+   "Feeds segments/activation",
+   "Copy back via enrichment"
+  ],
+  "followups": [
+   "How does the CI value get onto the Contact page?",
+   "When is a formula field better?"
+  ]
+ },
+ {
+  "id": "I21",
+  "level": "intermediate",
+  "topic": "Calculated insights",
+  "q": "What are streaming insights and how do they differ from calculated insights?",
+  "a": "<p>Streaming insights compute near-real-time aggregates on <b>Engagement data only</b>, using a <code>WINDOW</code> clause with <code>window.start</code> and <code>window.end</code>. Windows range from 1 minute to 24 hours, with up to 5 measures (COUNT or SUM only).</p><p>They <b>cannot</b> be used in segmentation or activation. They are used to trigger <b>data actions</b>. Batch calculated insights run on a schedule over any DMOs, support richer SQL, and feed segments.</p>",
+  "simple": "Streaming insights watch live events in short windows to trigger alerts. Calculated insights are scheduled metrics for segments.",
+  "example": "A streaming insight counts webinar attendance per investor in a 1-hour window, so a data action can alert the RM when a high-value investor attends a fund webinar.",
+  "points": [
+   "Engagement only, WINDOW required",
+   "COUNT/SUM only",
+   "Not for segments",
+   "Triggers data actions"
+  ],
+  "followups": [
+   "Why can't you segment on a streaming insight?",
+   "How would you de-duplicate repeat alerts?"
+  ]
+ },
+ {
+  "id": "I22",
+  "level": "intermediate",
+  "topic": "Calculated insights",
+  "q": "What SQL rules must a calculated insight follow?",
+  "a": "<ul><li>Every measure must be an <b>aggregate</b>.</li><li>All dimensions must appear in <b>GROUP BY</b>.</li><li>Aliases end in <code>__c</code>.</li><li>To segment on Unified Individual, include the unified ID as a dimension, joining through the link object.</li><li>Subqueries are allowed in WHERE and JOIN.</li><li>Up to about 10 dimensions and 50 measures.</li><li>Runs longer than 2 hours may be terminated.</li></ul><p>Window-function support is not confirmed, so don't rely on it. The dialect is Data 360 SQL (Hyper engine), not BigQuery SQL. Test in the Query Editor first.</p>",
+  "simple": "Group by dimensions, aggregate measures, include the unified ID, and use Data 360's own SQL dialect.",
+  "example": "Total Commitment CI: SELECT unified.ssot__Id__c AS customer_id__c, SUM(c.Commitment_Amount__c) AS total_commitment__c … GROUP BY unified.ssot__Id__c.",
+  "points": [
+   "Aggregates + GROUP BY",
+   "__c aliases",
+   "Unified ID dimension",
+   "Hyper dialect, validate functions"
+  ],
+  "followups": [
+   "What happens to a CI if a referenced field is deleted?",
+   "How do you handle currency conversion?"
+  ]
+ },
+ {
+  "id": "I23",
+  "level": "intermediate",
+  "topic": "SQL",
+  "q": "Write BigQuery SQL for net invested amount per investor.",
+  "a": "<pre class=\"code\" data-lang=\"bigquery sql\"><code>SELECT investor_id,\n  SUM(CASE WHEN transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION') THEN amount\n           WHEN transaction_type IN ('REVERSAL','REDEMPTION') THEN -amount\n           ELSE 0 END) AS net_invested\nFROM am360_raw.transactions\nWHERE transaction_status = 'SETTLED'\nGROUP BY investor_id;</code></pre><p>The CASE puts a sign on each type, the WHERE excludes pending and failed rows, and distributions get 0. Report them in a separate column. This is BigQuery SQL. Rewrite and validate it in Data 360 SQL for a calculated insight.</p>",
+  "simple": "Add money in, subtract money back, and count only settled transactions.",
+  "example": "INV-000123 → 1,300,000.",
+  "points": [
+   "Signed CASE",
+   "Status filter",
+   "Distributions separate",
+   "Dialect differences"
+  ],
+  "followups": [
+   "How would you add total distributions as a column?",
+   "Why not filter type in WHERE?"
+  ]
+ },
+ {
+  "id": "I24",
+  "level": "intermediate",
+  "topic": "SQL",
+  "q": "What is a Common Table Expression (CTE) and when do you use one?",
+  "a": "<p>A CTE is a named subquery defined with <code>WITH name AS (…)</code> before the main query. CTEs make multi-step logic readable: first aggregate commitments, then aggregate transactions, then join the two results. This also avoids double counting from joining two child tables at once. CTEs can be referenced several times and chained.</p><p>Support in Data 360 calculated insight SQL should be validated in your org. If it is not supported, use subqueries in the JOIN.</p>",
+  "simple": "A CTE gives a step of your query a name so you can build on it.",
+  "example": "<code>WITH c AS (SELECT investor_id, SUM(commitment_amount) total FROM commitments GROUP BY 1), t AS (…net invested…) SELECT c.investor_id, total, net_invested FROM c LEFT JOIN t USING (investor_id)</code> gives John 2,000,000 and 1,300,000.",
+  "points": [
+   "Readability",
+   "Pre-aggregate to avoid fan-out",
+   "Chaining",
+   "Validate support in CI SQL"
+  ],
+  "followups": [
+   "CTE vs temporary table?",
+   "What is fan-out?"
+  ]
+ },
+ {
+  "id": "I25",
+  "level": "intermediate",
+  "topic": "SQL",
+  "q": "How do you handle NULLs in SQL aggregations and comparisons?",
+  "a": "<p>NULL means unknown. <code>col = NULL</code> is never true, so use <code>IS NULL</code> or <code>IS NOT NULL</code>. Aggregates other than COUNT(*) ignore NULLs, and SUM over zero rows returns NULL. Use <code>COALESCE(x, 0)</code> to show 0 instead.</p><p>LEFT JOINs create NULLs for missing children. NULL in a CASE falls through to ELSE. For division, guard against zero and NULL with <code>NULLIF</code> or BigQuery's <code>SAFE_DIVIDE</code>.</p>",
+  "simple": "NULL is \"unknown\", so test for it explicitly and replace it with a default where needed.",
+  "example": "Maria has no opportunities. LEFT JOIN plus COALESCE(SUM(amount),0) shows €0 active opportunity value instead of NULL.",
+  "points": [
+   "IS NULL, not = NULL",
+   "COALESCE defaults",
+   "SUM of no rows is NULL",
+   "Safe division"
+  ],
+  "followups": [
+   "What does COUNT(col) return for all-NULL values?",
+   "How do NULL emails affect identity resolution?"
+  ]
+ },
+ {
+  "id": "I26",
+  "level": "intermediate",
+  "topic": "SQL",
+  "q": "Write a query to find dormant investors (no engagement in 90 days).",
+  "a": "<pre class=\"code\" data-lang=\"bigquery sql\"><code>SELECT i.investor_id, MAX(e.engagement_timestamp) AS last_engagement\nFROM am360_raw.investors i\nLEFT JOIN am360_raw.engagements e\n  ON e.investor_id = i.investor_id\n AND e.engagement_type &lt;&gt; 'EMAIL_SENT'\nGROUP BY i.investor_id\nHAVING MAX(e.engagement_timestamp) IS NULL\n    OR MAX(e.engagement_timestamp) &lt; TIMESTAMP('2026-09-02');</code></pre><p>The LEFT JOIN keeps investors with no engagement at all. EMAIL_SENT is excluded because a send is not an action by the investor. In production, use the current date minus 90 days instead of a fixed date.</p>",
+  "simple": "Find each investor's last activity and keep those older than 90 days, or with none.",
+  "example": "Returns Maria Rossi (last engagement 2026-07-14, 140 days ago). John (2026-11-27) is not included.",
+  "points": [
+   "LEFT JOIN for never-engaged",
+   "Exclude sends",
+   "HAVING on MAX",
+   "Parametrize as-of date"
+  ],
+  "followups": [
+   "How would you build this as a segment instead?",
+   "Should unsubscribes count as engagement?"
+  ]
+ },
+ {
+  "id": "I27",
+  "level": "intermediate",
+  "topic": "Segmentation & activation",
+  "q": "How do you build and activate an audience end to end?",
+  "a": "<ol><li>Make sure the profiles are unified and the needed calculated insights are refreshed.</li><li>Create a segment: choose the data space, set Segment On to Unified Individual, and add criteria from attributes, related objects and CI measures.</li><li>Check the population count.</li><li>Choose the publish type and schedule: Standard (12/24 h) or Rapid (1/4 h).</li><li>Create or reuse an activation target, such as MCE.</li><li>Create the activation: pick the segment, the contact points (email) with their selection and sort, attributes and consent filters.</li><li>Publish and monitor the activation status.</li><li>Validate in the target, for example the Shared Data Extension row count.</li></ol>",
+  "simple": "Define who, check the count, choose where to send, and confirm it arrived.",
+  "example": "\"High-Value Investors\" (CI total_commitment ≥ 1,000,000) → MCE Shared DE → RM-led event invitations. The DE should contain John and Lukas.",
+  "points": [
+   "Dependencies first (IR, CI)",
+   "Segment On entity",
+   "Publish schedule",
+   "Contact point + consent",
+   "Validate in target"
+  ],
+  "followups": [
+   "Why might the count differ in MCE?",
+   "What if a member has no email?"
+  ]
+ },
+ {
+  "id": "I28",
+  "level": "intermediate",
+  "topic": "Segmentation & activation",
+  "q": "What is the difference between standard publish and Rapid Publish?",
+  "a": "<p><b>Standard</b> segments publish every 12 or 24 hours (at most 2 scheduled publishes per day) to all target types, using the full history.</p><p><b>Rapid Publish</b> refreshes every 1 or 4 hours but uses only the <b>last 7 days</b> of engagement data, and goes only to <b>MCE and cloud file storage</b>. There is a cap on the number of rapid segments, and you cannot convert a standard segment to rapid. Both types support Publish Now.</p>",
+  "simple": "Standard = full data, twice a day at most. Rapid = more often, but only recent engagement.",
+  "example": "\"Dormant Investors\" needs 90 days of history, so it must be Standard. A \"clicked fund email in the last 24h\" segment could use Rapid.",
+  "points": [
+   "12/24 h vs 1/4 h",
+   "7-day engagement lookback for Rapid",
+   "Rapid targets limited",
+   "Can't convert standard→rapid"
+  ],
+  "followups": [
+   "Which AM360 segments suit Rapid?",
+   "What is a real-time segment?"
+  ]
+ },
+ {
+  "id": "I29",
+  "level": "intermediate",
+  "topic": "Segmentation & activation",
+  "q": "How do you build a segment that uses calculated insights and related objects?",
+  "a": "<p>In the segment canvas, calculated insight measures appear as attributes once the CI has the Segment On entity's ID as a dimension. Related-object criteria, for example Opportunity where IsClosed = false, use DMO relationships to the unified profile.</p><p>Combine conditions with AND/OR containers, and check counts after each condition. CI values are only as fresh as the CI's last run, so schedule the CI refresh before the segment publish.</p>",
+  "simple": "Pick metric conditions and related-record conditions, combine them, and check the count.",
+  "example": "High-Potential = Engagement Score ≥ 30 AND an active opportunity (not closed, amount > 0). Members: John (33, €500,000) and Sophie (41, €900,000).",
+  "points": [
+   "CI needs Segment On ID dimension",
+   "Related-object paths via relationships",
+   "Containers for logic",
+   "Schedule CI before segment"
+  ],
+  "followups": [
+   "Why might Sophie be missing?",
+   "How do you avoid counting closed-won opportunities?"
+  ]
+ },
+ {
+  "id": "I30",
+  "level": "intermediate",
+  "topic": "Segmentation & activation",
+  "q": "How is the Subscriber Key populated when activating to Marketing Cloud Engagement?",
+  "a": "<p>The Subscriber Key comes from the <b>Party field of the activated contact point</b>. The contact point, such as an email, is chosen by the activation's contact point filters and sort order. BU filtering uses the Affiliation DMO (Party = Subscriber Key, Affiliated To = MID).</p><p>Activations land as <b>Shared Data Extensions</b>. Salesforce recommends one business unit per target. If MCE already keys subscribers on CRM Contact IDs, make sure the activated contact point's Party ID matches that convention, or you will create duplicate subscribers.</p>",
+  "simple": "The key comes from the contact point record that gets activated, so model it carefully.",
+  "example": "If John's email contact point from CRM is selected, the Subscriber Key becomes 003Wx000004JsMiAAK. If the MC-sourced contact point wins the sort, it becomes MC-SK-104577. Pick the source deliberately.",
+  "points": [
+   "Party of contact point",
+   "Contact point sort/filter",
+   "Shared DE, BU considerations",
+   "Avoid duplicate subscribers"
+  ],
+  "followups": [
+   "How do you choose which contact point is activated?",
+   "What happens to subscribers with a different key?"
+  ]
+ },
+ {
+  "id": "I31",
+  "level": "intermediate",
+  "topic": "Segmentation & activation",
+  "q": "How do you respect consent and communication preferences in activation?",
+  "a": "<p>Bring in consent from the system of record (MCE unsubscribes, CRM preferences or a consent platform) and map it to the consent DMOs, such as Contact Point Consent and Data Use Purpose. Then apply it two ways:</p><ul><li>exclude non-consented people in segment criteria</li><li>filter the contact points in the activation</li></ul><p>Consent is tied to the contact point, so a person can be reachable on one email and not another. MCE also applies its own subscription status at send time. Validate how your org enforces consent for each target.</p>",
+  "simple": "Only send to addresses that have agreed, for that purpose.",
+  "example": "An investor who UNSUBSCRIBEs from the fund newsletter stays in \"Maturity Candidates\" for the RM's call list, but their email is filtered out of the MCE marketing activation.",
+  "points": [
+   "Ingest consent",
+   "Contact point level",
+   "Segment + activation filters",
+   "Target-side enforcement"
+  ],
+  "followups": [
+   "Where does GDPR lawful basis get stored?",
+   "How do you prove consent was respected?"
+  ]
+ },
+ {
+  "id": "I32",
+  "level": "intermediate",
+  "topic": "Data actions",
+  "q": "How do data actions work with Platform Events and Flow?",
+  "a": "<ol><li>Create a data action target of type Salesforce Platform Event.</li><li>Create a data action on a DMO or streaming insight, with conditions such as Opportunity amount ≥ 500,000 and open, plus payload enrichment.</li><li>When matching changes are processed, Data 360 publishes <code>DataObjectDataChgEvent</code>.</li><li>A <b>platform-event-triggered Flow</b> (or Apex trigger) parses the payload, looks up the CRM record, checks for duplicates, and creates a Task or Case.</li></ol><p>The data action itself never writes CRM records.</p>",
+  "simple": "Data 360 raises an event, and Flow listens and does the CRM work.",
+  "example": "Data action 3 fires for John (€500,000) and Sophie (€900,000). Flow creates a \"Sales follow-up\" Task for the opportunity owner, and checks first for an open Task with the same opportunity ID.",
+  "points": [
+   "Target → action → event → Flow",
+   "Conditions and enrichment",
+   "Flow does the DML",
+   "Idempotency check"
+  ],
+  "followups": [
+   "How do you debug if no Task appears?",
+   "What happens if the Flow fails?"
+  ]
+ },
+ {
+  "id": "I33",
+  "level": "intermediate",
+  "topic": "Data actions",
+  "q": "How do you design data action conditions and payloads safely?",
+  "a": "<p>Design rules:</p><ul><li>Base conditions on stable, meaningful changes, such as status crossing into a value, not on every update.</li><li>Include identifiers in the payload: unified ID, source record ID and event time.</li><li>Enrich only the attributes the consumer needs, and leave out sensitive data.</li><li>Make consumers idempotent using a deduplication key.</li><li>For Webhooks, verify the HMAC signature.</li><li>Test with sample records, and monitor delivery and Flow errors.</li></ul><p>Remember that events can arrive duplicated or late.</p>",
+  "simple": "Fire only on meaningful changes, send only what's needed, and expect duplicates.",
+  "example": "Data action 2 condition: case priority = CRITICAL AND status ≠ CLOSED AND investor is high-value. The payload includes case ID CS-00001302, so the Flow can skip it if an escalation already exists.",
+  "points": [
+   "Meaningful triggers",
+   "Minimal enriched payload",
+   "Idempotency key",
+   "HMAC for webhooks"
+  ],
+  "followups": [
+   "Why does John not fire action 2 today?",
+   "How would you replay missed events?"
+  ]
+ },
+ {
+  "id": "I34",
+  "level": "intermediate",
+  "topic": "Sales & Service Cloud",
+  "q": "How do you integrate Sales Cloud and Service Cloud with Data 360?",
+  "a": "<ul><li><b>Inbound</b>: CRM connector data streams (starter bundles) for Account, Contact, Lead, Opportunity and Case, mapped to standard DMOs, with identity resolution across CRM and external sources.</li><li><b>Outbound</b>:<ul><li><b>Copy field enrichments</b> write unified or CI values into CRM fields</li><li><b>Related list enrichments</b> show DMO records on record pages</li><li>Lightning components or a Lightning Web Component (LWC) query Data 360</li><li>data actions plus Flow create Tasks and escalations</li><li>Agentforce uses the unified context</li></ul></li></ul><p>Secure it with the integration user and CRM permissions.</p>",
+  "simple": "CRM data flows in through the connector, and insights flow back through enrichments, components and automation.",
+  "example": "Option A: Opportunity OPP-7781 and Case CS-00001234 flow in. Net Invested €1,300,000 and Engagement Score 33 are copied onto John's Contact, and the investor360Dashboard LWC shows funds and transactions.",
+  "points": [
+   "Inbound connector + bundles",
+   "Copy field and related list enrichments",
+   "Data actions to Flow",
+   "Permissions"
+  ],
+  "followups": [
+   "Copy field enrichment overwrote a field—why?",
+   "How fresh are enrichments?"
+  ]
+ },
+ {
+  "id": "I35",
+  "level": "intermediate",
+  "topic": "Sales & Service Cloud",
+  "q": "How do you surface Data 360 insights for service agents?",
+  "a": "<p>Several options:</p><ul><li>Add copy field enrichments for key metrics (open case count, risk indicator, investor tier) on Contact or Case.</li><li>Add related list enrichments for engagement or transactions.</li><li>Build an LWC for a fuller view.</li><li>Use data actions to raise escalations.</li><li>Give the service agent Agentforce actions grounded in Data 360.</li></ul><p>Agents then see the investor's value and history before replying. Keep sensitive financial fields behind field-level security.</p>",
+  "simple": "Put the key numbers and history on the screens agents already use.",
+  "example": "When Nordlicht's CIO calls about CS-00001302, the agent sees \"High-Value · €25,000,000 committed · Risk HIGH\" on the Case and the escalation starts.",
+  "points": [
+   "Enrichments on Case/Contact",
+   "LWC for detail",
+   "Escalation via data actions",
+   "FLS for sensitive fields"
+  ],
+  "followups": [
+   "How do you show Unified Account data on a Case?",
+   "What refresh latency should agents expect?"
+  ]
+ },
+ {
+  "id": "I36",
+  "level": "intermediate",
+  "topic": "Marketing Cloud",
+  "q": "How does Marketing Cloud use Data 360 audiences?",
+  "a": "<p>For <b>MCE</b>: Data 360 activates published segments to an MCE activation target. Members land in a Shared Data Extension, with the contact point and attributes you selected. Journey Builder entry sources or sends use that DE, which refreshes on each segment publish. Data actions can also inject Journey Builder API events.</p><p>For <b>MC Next</b>: segments are used natively, because the data layer is Data 360, and Flow handles orchestration. Engagement data (opens, clicks) comes back into Data 360 through the Marketing Cloud connector.</p>",
+  "simple": "Data 360 builds the list, and Marketing Cloud sends to it and reports engagement back.",
+  "example": "\"Maturity Candidates\" (John, Lukas) → MCE Shared DE → \"Reinvestment options\" journey. Opens and clicks feed John's Engagement Score.",
+  "points": [
+   "Shared DE for MCE",
+   "Journey entry from DE",
+   "Engagement data loop",
+   "Next uses segments natively"
+  ],
+  "followups": [
+   "What happens to journey entries when the segment refreshes?",
+   "How do you avoid duplicate sends?"
+  ]
+ },
+ {
+  "id": "I37",
+  "level": "intermediate",
+  "topic": "Marketing Cloud",
+  "q": "What is the best practice for Subscriber Key and why does it matter for Data 360?",
+  "a": "<p>In MCE, use a stable, unique, non-email <b>Subscriber Key</b>, typically the CRM Contact or Lead ID when Marketing Cloud Connect is used. Using email as the key causes duplicates when emails change, and it complicates consent.</p><p>For Data 360, a consistent key lets you match MC records to CRM by Party Identification instead of fuzzy rules. It also keeps activated subscribers aligned with existing ones. Legacy keys need a mapping table or email-based matching.</p>",
+  "simple": "Use one stable ID for each person across systems.",
+  "example": "John's legacy MC-SK-104577 forces email-based matching. Migrating to 003Wx000004JsMiAAK would allow exact Party Identification matching.",
+  "points": [
+   "Stable non-email key",
+   "CRM ID with MC Connect",
+   "Simplifies identity resolution",
+   "Migration needs care"
+  ],
+  "followups": [
+   "How would you migrate legacy keys?",
+   "What happens to tracking history?"
+  ]
+ },
+ {
+  "id": "I38",
+  "level": "intermediate",
+  "topic": "Agentforce",
+  "q": "How would you ground an Investor Intelligence Agent in Data 360?",
+  "a": "<p>Create an internal agent for RMs:</p><ul><li><b>Topic</b>: \"Investor profile questions\", with instructions covering scope and refusals.</li><li><b>Actions</b>:<ul><li>a Flow or Apex action that retrieves CI values and profile facts for a unified ID</li><li>a Prompt Builder template grounded on data graph or DMO fields</li><li>a retriever over a Data 360 search index for unstructured content such as call notes</li></ul></li></ul><p>The agent runs with the RM's permissions, so it only sees investors that RM can access. Log and test answers against known values.</p>",
+  "simple": "Give the agent narrow tools that fetch facts from Data 360, and clear rules about what it may say.",
+  "example": "\"What is John Smith's total commitment?\" → action returns €2,000,000 across 3 funds. \"Does he have unresolved issues?\" → 1 HIGH escalated case CS-00001234.",
+  "points": [
+   "Topic + instructions + actions",
+   "CI/data graph grounding",
+   "RAG retriever for unstructured",
+   "Permissions-aware"
+  ],
+  "followups": [
+   "How do you test accuracy?",
+   "What if two investors share a name?"
+  ]
+ },
+ {
+  "id": "I39",
+  "level": "intermediate",
+  "topic": "Agentforce",
+  "q": "What guardrails would you put on an investor-facing or RM-facing agent?",
+  "a": "<ul><li>Topic instructions that refuse investment recommendations and suitability judgements and hand off to a human or compliance team.</li><li>Limit actions to read-only facts, plus task creation that needs confirmation.</li><li>Rely on the Einstein Trust Layer: zero data retention with LLM providers, toxicity detection, secure retrieval and audit.</li><li>Run the agent under user permissions.</li><li>Ground every number in Data 360 and cite the source.</li><li>Test adversarial prompts and log conversations for review.</li></ul>",
+  "simple": "The agent reports facts, never gives advice, and hands over to a human when unsure.",
+  "example": "\"Should John move €500,000 into Aurora PE Fund IV?\" → \"I can't provide investment recommendations. I can summarise his current commitments and open opportunity, or create a task for his RM.\"",
+  "points": [
+   "Refusal instructions",
+   "Human escalation",
+   "Trust Layer",
+   "Permissions + audit"
+  ],
+  "followups": [
+   "How do you test that refusals work?",
+   "Who owns agent governance?"
+  ]
+ },
+ {
+  "id": "I40",
+  "level": "intermediate",
+  "topic": "Snowflake, Databricks & BigQuery",
+  "q": "How would you integrate Snowflake or Databricks with Data 360?",
+  "a": "<ul><li><b>Snowflake</b> is zero copy only. It supports query federation (key-pair or Salesforce IDP/OIDC auth, with USAGE on warehouse, database and schema plus SELECT), file federation of Iceberg V1 tables through Open Catalog, and data sharing out of Data 360. There is no batch ingestion connector.</li><li><b>Databricks</b> supports query federation (SQL warehouse host and HTTP path; service principal, PAT or Salesforce IDP), file federation through the Unity Catalog Iceberg REST endpoint, and data sharing to Databricks (connection type \"Salesforce Data 360 File Sharing\").</li></ul><p>I'd say I know these patterns conceptually, and that my hands-on work was with BigQuery.</p>",
+  "simple": "Both connect without copying data. Snowflake by query, files or sharing; Databricks the same through Unity Catalog.",
+  "example": "If MCC moved fund accounting to Snowflake, investors and transactions would be federated rather than ingested, and the Net Invested CI would be shared back to Snowflake for finance.",
+  "points": [
+   "Snowflake: federation/file/share, no ingestion",
+   "Databricks: UC required for file federation",
+   "Auth options",
+   "Honest about experience"
+  ],
+  "followups": [
+   "What are file federation limitations?",
+   "How do you choose query vs file federation?"
+  ]
+ },
+ {
+  "id": "I41",
+  "level": "intermediate",
+  "topic": "Architecture",
+  "q": "In what order do Data 360 processes run, and why does it matter?",
+  "a": "<p>Typical dependency chain:</p><ol><li>stream refresh</li><li>DLO-to-DMO mapping (applied automatically) and batch transforms</li><li>identity resolution run</li><li>calculated insights refresh</li><li>segment publish</li><li>activation delivery or enrichment refresh</li></ol><p>Each step has its own schedule. If a calculated insight runs before identity resolution, it uses yesterday's unification. If a segment publishes before the CI, it uses stale values. Line up the schedules (for example, ingest at 01:00, identity resolution at 02:00, CI at 03:00, segment at 05:00), monitor each job, and design freshness requirements around the whole chain.</p>",
+  "simple": "Each job feeds the next, so schedule them in order.",
+  "example": "A new €400,000 commitment loaded at 01:00 only lifts an investor into High-Value after the CI run at 03:00 and the segment publish at 05:00.",
+  "points": [
+   "Chain of dependencies",
+   "Independent schedules",
+   "End-to-end freshness",
+   "Monitor each step"
+  ],
+  "followups": [
+   "How would you explain a \"missing\" segment member?",
+   "Can you trigger jobs on demand?"
+  ]
+ },
+ {
+  "id": "I42",
+  "level": "intermediate",
+  "topic": "Business analysis",
+  "q": "How do you turn \"RMs want a complete investor profile\" into Data 360 requirements?",
+  "a": "<ol><li>Ask clarifying questions: which data, which users, how fresh, which actions to support, privacy and regions.</li><li>List the sources: BigQuery, Sales, Service, MC.</li><li>Define the metrics precisely, for example commitment vs net invested.</li><li>Write functional requirements (profile fields, segments, alerts) and non-functional requirements (24 h freshness, EU residency, RM-only visibility).</li><li>Design the model, identity resolution, calculated insights, segments, activation, actions and the UI.</li><li>Write acceptance criteria with test data.</li><li>Plan UAT and deployment.</li></ol>",
+  "simple": "Ask, define, design, then prove it with test cases.",
+  "example": "Acceptance criterion: John's profile shows commitment €2,000,000, net invested €1,300,000, 3 funds, €500,000 open opportunity, 1 open HIGH case, maturity in 104 days.",
+  "points": [
+   "Clarifying questions",
+   "Precise metric definitions",
+   "FR + NFR",
+   "Testable acceptance criteria"
+  ],
+  "followups": [
+   "What is the first question you'd ask?",
+   "How do you handle conflicting definitions between finance and sales?"
+  ]
+ },
+ {
+  "id": "I43",
+  "level": "intermediate",
+  "topic": "Security & governance",
+  "q": "How can data spaces and permissions be used to restrict access?",
+  "a": "<p>Put data for different brands, regions or BUs into separate data spaces, with their own streams, mappings, identity resolution, segments and activations, and give users access only to the spaces they need.</p><p>Inside a space, Data 360 permission sets control what users can configure. CRM sharing and field-level security still govern what users see in enrichments and LWCs. For agents, run them under user permissions. Audit regularly and document data ownership.</p>",
+  "simple": "Separate data by business unit with data spaces, then limit who can do what with permissions.",
+  "example": "The Institutional team works in the \"Institutional\" data space with Nordlicht. Wealth marketers can't segment it.",
+  "points": [
+   "Data spaces = partition",
+   "Permission sets = capabilities",
+   "CRM sharing/FLS still applies",
+   "Audit"
+  ],
+  "followups": [
+   "Can a DLO be used in two data spaces?",
+   "How do you restrict sensitive fields like date_of_birth?"
+  ]
+ },
+ {
+  "id": "I44",
+  "level": "intermediate",
+  "topic": "Certification & career",
+  "q": "How would you prepare for the Data 360 Consultant exam alongside this role?",
+  "a": "<p>Map the exam domains to hands-on practice:</p><ul><li>ingestion (18%): build streams</li><li>harmonization and unification (17%): mapping and identity resolution</li><li>enhancements (18%): calculated insights, transforms, sharing</li><li>activation (20%): segments, activations, data actions</li></ul><p>Use the official exam guide and the Trailhead prep trail. Build an end-to-end lab, read the current limits and release notes, and practise scenario questions. Book the exam when you consistently score above 80% on practice questions.</p>",
+  "simple": "Study the domains by building things, then practise questions.",
+  "example": "Completing this guide's 15 labs on AM360 covers every exam domain with concrete examples.",
+  "points": [
+   "Use exam weightings",
+   "Hands-on lab",
+   "Release notes and limits",
+   "Scenario practice"
+  ],
+  "followups": [
+   "Which domain is weighted highest?",
+   "What other certs do you hold?"
+  ]
+ },
+ {
+  "id": "I45",
+  "level": "intermediate",
+  "topic": "Other Salesforce tools",
+  "q": "How would you display Data 360 data in a Lightning Web Component?",
+  "a": "<p>Options, from simplest to most flexible:</p><ul><li>Copy field enrichments into CRM fields, read by a standard LWC.</li><li>Related list enrichments.</li><li>An Apex controller that queries Data 360, for example through ConnectApi Data 360 query classes (validate the API in your org), returning JSON to the LWC.</li></ul><p>Apply user permissions with <code>with sharing</code> and FLS, cache results where you can, handle query latency with loading states, and keep queries selective by unified ID.</p>",
+  "simple": "Either copy the values into CRM fields, or have Apex query Data 360 for the component.",
+  "example": "investor360Dashboard on John's Contact shows €2,000,000 committed, €1,300,000 net invested, 3 funds, Engagement 33 and Risk MEDIUM.",
+  "points": [
+   "Enrichments vs live query",
+   "Apex + ConnectApi (validate)",
+   "Security enforcement",
+   "UX for latency"
+  ],
+  "followups": [
+   "How do you test the Apex query?",
+   "What limits apply?"
+  ]
+ }
+]

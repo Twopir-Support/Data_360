@@ -346,13 +346,13 @@ dl.kv dd{margin:0}
 
   // Code: copy buttons + light SQL highlighting
   const KW=/\b(SELECT|FROM|WHERE|GROUP BY|ORDER BY|HAVING|DISTINCT|JOIN|INNER JOIN|LEFT JOIN|LEFT OUTER JOIN|RIGHT JOIN|FULL OUTER JOIN|CROSS JOIN|ON|AS|AND|OR|NOT|IN|IS|NULL|CASE|WHEN|THEN|ELSE|END|WITH|UNION ALL|UNION|LIMIT|OVER|PARTITION BY|ROWS|BETWEEN|COUNT|SUM|AVG|MIN|MAX|COALESCE|NULLIF|CAST|DATE_DIFF|DATE_SUB|DATE_ADD|DATEDIFF|DATE_TRUNC|CURRENT_DATE|CURRENT_TIMESTAMP|NOW|INTERVAL|EXTRACT|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|ASC|DESC|LIKE|EXISTS|CREATE|OR REPLACE|VIEW|TABLE|TRUE|FALSE|WINDOW|DAY|DAYS|MONTH|YEAR|QUALIFY|ROUND|LOWER|UPPER|TRIM|SAFE_DIVIDE|FORMAT_DATE)\b/g;
-  $$('pre.code').forEach(pre=>{const code=$('code',pre)||pre;const lang=(pre.dataset.lang||'').toLowerCase();
+  function enhance(root){$$('pre.code',root).forEach(pre=>{if(pre.dataset.enh)return;pre.dataset.enh=1;const code=$('code',pre)||pre;const lang=(pre.dataset.lang||'').toLowerCase();
     if(lang.includes('sql')&&!code.dataset.hl){const raw=code.textContent;let out='';raw.split('\n').forEach((line,i)=>{let com='';const ci=line.indexOf('--');if(ci>=0){com=line.slice(ci);line=line.slice(0,ci)}let h=esc(line).replace(/'[^']*'/g,m=>`<span class="tk-str">${m}</span>`).replace(KW,m=>`<span class="tk-kw">${m}</span>`).replace(/(?<![\w.#-])(\d+(?:\.\d+)?)(?![\w])/g,'<span class="tk-num">$1</span>');out+=(i?'\n':'')+h+(com?`<span class="tk-com">${esc(com)}</span>`:'')});code.innerHTML=out;code.dataset.hl=1}
     const b=document.createElement('button');b.className='copy';b.type='button';b.textContent='Copy';
     b.addEventListener('click',()=>{const t=code.textContent;const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)};
       if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>sel())}else sel();
       function sel(){const r=document.createRange();r.selectNodeContents(code);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected · press Ctrl/Cmd+C'}});
-    pre.appendChild(b)});
+    pre.appendChild(b)})}
 
   // Question bank
   let QB=[],SC=[];try{QB=JSON.parse($('#qbank-data').textContent||'[]')}catch(e){}try{SC=JSON.parse($('#scen-data').textContent||'[]')}catch(e){}
@@ -415,6 +415,8 @@ dl.kv dd{margin:0}
   document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))sr.hidden=true});
   qi.addEventListener('keydown',e=>{if(e.key==='Escape'){sr.hidden=true;qi.blur()}if(e.key==='Enter'){const b=$('button',sr);b&&b.click()}});
 
+  enhance(document);
+  $('#qbank-app')&&new MutationObserver(()=>enhance($('#qbank-app'))).observe($('#qbank-app'),{childList:true,subtree:true});
   paintProgress();show(location.hash,false);
 })();
 </script>
