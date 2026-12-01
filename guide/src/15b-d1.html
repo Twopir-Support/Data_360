@@ -274,3 +274,204 @@ done</div>
     <tr><td>Google BigQuery tile missing</td><td>Connector not enabled for the org or edition</td><td>Check entitlements with your Salesforce account team; see Setup feature settings</td></tr>
     <tr><td>Dataset not visible after a successful test</td><td>Dataset in a different project from the one entered</td><td>Use the project that owns <code>am360_raw</code>, or grant cross-project access</td></tr>
   </tbody></table></div>
+
+  <!-- ===================== 4. Investors data stream ===================== -->
+  <h2 id="d1-stream-investors">4 · Create the investors data stream (Profile)</h2>
+  <p>One data stream per source object. The stream defines what is read, which column is the primary key, how changes are detected, and how often it refreshes. When the stream is deployed, Data 360 creates the data lake object (DLO). This walkthrough uses the individuals view; repeat it for <code>v_investor_institutions</code>, funds, commitments and transactions.</p>
+
+  <div class="demo" id="demo-stream-investors">
+    <div class="demo-head"><b>Walkthrough · BigQuery data stream for individual investors</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams" data-caption="<b>Start a new stream.</b> Data streams are created in the Data Cloud app's Data Streams tab (1), not in Setup. The list shows each stream's source, DLO, refresh status and last run.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Home</span><span class="on">Data Streams</span><span>Data Lake Objects</span><span>Data Model</span><span>Identity Resolutions</span><span>Calculated Insights</span><span>Segments</span><span>Data Explorer</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Data Streams <span class="ui-btn primary hl" data-n="1">New</span></div>
+          <table class="ui-table"><thead><tr><th>Data stream</th><th>Source</th><th>Status</th><th>Last refreshed</th></tr></thead><tbody>
+            <tr><td colspan="4" class="ui-sub" style="margin:0">No data streams yet in data space "default".</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New" data-caption="<b>Pick the source.</b> Choose Google BigQuery (2). The tiles you see depend on your licence and on the connections already configured in Setup.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="on">Source</span><span>Objects</span><span>Configure</span><span>Details &amp; schedule</span><span>Review</span></div>
+        <div class="ui-tiles">
+          <div class="ui-tile">Salesforce CRM<small>Connected app</small></div>
+          <div class="ui-tile">Marketing Cloud<small>Engagement</small></div>
+          <div class="ui-tile on hl" data-n="2">Google BigQuery<small>AM360 BigQuery EU</small></div>
+          <div class="ui-tile">Ingestion API<small>Streaming / bulk</small></div>
+          <div class="ui-tile">Amazon S3<small>Files</small></div>
+          <div class="ui-tile">Google Cloud Storage<small>Files</small></div>
+          <div class="ui-tile">SFTP<small>Files</small></div>
+          <div class="ui-tile">Snowflake<small>Zero copy</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Google BigQuery" data-caption="<b>Choose the connection and object.</b> Select the AM360 BigQuery EU connection (3), dataset <code>am360_raw</code> and the view <code>v_investor_individuals</code> (4). Views show up alongside tables; picking the view is what keeps institutions out of this stream.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Source ✓</span><span class="on">Objects</span><span>Configure</span><span>Details &amp; schedule</span><span>Review</span></div>
+        <div class="ui-row">
+          <div class="ui-field"><label>Connection</label><div class="ui-select hl" data-n="3">AM360 BigQuery EU</div></div>
+          <div class="ui-field"><label>Dataset</label><div class="ui-select">am360_raw</div></div>
+        </div>
+        <table class="ui-table"><thead><tr><th></th><th>Object</th><th>Type</th></tr></thead><tbody>
+          <tr><td><span class="ui-check"></span></td><td>investors</td><td>Table</td></tr>
+          <tr class="on"><td><span class="ui-check on hl" data-n="4"></span></td><td>v_investor_individuals</td><td>View</td></tr>
+          <tr><td><span class="ui-check"></span></td><td>v_investor_institutions</td><td>View</td></tr>
+          <tr><td><span class="ui-check"></span></td><td>funds · commitments · transactions · …</td><td>Table</td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Configure" data-caption="<b>Set category, primary key and change field.</b> Category <b>Profile</b> (5), because these rows describe people; it can't be changed after deployment. Primary key <code>investor_id</code> (6). Record modified field <code>updated_at</code> (7) lets the stream read only changed rows. The DLO name is generated from the label (8).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Source ✓</span><span class="done">Objects ✓</span><span class="on">Configure</span><span>Details &amp; schedule</span><span>Review</span></div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Data lake object label</label><div class="ui-input">AM360 Investors</div></div>
+          <div class="ui-field"><label>Data lake object API name</label><div class="ui-input hl" data-n="8">am360_investors__dlo</div></div>
+          <div class="ui-field"><label>Category <span class="req">*</span></label><div class="ui-select hl" data-n="5">Profile</div></div>
+          <div class="ui-field"><label>Primary key <span class="req">*</span></label><div class="ui-select hl" data-n="6">investor_id</div></div>
+          <div class="ui-field"><label>Record modified field</label><div class="ui-select hl" data-n="7">updated_at</div></div>
+          <div class="ui-field"><label>Organization unit identifier</label><div class="ui-input ph">Optional</div></div>
+        </div>
+        <table class="ui-table"><thead><tr><th>Field</th><th>Source type</th><th>DLO type</th></tr></thead><tbody>
+          <tr><td>investor_id</td><td>STRING</td><td>Text</td></tr><tr><td>email</td><td>STRING</td><td>Email</td></tr><tr><td>phone</td><td>STRING</td><td>Phone</td></tr><tr><td>date_of_birth</td><td>DATE</td><td>Date</td></tr><tr><td>updated_at</td><td>TIMESTAMP</td><td>DateTime</td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Configure › New Formula Field" data-caption="<b>Add formula fields for Party Identification.</b> Party Identification matching needs an identification name and type on every row. Add constant formula fields (9) so each investor row carries <code>party_id_type = 'AM360 Investor ID'</code> and <code>party_id_name = 'InvestorId'</code>. Mapping in Demo 2 uses them.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">New formula field</div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Field label</label><div class="ui-input">party_id_type</div></div>
+          <div class="ui-field"><label>Formula return type</label><div class="ui-select">Text</div></div>
+        </div>
+        <div class="ui-field"><label>Formula expression</label><div class="ui-code hl" data-n="9">"AM360 Investor ID"</div></div>
+        <div class="ui-sub">Repeat for party_id_name → "InvestorId". Syntax shown is illustrative; use the formula editor's function list.</div>
+        <div class="ui-btns"><span class="ui-btn">Test</span><span class="ui-btn primary">Save</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Details &amp; schedule" data-caption="<b>Pick data space, refresh mode and schedule.</b> Data space <code>default</code> (10). Refresh mode <b>Incremental</b> (11), which works because <code>updated_at</code> is set; the options offered depend on the connector. Daily at 02:00 UTC (12), one hour after the nightly BigQuery load finishes.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Source ✓</span><span class="done">Objects ✓</span><span class="done">Configure ✓</span><span class="on">Details &amp; schedule</span><span>Review</span></div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Data stream name</label><div class="ui-input">AM360 Investors (Individuals)</div></div>
+          <div class="ui-field"><label>Data space</label><div class="ui-select hl" data-n="10">default</div></div>
+          <div class="ui-field"><label>Refresh mode</label><div class="ui-select hl" data-n="11">Incremental</div></div>
+          <div class="ui-field"><label>Frequency</label><div class="ui-select hl" data-n="12">Daily · 02:00 (UTC)</div></div>
+        </div>
+        <div class="ui-card"><b>Refresh modes for this connector</b><span class="ui-radio">Full refresh: replaces all rows each run</span><span class="ui-radio on">Incremental: only rows with updated_at after the last run</span></div>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › AM360 Investors (Individuals)" data-caption="<b>Deploy and watch the first run.</b> The first run is always a full load (13). When it finishes, the record page shows rows processed (14). The DLO exists but isn't mapped yet; the stream warns you until mapping is done in Demo 2.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-toast">Data stream deployed. Data lake object am360_investors__dlo created.</div>
+        <div class="ui-kpis">
+          <div class="ui-kpi"><small>Last run status</small><b class="hl" data-n="13"><span class="ui-pill ok">Success</span></b></div>
+          <div class="ui-kpi"><small>Total records</small><b class="hl" data-n="14">≈4,600</b></div>
+          <div class="ui-kpi"><small>Refresh mode</small><b>Incremental</b></div>
+          <div class="ui-kpi"><small>Mapping</small><b><span class="ui-pill warn">Not mapped</span></b></div>
+        </div>
+        <div class="ui-btns" style="justify-content:flex-start"><span class="ui-btn">Refresh Now</span><span class="ui-btn primary">Start mapping</span></div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-bigquery-data-stream.html">Create a Google BigQuery data stream</a> and <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_data_stream_edit_settings.htm&amp;type=5">Data stream settings and refresh modes</a>. Verify field labels in your org.</p>
+  </div>
+
+  <div class="tbl"><table>
+    <thead><tr><th>Repeat for</th><th>Source object</th><th>DLO</th><th>Category</th><th>Primary key</th><th>Change / event field</th></tr></thead>
+    <tbody>
+      <tr><td>Institutions</td><td>v_investor_institutions</td><td>am360_institutions__dlo</td><td>Profile</td><td>investor_id</td><td>updated_at</td></tr>
+      <tr><td>Funds</td><td>funds</td><td>am360_funds__dlo</td><td>Other</td><td>fund_id</td><td>updated_at</td></tr>
+      <tr><td>Commitments</td><td>commitments</td><td>am360_commitments__dlo</td><td>Other</td><td>commitment_id</td><td>updated_at</td></tr>
+      <tr><td>Transactions</td><td>transactions</td><td>am360_transactions__dlo</td><td>Other</td><td>transaction_id</td><td>updated_at</td></tr>
+      <tr><td>Option B only</td><td>opportunities · investor_service_history · campaigns</td><td>am360_…__dlo</td><td>Other</td><td>*_id</td><td>updated_at</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="font-size:14px">Category choices follow <a href="#l3">Level 3</a>. Transactions are dated events, but they are stored here as Other because they are financial records that get updated (status changes, reversals). An Engagement stream's event time should never change, so it is the wrong fit. Defend whichever choice you make in the interview.</p>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+  <p>"For each BigQuery object I created a data stream: Profile for investors, Other for funds, commitments and transactions, and Engagement for events. I set the primary key and an <code>updated_at</code> record-modified field so the stream could refresh incrementally every night. Deploying the stream creates the DLO; nothing reaches the data model until I map it."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Incremental option not offered</td><td>No usable datetime record-modified field, or the connector only supports full refresh</td><td>Add an <code>updated_at</code> TIMESTAMP column; otherwise accept full refresh and schedule it sensibly</td></tr>
+    <tr><td>Fewer rows than BigQuery</td><td>Duplicate primary keys collapsed into one row (upsert)</td><td>Run <code>SELECT investor_id, COUNT(*) … HAVING COUNT(*) &gt; 1</code> in BigQuery and fix at source</td></tr>
+    <tr><td>Wrong category chosen</td><td>Category is immutable</td><td>Delete the stream and DLO (after removing mappings) and recreate it</td></tr>
+    <tr><td>Changed rows not picked up</td><td><code>updated_at</code> not updated by the load job</td><td>Make the load job (MERGE) set <code>updated_at = CURRENT_TIMESTAMP()</code> on change</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== 5. Engagements stream ===================== -->
+  <h2 id="d1-stream-engagement">5 · Create the engagements data stream (Engagement)</h2>
+  <p>Email opens, clicks and webinar attendance are events. The Engagement category requires an event time field: the moment the event happened, which never changes. Data 360 uses it for time-based processing such as the 90-day engagement score and streaming insights.</p>
+
+  <div class="demo" id="demo-stream-engagement">
+    <div class="demo-head"><b>Walkthrough · Engagement data stream with event time</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Google BigQuery › Objects" data-caption="<b>Select the engagements table.</b> In Option B (BigQuery-only lab) the synthetic <code>engagements</code> table (1) stands in for Marketing Cloud data. In Option A, email engagement comes from the Marketing Cloud connector instead; don't ingest both into the same profile.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Source ✓</span><span class="on">Objects</span><span>Configure</span><span>Details &amp; schedule</span><span>Review</span></div>
+        <table class="ui-table"><thead><tr><th></th><th>Object</th><th>Type</th></tr></thead><tbody>
+          <tr class="on"><td><span class="ui-check on hl" data-n="1"></span></td><td>engagements</td><td>Table</td></tr>
+          <tr><td><span class="ui-check"></span></td><td>campaigns</td><td>Table</td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Configure" data-caption="<b>Choose Engagement and the event time.</b> Category <b>Engagement</b> (2) makes the <b>Event Time Field</b> mandatory; pick <code>engagement_timestamp</code> (3), never a load or <code>updated_at</code> timestamp. The primary key is <code>engagement_id</code> (4).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Source ✓</span><span class="done">Objects ✓</span><span class="on">Configure</span><span>Details &amp; schedule</span><span>Review</span></div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Data lake object API name</label><div class="ui-input">am360_engagements__dlo</div></div>
+          <div class="ui-field"><label>Category <span class="req">*</span></label><div class="ui-select hl" data-n="2">Engagement</div></div>
+          <div class="ui-field"><label>Event time field <span class="req">*</span></label><div class="ui-select hl" data-n="3">engagement_timestamp</div></div>
+          <div class="ui-field"><label>Primary key <span class="req">*</span></label><div class="ui-select hl" data-n="4">engagement_id</div></div>
+        </div>
+        <div class="ui-sub">Event time should be immutable: it records when the investor opened the email, not when the row was loaded.</div>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Details &amp; schedule" data-caption="<b>Schedule it.</b> Engagement rows are append-only, so an upsert or incremental mode (5) fits; use whatever the BigQuery connector offers in your org. Hourly (6) keeps the 90-day score fresher than the investor master data needs.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Data stream name</label><div class="ui-input">AM360 Engagements</div></div>
+          <div class="ui-field"><label>Data space</label><div class="ui-select">default</div></div>
+          <div class="ui-field"><label>Refresh mode</label><div class="ui-select hl" data-n="5">Incremental</div></div>
+          <div class="ui-field"><label>Frequency</label><div class="ui-select hl" data-n="6">Hourly</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn primary">Deploy</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Lake Objects › am360_engagements__dlo › Records" data-caption="<b>Check John's events.</b> Filter to <code>investor_id = INV-000123</code>. You should see the events behind his score of 33 since 2026-09-02 (7): 6 opens, 4 clicks, 1 webinar registration and 1 attendance. His last engagement is on 2026-11-27.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">am360_engagements__dlo <span class="ui-pill">Engagement</span></div>
+        <table class="ui-table hl" data-n="7"><thead><tr><th>engagement_type</th><th class="num">Events since 2026-09-02</th><th class="num">Points each</th><th class="num">Points</th></tr></thead><tbody>
+          <tr><td>EMAIL_OPEN</td><td class="num">6</td><td class="num">1</td><td class="num">6</td></tr>
+          <tr><td>EMAIL_CLICK</td><td class="num">4</td><td class="num">3</td><td class="num">12</td></tr>
+          <tr><td>WEBINAR_REGISTERED</td><td class="num">1</td><td class="num">5</td><td class="num">5</td></tr>
+          <tr><td>WEBINAR_ATTENDED</td><td class="num">1</td><td class="num">10</td><td class="num">10</td></tr>
+          <tr class="on"><td><b>Total</b></td><td></td><td></td><td class="num"><b>33</b></td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-ingestion-data-stream.html">Create a data stream: categories and event time (Salesforce Developers)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+  <p>"Engagement data needs the Engagement category, and that makes an event time field mandatory. I used <code>engagement_timestamp</code>, the moment the investor acted, never the load time. Getting this wrong breaks every time-window calculation: the 90-day score would count when rows were loaded, not when investors engaged."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Engagement category greyed out or event time list empty</td><td>No DateTime column detected</td><td>Cast <code>engagement_timestamp</code> to TIMESTAMP in BigQuery (or a view)</td></tr>
+    <tr><td>Engagement score far too high after a backfill</td><td>Event time set to <code>updated_at</code></td><td>Recreate the stream with the correct event time (category settings are fixed)</td></tr>
+    <tr><td>Duplicate events</td><td>Unstable <code>engagement_id</code> regenerated on each load</td><td>Generate deterministic IDs at source (for example, a hash of investor, campaign, type and timestamp)</td></tr>
+  </tbody></table></div>
