@@ -370,7 +370,7 @@ ORDER BY active_opportunity_value DESC;</code></pre>
   <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>-- Option A (full stack): Opportunity comes from Sales Cloud via the CRM connector.
 -- Assumes the Opportunity DMO is related to the investor's Individual/Contact; check field names in your org.
 SELECT u.ssot__Id__c                 AS unified_individual_id__c,
-       SUM(o.ssot__TotalAmount__c)   AS active_opportunity_value__c
+       SUM(o.ssot__Amount__c)   AS active_opportunity_value__c
 FROM ssot__Opportunity__dlm o
 JOIN UnifiedLinkssotIndividualAm36__dlm l ON o.Investor_Id__c = l.SourceRecordId__c
 JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
@@ -462,7 +462,7 @@ ORDER BY CASE s.priority WHEN 'CRITICAL' THEN 1 ELSE 2 END, s.opened_at;</code><
   <p class="qa-label">Data 360 equivalent: Open Service Case Count CI</p>
   <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT u.ssot__Id__c AS unified_individual_id__c,
        COUNT(c.ssot__Id__c) AS open_case_count__c,
-       SUM(CASE WHEN c.ssot__CasePriority__c IN ('HIGH','CRITICAL') THEN 1 ELSE 0 END) AS open_high_case_count__c
+       SUM(CASE WHEN c.ssot__Priority__c IN ('HIGH','CRITICAL') THEN 1 ELSE 0 END) AS open_high_case_count__c
 FROM ssot__Case__dlm c
 JOIN UnifiedLinkssotIndividualAm36__dlm l ON c.Investor_Id__c = l.SourceRecordId__c   -- or the Contact id in Option A
 JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c

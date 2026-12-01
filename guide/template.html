@@ -179,7 +179,8 @@ details.qa .qa-body>*:first-child{margin-top:0}
 .flow+.flow{margin-top:10px}
 .flow.nowrap{flex-wrap:nowrap;min-width:max-content}
 .node{flex:1 1 130px;min-width:120px;border:1px solid var(--line);border-top:3px solid var(--muted);border-radius:9px;padding:9px 11px;background:var(--surface-2);font-size:13px;line-height:1.4}
-.node b{display:block;font-size:13.5px;margin-bottom:2px}
+.node b{display:block;font-size:13.5px;margin-bottom:2px;overflow-wrap:anywhere}
+.node small{overflow-wrap:anywhere}
 .node small{color:var(--muted)}
 .node.src{border-top-color:var(--violet)} .node.dc{border-top-color:var(--accent)} .node.crm{border-top-color:var(--teal)} .node.mc{border-top-color:var(--amber)} .node.ai{border-top-color:var(--rose)} .node.ok{border-top-color:var(--ok)} .node.bad{border-top-color:var(--bad)}
 .arr{flex:none;align-self:center;color:var(--muted);font-family:var(--f-mono);font-size:16px}
@@ -356,7 +357,7 @@ dl.kv dd{margin:0}
 
   // Question bank
   let QB=[],SC=[];try{QB=JSON.parse($('#qbank-data').textContent||'[]')}catch(e){}try{SC=JSON.parse($('#scen-data').textContent||'[]')}catch(e){}
-  const LV=['beginner','intermediate','advanced','expert','scenario','troubleshooting'];
+  const LV=['beginner','intermediate','advanced','expert','troubleshooting'];
   const list=(a)=>a&&a.length?`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
   function qCard(q,i){return `<details class="qa" id="q-${esc(q.id)}"><summary><span>${esc(q.id)}. ${esc(q.q)}</span><span class="qa-meta"><span class="tag ${esc(q.level)}">${esc(q.level)}</span></span></summary><div class="qa-body">
     <p class="qa-label">Answer</p><div>${q.a}</div>
