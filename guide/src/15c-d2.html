@@ -261,3 +261,177 @@
     <tr><td>Party Identification rule never matches</td><td>Name or Type blank, or differs by spelling between sources</td><td>Use the same constant formulas on every source DLO, and check in Data Explorer.</td></tr>
     <tr><td>Reconciliation "Last Updated" picks oddly</td><td>Last modified date not mapped on one source</td><td>Map <code>updated_at</code> / <code>LastModifiedDate</code> everywhere.</td></tr>
   </tbody></table></div>
+
+  <!-- ===================== Walkthrough 3 ===================== -->
+  <h2 id="d2-map-institution">3 · Map institutional investors to Account</h2>
+  <p>Nordlicht Pensionskasse AG is a company, not a person. The <code>v_investor_institutions</code> view feeds a separate stream, which maps to <b>Account</b> plus a Party Identification holding the LEI (Legal Entity Identifier). Its people, such as CIO Anna Weber, are Individuals related to the Account. They are never merged into it. <a href="#l4">Level 4</a> explains why.</p>
+
+  <div class="demo" id="demo-d2-map-institution">
+    <div class="demo-head"><b>Walkthrough · Map am360_investor_institutions__dlo to Account</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Streams › AM360 Investor Institutions" data-caption="<b>A separate stream for institutions.</b> (1) The BigQuery view filters <code>investor_type = 'INSTITUTIONAL'</code>, so no person-shaped columns arrive empty. (2) The DLO is <code>am360_investor_institutions__dlo</code>, category Profile, primary key <code>investor_id</code>.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span class="on">Data Streams</span><span>Data Model</span></div>
+        <div class="ui-main">
+          <div class="ui-h">AM360 Investor Institutions <span class="ui-pill ok">Active</span></div>
+          <div class="ui-card"><b>Source object</b><span class="hl" data-n="1">am360-demo.am360_raw.v_investor_institutions</span> — WHERE investor_type = 'INSTITUTIONAL'</div>
+          <div class="ui-card"><b>Data lake object</b><span class="hl" data-n="2">am360_investor_institutions__dlo</span> · Profile · PK investor_id · 37 rows</div>
+          <table class="ui-table"><thead><tr><th>investor_id</th><th>organization_name</th><th>legal_entity_identifier</th><th>country_code</th></tr></thead>
+            <tbody><tr class="on"><td>INV-000452</td><td>Nordlicht Pensionskasse AG</td><td>5299000NORDLICHT0042</td><td>DE</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › Select objects" data-caption="<b>Pick Account and Party Identification.</b> (3) Not Individual. Mapping a company into Individual is the root cause of the classic company-and-employee false merge.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Select data model objects</div>
+        <span class="ui-check on hl" data-n="3">Account (ssot__Account__dlm)</span>
+        <span class="ui-check on">Party Identification (ssot__PartyIdentification__dlm)</span>
+        <span class="ui-check">Individual (ssot__Individual__dlm)</span>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Done</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › Account" data-caption="<b>Map Account.</b> (4) <code>investor_id</code> → Account Id. (5) <code>organization_name</code> → Account Name. Country and the RM email are kept for segmentation and routing.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span class="on">Account</span><span>Party Identification</span></div>
+        <div class="ui-map">
+          <div class="hd">am360_investor_institutions__dlo</div><div></div><div class="hd">ssot__Account__dlm</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r hl" data-n="4">ssot__Id__c · PK</div>
+          <div class="l">organization_name</div><div class="a">→</div><div class="r hl" data-n="5">ssot__Name__c</div>
+          <div class="l">country_code</div><div class="a">→</div><div class="r">Billing country field <span class="tag org">Validate in org</span></div>
+          <div class="l">relationship_manager_email</div><div class="a">→</div><div class="r">Relationship_Manager_Email__c (custom)</div>
+          <div class="l">updated_at</div><div class="a">→</div><div class="r">ssot__LastModifiedDate__c</div>
+          <div class="l">first_name / last_name</div><div class="a">→</div><div class="r none">Not applicable (NULL for institutions)</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › Party Identification" data-caption="<b>The LEI as a deterministic identifier.</b> (6) Name <code>LEI</code>, Type <code>LegalEntity</code>, Number = the LEI. An Account ruleset can match on it exactly. Fuzzy matching is not available on Account fields anyway.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Account</span><span class="on">Party Identification</span></div>
+        <div class="ui-map">
+          <div class="hd">am360_investor_institutions__dlo</div><div></div><div class="hd">ssot__PartyIdentification__dlm</div>
+          <div class="l">lei_pid_id (formula: investor_id || '-LEI')</div><div class="a">→</div><div class="r">ssot__Id__c · PK</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r">ssot__PartyId__c (Party → Account)</div>
+          <div class="l">pid_name (formula: 'LEI')</div><div class="a">→</div><div class="r hl" data-n="6">Identification Name</div>
+          <div class="l">pid_type (formula: 'LegalEntity')</div><div class="a">→</div><div class="r">Party Identification Type</div>
+          <div class="l">legal_entity_identifier</div><div class="a">→</div><div class="r">Identification Number</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Model › Account › Relationships" data-caption="<b>Relate people to the institution.</b> (7) Anna Weber arrives from Sales Cloud as a Contact, which maps to Individual. Her link to Nordlicht comes through the CRM account-contact relationship, not through identity resolution. (8) Result: one Unified Account (Nordlicht) and one separate Unified Individual (Anna), connected by a relationship.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Account · relationships</div>
+        <table class="ui-table"><thead><tr><th>Related object</th><th>Field on related object</th><th>Cardinality</th><th>Example</th></tr></thead><tbody>
+          <tr class="on"><td>Individual (via account contact relationship)</td><td>Account Id</td><td><span class="hl" data-n="7">N : 1</span></td><td>Anna Weber (CIO) → Nordlicht Pensionskasse AG</td></tr>
+          <tr><td>Party Identification</td><td>ssot__PartyId__c</td><td>N : 1</td><td>LEI 5299000NORDLICHT0042</td></tr>
+          <tr><td>Investment Commitment</td><td>Investor_Id__c</td><td>N : 1</td><td>3 commitments, €25,000,000</td></tr>
+        </tbody></table>
+        <div class="ui-card hl" data-n="8"><b>Resulting profiles</b>Unified Account: Nordlicht Pensionskasse AG &nbsp;·&nbsp; Unified Individual: Anna Weber (anna.weber@nordlicht-pk.example) — separate, related, never merged.</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=005317085&amp;language=en_US&amp;type=1">Identity resolution using Party Identification (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"I split institutional and individual investors at the source with two BigQuery views. Institutions go to Account with the LEI as a Party Identification. Individuals go to Individual and the contact points. Employees such as a CIO are Individuals related to the Account. That design makes it structurally impossible for identity resolution to merge a pension fund with its employee."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Institutions appear as Individuals with blank names</td><td>The unsplit investors table was mapped to Individual</td><td>Use the two views, and remove the Individual mapping from the institutional stream.</td></tr>
+    <tr><td>Anna Weber merged with Nordlicht</td><td>Shared mailbox or switchboard number used as a match key</td><td>Exclude generic emails and company phones from Individual match rules (see walkthrough 5).</td></tr>
+    <tr><td>Account segment for High-Value is empty</td><td>Account ruleset not run, so there is no Unified Account</td><td>Create and run an Account ruleset on LEI Party Identification.</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 4 ===================== -->
+  <h2 id="d2-relationships">4 · Map commitments and transactions, then relate them</h2>
+  <p>The investment facts live in custom DMOs. They are only useful once they are related: a commitment belongs to one fund and one investor, and a transaction belongs to one commitment. These relationships are what Calculated Insights, segments and data graphs join across.</p>
+
+  <div class="demo" id="demo-d2-relationships">
+    <div class="demo-head"><b>Walkthrough · Map investment facts and define relationships</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Mapping › am360_commitments__dlo › Investment Commitment" data-caption="<b>Map commitments.</b> (1) <code>commitment_id</code> is the PK. (2) Keep <code>investor_id</code> and <code>fund_id</code> as plain foreign-key fields. They become relationships in the next steps. John's three rows total €2,000,000.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-map">
+          <div class="hd">am360_commitments__dlo</div><div></div><div class="hd">Investment_Commitment__dlm</div>
+          <div class="l">commitment_id</div><div class="a">→</div><div class="r hl" data-n="1">Commitment_Id__c · PK</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r hl" data-n="2">Investor_Id__c</div>
+          <div class="l">fund_id</div><div class="a">→</div><div class="r">Fund_Id__c</div>
+          <div class="l">commitment_amount</div><div class="a">→</div><div class="r">Commitment_Amount__c (Number)</div>
+          <div class="l">commitment_status</div><div class="a">→</div><div class="r">Commitment_Status__c</div>
+          <div class="l">maturity_date</div><div class="a">→</div><div class="r">Maturity_Date__c (Date)</div>
+        </div>
+        <table class="ui-table"><thead><tr><th>Commitment_Id__c</th><th>Investor_Id__c</th><th>Fund_Id__c</th><th class="num">Commitment_Amount__c</th></tr></thead><tbody>
+          <tr><td>CMT-0451</td><td>INV-000123</td><td>FND-PE-01</td><td class="num">1,000,000</td></tr>
+          <tr><td>CMT-0452</td><td>INV-000123</td><td>FND-INF-02</td><td class="num">600,000</td></tr>
+          <tr><td>CMT-0453</td><td>INV-000123</td><td>FND-RE-03</td><td class="num">400,000</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › am360_transactions__dlo › Investment Transaction" data-caption="<b>Map transactions.</b> (3) Map <code>transaction_status</code> and <code>reverses_transaction_id</code>: Net Invested (€1,300,000) depends on excluding PENDING rows and netting the REVERSAL. (4) Amounts stay positive. The sign comes from <code>Transaction_Type__c</code> in the insight logic.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-map">
+          <div class="hd">am360_transactions__dlo</div><div></div><div class="hd">Investment_Transaction__dlm</div>
+          <div class="l">transaction_id</div><div class="a">→</div><div class="r">Transaction_Id__c · PK</div>
+          <div class="l">commitment_id</div><div class="a">→</div><div class="r">Commitment_Id__c</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r">Investor_Id__c</div>
+          <div class="l">transaction_type</div><div class="a">→</div><div class="r">Transaction_Type__c</div>
+          <div class="l">amount</div><div class="a">→</div><div class="r hl" data-n="4">Amount__c (positive)</div>
+          <div class="l">transaction_status</div><div class="a">→</div><div class="r hl" data-n="3">Transaction_Status__c</div>
+          <div class="l">reverses_transaction_id</div><div class="a">→</div><div class="r">Reverses_Transaction_Id__c</div>
+          <div class="l">transaction_date</div><div class="a">→</div><div class="r">Transaction_Date__c (Date)</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Model › Investment Commitment › Relationships › New" data-caption="<b>Relate Commitment to Fund.</b> (5) The relationship is defined on the field <code>Fund_Id__c</code>, pointing to <code>Fund__dlm.Fund_Id__c</code>. (6) Cardinality <b>N:1</b>: many commitments per fund, one fund per commitment.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">New relationship</div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Field (this object)</label><div class="ui-select hl" data-n="5">Investment Commitment · Fund_Id__c</div></div>
+          <div class="ui-field"><label>Related object</label><div class="ui-select">Fund</div></div>
+          <div class="ui-field"><label>Related field</label><div class="ui-select">Fund_Id__c</div></div>
+          <div class="ui-field"><label>Cardinality</label><div class="ui-select hl" data-n="6">N:1 (Many to One)</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Save</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Model › Investment Commitment › Relationships" data-caption="<b>Relate Commitment to the investor.</b> (7) <code>Investor_Id__c</code> → <code>ssot__Individual__dlm.ssot__Id__c</code>, N:1. This is the hop that lets an insight reach the Unified Individual through the link object. Institutions get the equivalent relationship to Account.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investment Commitment · relationships</div>
+        <table class="ui-table"><thead><tr><th>Field</th><th>Related object</th><th>Related field</th><th>Cardinality</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Fund_Id__c</td><td>Fund</td><td>Fund_Id__c</td><td>N:1</td><td><span class="ui-pill ok">Active</span></td></tr>
+          <tr class="on"><td>Investor_Id__c</td><td>Individual</td><td>ssot__Id__c</td><td><span class="hl" data-n="7">N:1</span></td><td><span class="ui-pill ok">Active</span></td></tr>
+          <tr><td>Investor_Id__c</td><td>Account</td><td>ssot__Id__c</td><td>N:1</td><td><span class="ui-pill ok">Active</span></td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Model › Investment Transaction › Relationships" data-caption="<b>Relate Transaction to Commitment.</b> (8) <code>Commitment_Id__c</code> → <code>Investment_Commitment__dlm</code>, N:1. (9) The resulting chain: Individual 1–N Commitment N–1 Fund, and Commitment 1–N Transaction. The commitment is the bridge that resolves the many-to-many between investors and funds.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investment Transaction · relationships</div>
+        <table class="ui-table"><thead><tr><th>Field</th><th>Related object</th><th>Related field</th><th>Cardinality</th></tr></thead><tbody>
+          <tr class="on"><td>Commitment_Id__c</td><td>Investment Commitment</td><td>Commitment_Id__c</td><td><span class="hl" data-n="8">N:1</span></td></tr>
+          <tr><td>Investor_Id__c</td><td>Individual</td><td>ssot__Id__c</td><td>N:1</td></tr>
+        </tbody></table>
+        <div class="ui-card hl" data-n="9"><b>Model chain</b><span class="ui-code">Individual (1) ──&lt; Investment_Commitment (N) &gt;── (1) Fund
+Investment_Commitment (1) ──&lt; Investment_Transaction (N)
+John: 1 Individual · 3 commitments · 3 funds · 9 transactions</span></div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Data 360 object model (Salesforce Developers)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"Commitments are the bridge between investors and funds, so I modelled them as their own DMO with two N:1 relationships. Transactions hang off commitments. I kept transaction amounts positive and mapped the type and status, because net invested must exclude pending items and net out reversals and redemptions. For John that gives €1,300,000, not the €1,450,000 a naive sum would show."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Relationship save fails on type mismatch</td><td>FK typed Number on one side and Text on the other</td><td>Align both fields to Text (IDs are strings).</td></tr>
+    <tr><td>Segment builder can't reach Fund attributes</td><td>Missing Commitment → Fund relationship</td><td>Add the N:1 relationship. Related attributes appear after save.</td></tr>
+    <tr><td>Insight totals double</td><td>Relationship defined 1:1 or joined through both Individual and Account</td><td>Check cardinality, and join the unified link only once.</td></tr>
+  </tbody></table></div>

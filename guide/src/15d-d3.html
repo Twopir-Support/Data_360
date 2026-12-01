@@ -212,3 +212,142 @@ GROUP BY ui.ssot__Id__c</div>
     <tr><td>Fund count 4 for John</td><td>COUNT instead of COUNT DISTINCT, or a cancelled commitment included</td><td>Distinct count; filter <code>ACTIVE</code></td></tr>
     <tr><td>Input object not listed</td><td>Commitment DMO has no relationship to Individual, or it is in another data space</td><td>Add the relationship (Demo 2); check the data space</td></tr>
   </tbody></table></div>
+
+  <!-- ============ W3 ============ -->
+  <h2 id="d3-engagement">Walkthrough 3 · Engagement Score (90 days) versus a streaming insight</h2>
+  <p>The Engagement Score is a <b>batch</b> calculated insight: a weighted sum of a person's engagement over the last 90 days, recomputed on a schedule. A <b>streaming insight</b> looks similar but behaves differently. It aggregates engagement events in short time windows, in near real time, and its job is to trigger Data Actions. It <b>can't be used in segments or activations</b>. This walkthrough builds both so you can see the difference.</p>
+
+  <div class="demo" id="demo-d3-engagement">
+    <div class="demo-head"><b>Walkthrough · Batch engagement score, then a streaming insight</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › New › SQL" data-caption="<b>Write the batch score.</b> Weighted CASE: open 1, click 3, webinar registered 5, attended 10, unsubscribe −10 (1). The WHERE clause keeps only the last 90 days based on the <b>event time</b> field (2), not the ingestion time. Date arithmetic syntax depends on the SQL dialect, so check it in your org.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Engagement Score <span class="ui-pill">Draft</span></div>
+<div class="ui-code">SELECT
+  ui.ssot__Id__c AS unified_investor_id__c,
+<span class="hl" data-n="1">  SUM(CASE e.Engagement_Type__c
+        WHEN 'EMAIL_OPEN' THEN 1   WHEN 'EMAIL_CLICK' THEN 3
+        WHEN 'WEBINAR_REGISTERED' THEN 5  WHEN 'WEBINAR_ATTENDED' THEN 10
+        WHEN 'UNSUBSCRIBE' THEN -10  ELSE 0 END) AS engagement_score_90d__c,</span>
+  MAX(e.Engagement_Timestamp__c) AS last_engagement_at__c
+FROM Investor_Engagement__dlm e
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = e.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui ON ui.ssot__Id__c = l.UnifiedRecordId__c
+<span class="hl" data-n="2">WHERE e.Engagement_Timestamp__c &gt;= CURRENT_DATE - INTERVAL '90' DAY</span>
+GROUP BY ui.ssot__Id__c</div>
+        <div class="ui-btns"><span class="ui-btn">Check Syntax</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › Investor Engagement Score" data-caption="<b>Activate with a 12-hour schedule.</b> Engagement changes faster than commitments, so this insight runs every 12 hours (3), in time for the High-Potential segment's 12-hour publish. John's score is <b>33</b>: 6 opens (6) + 4 clicks (12) + 1 registration (5) + 1 attendance (10) (4).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Engagement Score <span class="ui-pill ok">Active</span> <span class="ui-pill info hl" data-n="3">Every 12 hours</span></div>
+        <table class="ui-table"><thead><tr><th>Engagement type (John, since 2026-09-02)</th><th class="num">Count</th><th class="num">Weight</th><th class="num">Points</th></tr></thead>
+          <tbody>
+            <tr><td>EMAIL_OPEN</td><td class="num">6</td><td class="num">1</td><td class="num">6</td></tr>
+            <tr><td>EMAIL_CLICK</td><td class="num">4</td><td class="num">3</td><td class="num">12</td></tr>
+            <tr><td>WEBINAR_REGISTERED</td><td class="num">1</td><td class="num">5</td><td class="num">5</td></tr>
+            <tr><td>WEBINAR_ATTENDED</td><td class="num">1</td><td class="num">10</td><td class="num">10</td></tr>
+            <tr class="on hl" data-n="4"><td><b>engagement_score_90d__c</b></td><td></td><td></td><td class="num"><b>33</b></td></tr>
+          </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › New › Streaming Insight" data-caption="<b>Now a streaming insight.</b> Choose <b>Streaming Insight</b>. It reads only <b>Engagement</b>-category data and must aggregate over a <code>WINDOW</code> (5) of 1 minute to 24 hours, using only COUNT or SUM (at most 5 measures). Here: webinar attendances per investor per 60 minutes, to spot someone attending live. The syntax is illustrative, so check the streaming insight SQL docs.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Live Webinar Attendance <span class="ui-pill">Streaming · Draft</span></div>
+<div class="ui-code">SELECT
+  COUNT(e.Engagement_Id__c) AS attendances__c,
+  e.Investor_Id__c          AS investor_id__c,
+  window.start              AS window_start__c,
+  window.end                AS window_end__c
+FROM Investor_Engagement__dlm e
+WHERE e.Engagement_Type__c = 'WEBINAR_ATTENDED'
+<span class="hl" data-n="5">GROUP BY WINDOW(e.Engagement_Timestamp__c, '60 MINUTE'), e.Investor_Id__c</span></div>
+        <div class="ui-btns"><span class="ui-btn">Check Syntax</span><span class="ui-btn primary">Save and Activate</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › New › Attributes" data-caption="<b>Try to use it in a segment.</b> In the segment builder's attribute library, the batch insight <i>Investor Engagement Score</i> appears (6) but the streaming insight does not (7). Streaming insights exist to trigger Data Actions (<a href='#d4'>Demo 4</a>). This difference is a common certification question.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Attribute library</div><span>Unified Individual</span><span>Investment Commitment</span><span>Opportunity</span><span class="on">Calculated Insights</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Calculated Insights</div>
+          <table class="ui-table"><thead><tr><th>Insight</th><th>Type</th><th>Available here</th></tr></thead>
+            <tbody>
+              <tr><td>Investor Portfolio Metrics</td><td>Batch</td><td><span class="ui-pill ok">Yes</span></td></tr>
+              <tr><td>Investor Cash Flows</td><td>Batch</td><td><span class="ui-pill ok">Yes</span></td></tr>
+              <tr class="on"><td class="hl" data-n="6">Investor Engagement Score</td><td>Batch</td><td><span class="ui-pill ok">Yes</span></td></tr>
+              <tr><td class="hl" data-n="7" style="color:var(--muted)">Live Webinar Attendance</td><td>Streaming</td><td><span class="ui-pill bad">Not listed</span></td></tr>
+            </tbody></table>
+        </div>
+      </div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_a_streaming_insight_using_sql.htm&amp;language=en_US">Create a streaming insight using SQL (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"Engagement Score is a batch calculated insight over 90 days of event-time data. It feeds segments like High-Potential. If the business needs to react within minutes, for example an investor attending a live webinar, I'd use a streaming insight over a short window to trigger a Data Action. I'd be clear that streaming insights can't be used in segmentation or activation."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Scores far too high after a backfill</td><td>Window filtered on ingestion date, not event time</td><td>Filter on the Event Time field (<code>Engagement_Timestamp__c</code>)</td></tr>
+    <tr><td>Streaming insight won't save</td><td>Source isn't an Engagement-category DMO, no WINDOW, or AVG/MIN used</td><td>Use an Engagement DMO, a WINDOW aggregate, and COUNT/SUM only</td></tr>
+    <tr><td>Maria has no score row</td><td>Expected: no engagement in the window means no row</td><td>Handle absence in the segment (Walkthrough 6), not with a zero row</td></tr>
+  </tbody></table></div>
+
+  <!-- ============ W4 ============ -->
+  <h2 id="d3-explorer">Walkthrough 4 · Check insight results in Data Explorer</h2>
+  <p>Never build a segment on an insight you haven't checked. Data Explorer lets you browse DMOs and calculated insight objects record by record. Here we confirm John's four headline numbers.</p>
+
+  <div class="demo" id="demo-d3-explorer">
+    <div class="demo-head"><b>Walkthrough · Check John's insight values</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Explorer" data-caption="<b>Select the object.</b> Set object type to <b>Calculated Insight</b> (1) and pick <i>Investor Portfolio Metrics</i> (2). Data Explorer shows one object at a time.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Data Explorer</div>
+        <div class="ui-row">
+          <div class="ui-field"><label>Data space</label><div class="ui-select">default</div></div>
+          <div class="ui-field"><label>Object type</label><div class="ui-select hl" data-n="1">Calculated Insight</div></div>
+          <div class="ui-field"><label>Object</label><div class="ui-select hl" data-n="2">Investor Portfolio Metrics</div></div>
+        </div>
+        <div class="ui-card" style="color:var(--muted)">Choose columns and filters to browse records.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Explorer › Investor Portfolio Metrics" data-caption="<b>Filter to John.</b> Filter on the unified ID shown in John's Profile Explorer record (3). Result: Total Commitment <b>2,000,000</b>, Number of Funds <b>3</b> (4).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Portfolio Metrics</div>
+        <div class="ui-row"><div class="ui-field"><label>Filter</label><div class="ui-input hl" data-n="3">unified_investor_id__c = UI-…7f3a</div></div></div>
+        <table class="ui-table"><thead><tr><th>unified_investor_id__c</th><th class="num">total_commitment__c</th><th class="num">fund_count__c</th></tr></thead>
+          <tbody><tr class="on hl" data-n="4"><td>UI-…7f3a</td><td class="num">2,000,000</td><td class="num">3</td></tr></tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Explorer › Investor Cash Flows" data-caption="<b>Switch to Investor Cash Flows.</b> Net Invested Amount <b>1,300,000</b> (5) and distributions 80,000 (6). If you see 1,450,000 or 1,350,000, go back to Walkthrough 1: the reversal or redemption logic is missing.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Cash Flows</div>
+        <table class="ui-table"><thead><tr><th>unified_investor_id__c</th><th class="num">net_invested__c</th><th class="num">total_distributions__c</th></tr></thead>
+          <tbody><tr class="on"><td>UI-…7f3a</td><td class="num hl" data-n="5">1,300,000</td><td class="num hl" data-n="6">80,000</td></tr></tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Explorer › Investor Engagement Score" data-caption="<b>Engagement Score.</b> John: <b>33</b>, last engagement 2026-11-27 (7). Write all four results into your validation log next to the BigQuery reconciliation figures (8). That log is good evidence to describe in an interview.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Engagement Score</div>
+        <table class="ui-table"><thead><tr><th>unified_investor_id__c</th><th class="num">engagement_score_90d__c</th><th>last_engagement_at__c</th></tr></thead>
+          <tbody><tr class="on hl" data-n="7"><td>UI-…7f3a</td><td class="num">33</td><td>2026-11-27</td></tr></tbody></table>
+        <table class="ui-table hl" data-n="8"><thead><tr><th>Validation log · John Smith</th><th class="num">Data 360</th><th class="num">BigQuery</th><th>Match</th></tr></thead>
+          <tbody>
+            <tr><td>Total commitment</td><td class="num">2,000,000</td><td class="num">2,000,000</td><td><span class="ui-pill ok">✓</span></td></tr>
+            <tr><td>Net invested</td><td class="num">1,300,000</td><td class="num">1,300,000</td><td><span class="ui-pill ok">✓</span></td></tr>
+            <tr><td>Number of funds</td><td class="num">3</td><td class="num">3</td><td><span class="ui-pill ok">✓</span></td></tr>
+            <tr><td>Engagement score (90 d)</td><td class="num">33</td><td class="num">33</td><td><span class="ui-pill ok">✓</span></td></tr>
+          </tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Data 360 object model (Salesforce Developers)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"Before a segment uses an insight, I reconcile it. I pick a known record, John, and compare Data Explorer values with an independent BigQuery query on the raw tables. I keep a validation log with the expected and actual values. That's how I caught a fan-out join that had tripled his net invested amount."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Insight object not in the Object list</td><td>Insight not yet run successfully, or in another data space</td><td>Check run history; switch data space</td></tr>
+    <tr><td>Values differ from BigQuery</td><td>Stale stream (last refresh before new transactions) or the insight ran before identity resolution</td><td>Check stream refresh time; reschedule the insight after the ruleset run</td></tr>
+  </tbody></table></div>

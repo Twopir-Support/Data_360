@@ -181,3 +181,201 @@
     <tr><td>BU not listed</td><td>BU not authorised for the connection</td><td>Re-run the connector BU selection, check MCE user access</td></tr>
     <tr><td>Target not selectable later</td><td>Target is in a different data space from the segment</td><td>Create the target in the segment's data space</td></tr>
   </tbody></table></div>
+
+  <!-- ===================== Walkthrough 3 ===================== -->
+  <h2 id="d4-w3">Walkthrough 3 · Activate High-Potential Investors to MCE</h2>
+  <div class="demo" id="demo-d4-activation">
+    <div class="demo-head"><b>Walkthrough · Activation "AM360_HighPotential → MCE – MCC Ireland"</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Activations › New" data-caption="<b>Choose the segment.</b> Start a new activation and pick <code>AM360_HighPotential</code> <b>(1)</b>: Engagement Score (90d) ≥ 30 and Active Opportunity Value &gt; 0. The segment is published and currently has <b>2 members</b> <b>(2)</b>, John (33) and Sophie (41).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="on">Segment</span><span>Target</span><span>Contact points</span><span>Attributes</span><span>Schedule</span><span>Review</span></div>
+        <div class="ui-h">Select a segment</div>
+        <table class="ui-table"><thead><tr><th></th><th>Segment</th><th>Segment on</th><th>Publish</th><th class="num">Population</th></tr></thead><tbody>
+          <tr><td><span class="ui-radio"></span></td><td>AM360_HighValue_IND</td><td>Unified Individual</td><td>Standard · 24 h</td><td class="num">2</td></tr>
+          <tr class="on"><td><span class="ui-radio on"></span></td><td class="hl" data-n="1">AM360_HighPotential</td><td>Unified Individual</td><td>Standard · 12 h</td><td class="num hl" data-n="2">2</td></tr>
+          <tr><td><span class="ui-radio"></span></td><td>AM360_Dormant</td><td>Unified Individual</td><td>Standard · 24 h</td><td class="num">1</td></tr>
+          <tr><td><span class="ui-radio"></span></td><td>AM360_Maturity</td><td>Unified Individual</td><td>Standard · 24 h</td><td class="num">2</td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activations › New › Target" data-caption="<b>Choose the activation target.</b> Select <i>MCE – MCC Ireland</i> <b>(3)</b>. The activation's membership is the <b>Unified Individual</b>, but MCE needs one addressable contact per member. The next step decides which contact point that is.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Segment</span><span class="on">Target</span><span>Contact points</span><span>Attributes</span><span>Schedule</span><span>Review</span></div>
+        <div class="ui-h">Select an activation target</div>
+        <div class="ui-row">
+          <div class="ui-field hl" data-n="3"><label>Activation target <span class="req">*</span></label><div class="ui-select">MCE – MCC Ireland</div></div>
+          <div class="ui-field"><label>Activation name</label><div class="ui-input">AM360_HighPotential_MCE_IE</div></div>
+          <div class="ui-field"><label>Activation membership</label><div class="ui-input">Unified Individual</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activations › New › Contact Points" data-caption="<b>Select the email contact point and its source order.</b> John has <b>three</b> email contact points, one from each source, after unification. Choose <b>Email</b> <b>(4)</b>, then set the source order <b>(5)</b>: Marketing Cloud first, because its email record carries the MCE Subscriber Key as its Party. The <b>Party</b> of the chosen contact point becomes the <b>Subscriber Key</b> in MCE <b>(6)</b>.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Segment</span><span class="done">Target</span><span class="on">Contact points</span><span>Attributes</span><span>Schedule</span><span>Review</span></div>
+        <div class="ui-h">Contact points</div>
+        <div class="ui-row">
+          <div class="ui-field hl" data-n="4"><label>Contact point type</label><div class="ui-select">Email</div></div>
+          <div class="ui-field"><label>Contact point object</label><div class="ui-input">Contact Point Email</div></div>
+        </div>
+        <div class="ui-card hl" data-n="5"><b>Source priority (sort order)</b>1. MC Subscribers (Marketing Cloud) · 2. Salesforce CRM Contact · 3. BigQuery am360_investors</div>
+        <table class="ui-table"><thead><tr><th>John's email contact points</th><th>Source</th><th>Party (→ Subscriber Key)</th><th>Selected</th></tr></thead><tbody>
+          <tr class="on"><td>john.smith@example.com</td><td>MC Subscribers</td><td class="hl" data-n="6">MC-SK-104577</td><td><span class="ui-pill ok">Yes</span></td></tr>
+          <tr><td>john.smith@example.com</td><td>Salesforce CRM</td><td>003Wx000004JsMiAAK</td><td>No</td></tr>
+          <tr><td>John.Smith@Example.com</td><td>BigQuery</td><td>INV-000123</td><td>No</td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activations › New › Attributes" data-caption="<b>Add attributes for personalisation.</b> Add direct attributes from the Unified Individual, such as First Name <b>(7)</b>, and Calculated Insight values for Engagement Score and Active Opportunity Value <b>(8)</b>. Send only what the journey needs: every extra field is more personal data stored in MCE.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Segment</span><span class="done">Target</span><span class="done">Contact points</span><span class="on">Attributes</span><span>Schedule</span><span>Review</span></div>
+        <div class="ui-h">Attributes to activate <span class="ui-btn">Add attributes</span></div>
+        <table class="ui-table"><thead><tr><th>Attribute</th><th>Source</th><th>Column name in Data Extension</th></tr></thead><tbody>
+          <tr class="hl" data-n="7"><td>First Name</td><td>Unified Individual</td><td>FirstName</td></tr>
+          <tr><td>Last Name</td><td>Unified Individual</td><td>LastName</td></tr>
+          <tr class="hl" data-n="8"><td>Engagement Score (90d)</td><td>Calculated Insight</td><td>EngagementScore90d</td></tr>
+          <tr><td>Active Opportunity Value</td><td>Calculated Insight</td><td>ActiveOpportunityValue</td></tr>
+        </tbody></table>
+        <div class="ui-sub">Email address and Subscriber Key are added automatically from the selected contact point.</div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activations › New › Filters" data-caption="<b>Apply a consent filter.</b> Add a filter that keeps only contact points with an <b>opted-in</b> email consent for the <i>Fund updates</i> data use purpose <b>(9)</b>. Consent is tied to the contact point, not the person. MCE also enforces its own subscription status and unsubscribes at send time, so both layers must agree.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Segment</span><span class="done">Target</span><span class="done">Contact points</span><span class="done">Attributes</span><span class="on">Filters</span><span>Schedule</span></div>
+        <div class="ui-h">Activation filters</div>
+        <div class="ui-card hl" data-n="9"><b>Contact Point Consent</b>Status <span class="ui-pill">equals</span> Opt In · Data Use Purpose <span class="ui-pill">equals</span> Fund updates · Channel <span class="ui-pill">equals</span> Email</div>
+        <table class="ui-table"><thead><tr><th>Member</th><th>Email</th><th>Consent</th><th>Result</th></tr></thead><tbody>
+          <tr><td>John Smith</td><td>john.smith@example.com</td><td>Opt In (2025-01-10)</td><td><span class="ui-pill ok">Included</span></td></tr>
+          <tr><td>Sophie Martin</td><td>sophie.martin@example.eu</td><td>Opt In (2026-05-02)</td><td><span class="ui-pill ok">Included</span></td></tr>
+        </tbody></table>
+        <div class="ui-sub">Filter fields depend on how consent DMOs are mapped. Validate the available filter options in your org.</div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activations › New › Schedule" data-caption="<b>Schedule and save.</b> The activation runs when the segment publishes <b>(10)</b>. <code>AM360_HighPotential</code> is a Standard segment on a 12-hour schedule, so MCE receives a refreshed Data Extension twice a day. Choose an incremental or full refresh type if your org offers the choice <b>(11)</b>. Save to start the first run.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Segment</span><span class="done">Target</span><span class="done">Contact points</span><span class="done">Attributes</span><span class="done">Filters</span><span class="on">Schedule</span></div>
+        <div class="ui-h">Schedule</div>
+        <div class="ui-row">
+          <div class="ui-field hl" data-n="10"><label>Runs</label><div class="ui-input">On segment publish (every 12 hours)</div></div>
+          <div class="ui-field hl" data-n="11"><label>Refresh type</label><div class="ui-select">Incremental</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Save &amp; activate</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activations › AM360_HighPotential_MCE_IE" data-caption="<b>Check the run status.</b> After the first run the activation shows <b>Success</b> and <b>2 records</b> activated <b>(12)</b>. If the count is lower than the segment population, members were dropped by the contact point selection or consent filter. Check that before you blame MCE.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-toast">Activation saved and scheduled</div>
+        <div class="ui-kpis">
+          <div class="ui-kpi"><small>Segment population</small><b>2</b></div>
+          <div class="ui-kpi hl" data-n="12"><small>Records activated</small><b>2</b></div>
+          <div class="ui-kpi"><small>Last run</small><b>Success</b></div>
+          <div class="ui-kpi"><small>Next run</small><b>in 12 h</b></div>
+        </div>
+        <table class="ui-table"><thead><tr><th>Run</th><th>Started (UTC)</th><th>Status</th><th class="num">Records</th></tr></thead><tbody>
+          <tr><td>#1</td><td>2026-12-01 06:02</td><td><span class="ui-pill ok">Success</span></td><td class="num">2</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=000396882&amp;language=en_US&amp;type=1">Marketing Cloud Engagement activation and Subscriber Key (Salesforce Help)</a> and <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US">Publish a segment</a>. Verify field labels in your org.</p>
+  </div>
+
+  <h3 id="d4-subkey">The Subscriber Key decision, in one table</h3>
+  <p>The MCE <b>Subscriber Key</b> comes from the <b>Party</b> field of the contact point that the activation selects. The source order you set in step 3 therefore decides which ID MCE sees.</p>
+  <div class="tbl"><table><thead><tr><th>Source order puts first…</th><th>Subscriber Key sent for John</th><th>Effect in MCE</th></tr></thead><tbody>
+    <tr><td>MC Subscribers</td><td><code>MC-SK-104577</code></td><td>Matches John's existing subscriber. History, unsubscribes and journey state are preserved. <b>Used in this lab.</b></td></tr>
+    <tr><td>Salesforce CRM Contact</td><td><code>003Wx000004JsMiAAK</code></td><td>MCE treats it as a <b>new subscriber</b>. That risks duplicate sends, lost unsubscribe status, and extra billable contacts.</td></tr>
+    <tr><td>BigQuery investors</td><td><code>INV-000123</code></td><td>Same problem: an unknown key in MCE.</td></tr>
+  </tbody></table></div>
+  <aside class="callout expert">
+    <p class="callout-t">What an experienced consultant should know</p>
+    <p>MCC's legacy key <code>MC-SK-104577</code> is a known anti-pattern. Best practice for Sales and Service Cloud customers is Subscriber Key = CRM Contact ID, so every system agrees. Migrating Subscriber Keys is a separate MCE project, with Salesforce support involvement and a re-keying plan for history and unsubscribes. Until that is done, the activation source order must favour the MCE record. Raise it as a risk in the solution design (see <a href="#l10">Level 10</a>).</p>
+  </aside>
+  <aside class="callout interview">
+    <p class="callout-t">What to say in the interview</p>
+    <p>"An activation needs four decisions: segment, target, contact point and attributes. The one people miss is the contact point. The Subscriber Key comes from the Party of the selected contact point. MCC still used a legacy MCE key, so I put the Marketing Cloud source first; otherwise John would have arrived in MCE as a new subscriber. I also added a consent filter on the email contact point and checked that the activated count, two, matched the segment."</p>
+  </aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Activated 0 of 2</td><td>No member has a contact point from the selected source, or consent filter excludes everyone</td><td>Relax the source order, check consent mapping in Data Explorer</td></tr>
+    <tr><td>Duplicate subscribers in MCE</td><td>CRM Contact ID sent as Subscriber Key while MCE uses legacy keys</td><td>Put the MC source first; plan Subscriber Key alignment</td></tr>
+    <tr><td>Calculated Insight attribute is blank</td><td>Insight not processed since the last publish, or not keyed on the Unified Individual</td><td>Run the insight, check its primary key dimension</td></tr>
+    <tr><td>Activation status "Error"</td><td>Target disconnected, or a Data Extension name clash</td><td>Open run details, reconnect MCE, rename the activation</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 4 ===================== -->
+  <h2 id="d4-w4">Walkthrough 4 · Verify in MCE: Shared Data Extension and journey entry</h2>
+  <div class="demo" id="demo-d4-mce-verify">
+    <div class="demo-head"><b>Walkthrough · Find the activated audience in Marketing Cloud Engagement</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="MCE · Email Studio › Subscribers › Data Extensions › Shared Data Extensions" data-caption="<b>Open Shared Data Extensions.</b> Activations from Data 360 land in <b>Shared Data Extensions</b>, in a Salesforce Data Cloud folder <b>(1)</b>. They are visible to the target BU and its parent. Switch to the <i>MCC Ireland</i> BU first.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Extensions</div><span>Data Extensions</span><span class="on hl" data-n="1">Shared Data Extensions</span><span>› Salesforce Data Cloud</span><div class="grp">Other</div><span>Lists</span><span>Groups</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Shared Data Extensions · Salesforce Data Cloud</div>
+          <div class="ui-sub">Business unit: MCC Ireland (7281001)</div>
+          <table class="ui-table"><thead><tr><th>Name</th><th>Created by</th><th class="num">Records</th><th>Modified (UTC)</th></tr></thead><tbody>
+            <tr class="on"><td>AM360_HighPotential_MCE_IE (activation id suffix)</td><td>Data Cloud integration</td><td class="num">2</td><td>2026-12-01 06:04</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="MCE · Shared Data Extensions › AM360_HighPotential_MCE_IE › Records" data-caption="<b>Check the records.</b> Exactly two rows <b>(2)</b>. John's Subscriber Key is <code>MC-SK-104577</code> <b>(3)</b>, matching his existing MCE subscriber. Values match the insights: 33 / €500,000 and 41 / €900,000. Data 360 manages this Data Extension, so don't edit it by hand.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">AM360_HighPotential_MCE_IE <span class="ui-pill info">Managed by Data Cloud</span></div>
+        <div class="ui-tabs"><span>Properties</span><span>Fields</span><span class="on">Records</span></div>
+        <table class="ui-table hl" data-n="2"><thead><tr><th>SubscriberKey</th><th>EmailAddress</th><th>FirstName</th><th>LastName</th><th class="num">EngagementScore90d</th><th class="num">ActiveOpportunityValue</th></tr></thead><tbody>
+          <tr><td class="hl" data-n="3">MC-SK-104577</td><td>john.smith@example.com</td><td>John</td><td>Smith</td><td class="num">33</td><td class="num">500000</td></tr>
+          <tr><td>MC-SK-209318</td><td>sophie.martin@example.eu</td><td>Sophie</td><td>Martin</td><td class="num">41</td><td class="num">900000</td></tr>
+        </tbody></table>
+        <div class="ui-sub">FirstName comes from the reconciled Unified Individual ("John"), not the MCE typo "Jon".</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="MCE · Journey Builder › New Journey › Entry Source" data-caption="<b>Use the Data Extension as a journey entry source.</b> In Journey Builder choose <b>Data Extension</b> as the entry source <b>(4)</b> and select the activated Shared DE <b>(5)</b>. The journey &quot;Aurora PE Fund IV – nurture&quot; sends the fund factsheet. The RM-facing follow-up comes from Data Actions (walkthroughs 5–8), not from MCE.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">New journey · Aurora PE Fund IV – nurture</div>
+        <div class="ui-tiles">
+          <div class="ui-tile on hl" data-n="4">Data Extension<small>Entry source</small></div>
+          <div class="ui-tile">API Event<small>Entry source</small></div>
+          <div class="ui-tile">Salesforce Data<small>Entry source</small></div>
+          <div class="ui-tile">Audience<small>Entry source</small></div>
+        </div>
+        <div class="ui-field hl" data-n="5"><label>Data extension</label><div class="ui-select">Shared › Salesforce Data Cloud › AM360_HighPotential_MCE_IE</div></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="MCE · Journey Builder › Aurora PE Fund IV – nurture › Entry Settings" data-caption="<b>Set the entry schedule and re-entry rules.</b> Schedule the journey to evaluate after each activation run <b>(6)</b>. Choose a re-entry rule <b>(7)</b> so that someone who stays in the segment isn't re-sent the factsheet every 12 hours. This duplicate-message problem is the marketing equivalent of the idempotency problem you'll see in walkthrough 8.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Entry schedule and settings</div>
+        <div class="ui-field hl" data-n="6"><label>Schedule</label><div class="ui-select">Recurring · every 12 hours · 06:30 UTC</div></div>
+        <div class="hl" data-n="7">
+          <div class="ui-radio">No re-entry</div>
+          <div class="ui-radio on">Re-entry only after exiting</div>
+          <div class="ui-radio">Re-entry anytime</div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Done</span></div>
+      </div></div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=000396882&amp;language=en_US&amp;type=1">Marketing Cloud Engagement activation and Subscriber Key (Salesforce Help)</a> and <a href="https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-next-for-marketing-cloud-engagement-foundations/get-to-know-marketing-cloud-next-with-marketing-cloud-engagement">Marketing Cloud Next with Engagement (Trailhead)</a>. Verify field labels in your org. MCE screens are shown generically.</p>
+  </div>
+  <aside class="callout interview">
+    <p class="callout-t">What to say in the interview</p>
+    <p>"I validate an activation on both sides. In Data 360, the activated count must match the segment. In MCE, I open the Shared Data Extension in the right BU and check row count, Subscriber Keys and attribute values against the insights. Then the DE drives a Journey Builder entry with a re-entry rule, so members who stay in the segment aren't spammed every publish."</p>
+  </aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>DE not visible</td><td>Looking in the wrong BU, or in a sibling child BU</td><td>Switch to the target BU or the parent EID</td></tr>
+    <tr><td>DE has more rows than the segment</td><td>Full vs incremental refresh confusion, or old rows not removed</td><td>Check the activation refresh type and run history</td></tr>
+    <tr><td>Journey doesn't pick up new members</td><td>Entry schedule runs before activation finishes</td><td>Offset the journey schedule after the activation run</td></tr>
+    <tr><td>Members receive the email twice</td><td>Re-entry "anytime" combined with a 12-hour segment refresh</td><td>Use "re-entry only after exiting", or suppress via a sent-log DE</td></tr>
+  </tbody></table></div>

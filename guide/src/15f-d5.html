@@ -82,7 +82,7 @@
       <div class="ui full"><div class="ui-main"><div class="ui-modal">
         <div class="ui-wizard"><span class="done">1 Source ✓</span><span class="done">2 Fields ✓</span><span class="on">3 Review</span></div>
         <div class="ui-h">Review enrichment</div>
-        <dl class="ui-card hl" data-n="1" style="margin:0"><b>AM360 Investor Metrics to Contact</b>Data space: default · Source: Investor Metrics (calculated insight) · Target: Contact · Fields mapped: 4 of 5 · Overwrite existing values: Yes</dl>
+        <div class="ui-card hl" data-n="1"><b>AM360 Investor Metrics to Contact</b>Data space: default · Source: Investor Metrics (calculated insight) · Target: Contact · Fields mapped: 4 of 5 · Overwrite existing values: Yes</div>
         <div class="ui-row"><span class="ui-check on">I confirm the target fields are dedicated to this enrichment</span></div>
         <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn">Save</span><span class="ui-btn primary hl" data-n="2">Save &amp; Activate</span></div>
       </div></div></div>
@@ -200,4 +200,216 @@
     <tr><td>DMO missing from the picker</td><td>There is no relationship path from the DMO to the Individual or Contact mapping. Add the relationship in the data model (Level 4) and wait for the mapping to process.</td></tr>
     <tr><td>Related list is empty for John</td><td>The Contact isn't linked to the unified profile, or the commitment rows carry a different investor key. Query the unified link object for John's Contact ID and the BigQuery ID.</td></tr>
     <tr><td>Some users see nothing</td><td>They lack Data 360 data access permissions or data space access. Assign the right permission set and data space membership.</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== 3. LWC ===================== -->
+  <h2 id="d5-lwc">3 · Place and view the Investor 360 component</h2>
+  <p>The <code>investor360Dashboard</code> Lightning Web Component (code in <a href="#l11">Level 11</a>, step 19) combines the copy-field values with a live call from the Apex controller <code>Investor360Controller</code> to Data 360. It shows funds, opportunity, open case and suggested next actions in one card. The screens below show deploying, placing and using it.</p>
+
+  <div class="demo" id="demo-d5-lwc">
+    <div class="demo-head"><b>Walkthrough · Deploy, place and use investor360Dashboard</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="VS Code › Terminal · Salesforce CLI" data-caption="<b>Deploy the component and controller.</b> Deploy the LWC bundle and the Apex class with the Salesforce CLI (1). The deploy runs the Apex tests, so <code>Investor360ControllerTest</code> must pass and cover the class (2).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Terminal</div>
+        <div class="ui-code hl" data-n="1">$ sf project deploy start \
+    --source-dir force-app/main/default/lwc/investor360Dashboard \
+    --source-dir force-app/main/default/classes/Investor360Controller.cls \
+    --test-level RunSpecifiedTests --tests Investor360ControllerTest
+Deploying v62.0 metadata to am360-dev...</div>
+        <div class="ui-toast hl" data-n="2">Deploy succeeded · 3 components · tests 4/4 passed · Investor360Controller coverage 91%</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Edit Page › Lightning App Builder" data-caption="<b>Drag the component onto the Contact page.</b> The component appears under <i>Custom</i> because its <code>js-meta.xml</code> exposes it to <code>lightning__RecordPage</code> for Contact (1). Drop it into a new <b>Investor 360</b> tab (2). The component reads <code>recordId</code> from the page automatically.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Standard</div><span>Highlights Panel</span><span>Tabs</span><span>Related List – Single</span><div class="grp">Custom</div><span class="on hl" data-n="1">investor360Dashboard</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Contact Record Page · Investor Workspace</div>
+          <div class="ui-tabs"><span>Details</span><span>Related</span><span class="on hl" data-n="2">Investor 360</span></div>
+          <div class="ui-card" style="border-style:dashed;text-align:center;padding:26px">investor360Dashboard · drop zone (tab: Investor 360)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Edit Page › Lightning App Builder › Properties" data-caption="<b>Set properties and visibility.</b> Set the design-time properties declared in <code>js-meta.xml</code> (1): title and whether to show the next-action panel. Add a visibility filter so only users with the <i>AM360 Relationship Manager</i> permission see it (2).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Custom</div><span class="on">investor360Dashboard</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Component properties</div>
+          <div class="ui-grid2 hl" data-n="1">
+            <div class="ui-field"><label>Card title</label><div class="ui-input">Investor 360</div></div>
+            <div class="ui-field"><label>Show suggested next actions</label><div class="ui-select">true</div></div>
+          </div>
+          <div class="ui-card hl" data-n="2"><b>Component visibility</b>Filter: Permission › Custom Permission › AM360_Relationship_Manager = true</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Edit Page › Activation" data-caption="<b>Save and activate the page.</b> Assign it as the org default, or for the relevant app and profile (1). An unactivated page is a common reason why the component is visible in the builder but not to users.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Activation: Investor Workspace</div>
+        <div class="ui-tabs"><span>Org Default</span><span class="on">App, Record Type and Profile</span></div>
+        <div class="ui-card hl" data-n="1"><b>Assignments</b>App: Wealth Console · Record type: Investor · Profiles: Relationship Manager, Service Agent</div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Save</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Wealth Console › Contacts › John Smith › Investor 360" data-caption="<b>The rendered component for John.</b> The eight KPIs match the Level 6 results exactly (1). Funds come from the commitments DMO (2). The open case and active opportunity come from the Case and Opportunity DMOs (3). Suggested next actions are rule-based playbook items from segment membership, not AI investment advice (4). The as-of timestamp shows freshness (5).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor 360 · John Smith <span class="ui-pill info hl" data-n="5">Data as of 2026-12-01 06:00 UTC</span></div>
+        <div class="ui-kpis hl" data-n="1">
+          <div class="ui-kpi"><small>Total commitment</small><b>€2,000,000</b></div>
+          <div class="ui-kpi"><small>Net invested</small><b>€1,300,000</b></div>
+          <div class="ui-kpi"><small>Funds</small><b>3</b></div>
+          <div class="ui-kpi"><small>Diversification</small><b>0.62</b></div>
+          <div class="ui-kpi"><small>Active opportunity</small><b>€500,000</b></div>
+          <div class="ui-kpi"><small>Engagement (90 d)</small><b>33</b></div>
+          <div class="ui-kpi"><small>Open cases</small><b>1 · HIGH</b></div>
+          <div class="ui-kpi"><small>Relationship risk</small><b>MEDIUM</b></div>
+        </div>
+        <div class="ui-grid2">
+          <div class="ui-card hl" data-n="2"><b>Funds</b>
+            <table class="ui-table"><thead><tr><th>Fund</th><th class="num">Committed</th><th class="num">Unfunded</th><th>Maturity</th></tr></thead><tbody>
+              <tr><td>Aurora PE Fund III</td><td class="num">1,000,000</td><td class="num">350,000</td><td>2031-06-30</td></tr>
+              <tr><td>Northbridge Infra II</td><td class="num">600,000</td><td class="num">300,000</td><td>2033-12-31</td></tr>
+              <tr class="on"><td>Meridian RE Income</td><td class="num">400,000</td><td class="num">0</td><td>2027-03-15 · 104 d</td></tr>
+            </tbody></table></div>
+          <div class="ui-card hl" data-n="3"><b>Pipeline &amp; service</b>
+            <table class="ui-table"><tbody>
+              <tr><td>OPP-7781 Aurora PE Fund IV – Top-up</td><td>PROPOSAL</td><td class="num">€500,000</td></tr>
+              <tr><td>CS-00001234 Q3 capital account statement discrepancy</td><td><span class="ui-pill bad">HIGH</span></td><td>ESCALATED · opened 2026-11-12</td></tr>
+            </tbody></table>
+            <div class="ui-sub" style="margin-top:6px">Distributions to date €80,000 · pending capital call €150,000 (not in net invested)</div></div>
+        </div>
+        <div class="ui-card hl" data-n="4"><b>Suggested next actions (playbook)</b>
+          1. Resolve CS-00001234 before discussing the Fund IV top-up (Service-Risk segment).<br>
+          2. Book a maturity review: Meridian RE matures in 104 days (Maturity Candidates segment).<br>
+          3. Follow up on the webinar attended on 2026-11-27 (High-Potential segment).</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/platform/lwc/guide">Lightning Web Components Developer Guide (Salesforce Developers)</a> and <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5">Data 360 enrichments</a>. Verify labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"The Investor 360 component is a thin presentation layer. Headline numbers come from copy-field enrichments, so they're cheap and reportable. Detail rows come from an Apex controller that queries Data 360 by the unified ID, with sharing and permission checks. Next actions are deterministic playbook rules tied to segments, so nothing on the card is an AI-generated investment opinion. In my lab I deployed it with the CLI and placed it with App Builder visibility rules."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails · symptom</th><th>Likely cause → fix</th></tr></thead><tbody>
+    <tr><td>Component not listed in App Builder</td><td><code>isExposed</code> is false, or <code>lightning__RecordPage</code> / the Contact object is missing in <code>js-meta.xml</code>. Fix and redeploy.</td></tr>
+    <tr><td>"You don't have access to the Apex class"</td><td>Grant the class in the RM permission set.</td></tr>
+    <tr><td>KPIs blank, detail tables load</td><td>The copy-field sync hasn't run, or FLS on the <code>DC_*</code> fields is missing.</td></tr>
+    <tr><td>Detail tables error</td><td>The Data 360 query failed: wrong object API names (ruleset suffix), a missing unified link, or no data space access. Log the query and test it in Query Editor.</td></tr>
+    <tr><td>Numbers differ from the agent's</td><td>Different sources or refresh times. Both should read the same insight; show the as-of time.</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== 4. AGENTFORCE BUILDER ===================== -->
+  <h2 id="d5-agent-builder">4 · Build the Investor Intelligence Agent</h2>
+  <p>The Investor Intelligence Agent is an <b>internal</b> agent for relationship managers. It is never shown to investors. It answers questions about one investor by calling actions that read governed Data 360 values (Calculated Insights and DMOs keyed on the unified ID). It never calculates or invents numbers. It declines investment recommendations and suitability questions and routes them to compliance. The topic and action names below are the ones used in <a href="#l9">Level 9</a>.</p>
+  <p><span class="tag lic">Licence-dependent</span> Agentforce and Einstein generative AI must be enabled. <span class="tag org">Validate in org</span> Agentforce Builder's layout and wizard wording change often.</p>
+
+  <div class="demo" id="demo-d5-agentbuilder">
+    <div class="demo-head"><b>Walkthrough · Create the agent, topic, instructions and actions</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Setup › Einstein Setup / Agentforce Agents" data-caption="<b>Confirm the prerequisites.</b> Einstein generative AI is on (1) and Agentforce is enabled (2). Only then does <b>New Agent</b> become available (3). If these toggles are missing, the org lacks the entitlement. That is a licensing conversation, not a configuration fix.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Einstein</div><span>Einstein Setup</span><span class="on">Agentforce Agents</span><span>Einstein Trust Layer</span><span>Prompt Builder</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Agentforce Agents <span class="ui-btn primary hl" data-n="3">New Agent</span></div>
+          <div class="ui-card"><span class="ui-check on hl" data-n="1">Turn on Einstein (generative AI)</span></div>
+          <div class="ui-card"><span class="ui-check on hl" data-n="2">Agentforce enabled</span></div>
+          <table class="ui-table"><thead><tr><th>Agent</th><th>Type</th><th>Status</th></tr></thead><tbody><tr><td>Agentforce (Default)</td><td>Employee</td><td><span class="ui-pill">Inactive</span></td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Agentforce Agents › New Agent › Agent type and details" data-caption="<b>Choose an employee (internal) agent and describe it.</b> Pick the internal, employee-facing type (1). Investors never talk to this agent. Give it a role description the reasoning engine uses (2), and assign a dedicated agent user with least-privilege permissions (3).">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-wizard"><span class="done">1 Type ✓</span><span class="on">2 Details</span><span>3 Topics</span><span>4 Review</span></div>
+        <div class="ui-tiles"><div class="ui-tile">Service agent<small>Customer-facing</small></div><div class="ui-tile on hl" data-n="1">Employee agent<small>Internal users</small></div><div class="ui-tile">Sales agent<small>Template</small></div><div class="ui-tile">Custom<small>From scratch</small></div></div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Agent name <span class="req">*</span></label><div class="ui-input">Investor Intelligence Agent</div></div>
+          <div class="ui-field"><label>API name</label><div class="ui-input">Investor_Intelligence_Agent</div></div>
+        </div>
+        <div class="ui-field hl" data-n="2"><label>Role / description</label><div class="ui-input">Helps Meridian Crest relationship managers understand one investor at a time: commitments, net invested, funds, opportunities, engagement and service issues, using governed Data 360 data. Does not give investment advice.</div></div>
+        <div class="ui-field hl" data-n="3"><label>Agent user</label><div class="ui-select">am360.agent@meridiancrest.example (permission set: AM360 Agent Data Access)</div></div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Agentforce Builder › Investor Intelligence Agent › Topics › New Topic" data-caption="<b>Create the main topic.</b> The <b>classification description</b> (1) is what the reasoning engine matches user requests against, so write it as the questions it covers. The <b>scope</b> (2) states what the topic may and may not do. The agent has five topics plus an Off-limits guardrail topic (3).">
+      <div class="ui">
+        <div class="ui-side hl" data-n="3"><div class="grp">Topics</div><span class="on">Investor Profile Insights</span><span>Opportunity status</span><span>Service status</span><span>Engagement insights</span><span>Follow-up suggestions</span><span>Off-limits (guardrail)</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Topic: Investor Profile Insights</div>
+          <div class="ui-field hl" data-n="1"><label>Classification description</label><div class="ui-input">Questions about a named investor's total commitment, net invested amount, distributions, unfunded commitment, funds held, fund maturities and diversification.</div></div>
+          <div class="ui-field hl" data-n="2"><label>Scope</label><div class="ui-input">Report factual figures for one investor from Data 360 actions only. State the as-of date and currency (EUR). Do not recommend, forecast or assess suitability.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Agentforce Builder › Topics › Investor Profile Insights › Instructions" data-caption="<b>Write instructions as testable rules.</b> One rule per line (1). Include the refusal rule explicitly (2), even though the separate Off-limits topic catches most advice requests. Belt and braces matters for a regulated firm.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Topic</div><span>Details</span><span class="on">Instructions</span><span>Actions</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Instructions</div>
+          <div class="ui-code hl" data-n="1">1. Identify the investor by name or record; if more than one
+   match, ask the user to choose. Never guess.
+2. Always call Get_Investor_Metrics for figures. Never compute,
+   estimate or remember numbers yourself.
+3. Distinguish total commitment from net invested amount and
+   say that net invested excludes pending transactions and
+   does not subtract distributions.
+4. Quote amounts in EUR with the as-of date returned by the
+   action.
+5. For fund lists and maturities call Get_Fund_Holdings.</div>
+          <div class="ui-code hl" data-n="2">6. If asked whether an investor should buy, sell, add to or
+   redeem any investment, or whether something is suitable,
+   decline, explain that this needs a qualified adviser and
+   the suitability process, and offer Route_To_Compliance.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Agentforce Builder › Topics › Investor Profile Insights › Actions › New" data-caption="<b>Attach actions.</b> Each action wraps a Flow, an invocable Apex method or a prompt template (1). <code>Get_Investor_Metrics</code> is invocable Apex that resolves the Contact to the unified individual and reads the Investor Metrics insight. Inputs and outputs need clear descriptions (2), because the reasoning engine reads them to decide when and how to call the action. Turn on <i>Show in conversation</i> only for outputs safe to display (3).">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">New agent action</div>
+        <div class="ui-tiles hl" data-n="1"><div class="ui-tile">Flow<small>Get_Open_Cases</small></div><div class="ui-tile on">Apex<small>Get_Investor_Metrics</small></div><div class="ui-tile">Prompt template<small>Followup_Playbook</small></div><div class="ui-tile">Standard<small>Query records</small></div></div>
+        <table class="ui-table hl" data-n="2"><thead><tr><th>Parameter</th><th>Type</th><th>Description (read by the reasoning engine)</th></tr></thead><tbody>
+          <tr><td>contactId (input)</td><td>Id</td><td>Salesforce Contact Id of the investor being discussed</td></tr>
+          <tr><td>metricsJson (output)</td><td>Text</td><td>Total commitment, net invested, distributions, unfunded, fund count, engagement score, open cases, risk band, as-of date</td></tr>
+        </tbody></table>
+        <div class="ui-row"><span class="ui-check on hl" data-n="3">Show in conversation</span><span class="ui-check on">Require input: contactId</span></div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Finish</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Agentforce Builder › Data / Knowledge (optional)" data-caption="<b>Optional: ground policy questions with a retriever.</b> Upload the service escalation policy and compliance FAQ into an Agentforce data library (1). Data 360 builds a search index and retriever, used for RAG (retrieval-augmented generation) on unstructured text (2). Investor numbers never come from documents, only from actions.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Data library: AM360 Policies <span class="ui-pill warn">Optional</span></div>
+        <table class="ui-table hl" data-n="1"><thead><tr><th>Document</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Service_Escalation_Policy_v4.pdf</td><td><span class="ui-pill ok">Indexed</span></td></tr>
+          <tr><td>Compliance_Advice_Boundaries_FAQ.pdf</td><td><span class="ui-pill ok">Indexed</span></td></tr></tbody></table>
+        <div class="ui-card hl" data-n="2"><b>Search index &amp; retriever</b>Chunked, hybrid (vector + keyword) index in Data 360 · Retriever: AM360_Policies_Retriever · Used by topics: Service status, Off-limits</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Agentforce Builder › Investor Intelligence Agent" data-caption="<b>Review, test, activate.</b> Check the topic and action summary (1). Run the test set in the preview or testing centre before activation (walkthrough 5). Then click <b>Activate</b> (2) and give RMs access through the agent's assignment or permission set.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Intelligence Agent <span class="ui-pill">Inactive</span> <span class="ui-btn primary hl" data-n="2">Activate</span></div>
+        <table class="ui-table hl" data-n="1"><thead><tr><th>Topic</th><th>Actions</th></tr></thead><tbody>
+          <tr><td>Investor Profile Insights</td><td>Get_Investor_Metrics, Get_Fund_Holdings</td></tr>
+          <tr><td>Opportunity status</td><td>Get_Open_Opportunities</td></tr>
+          <tr><td>Service status</td><td>Get_Open_Cases</td></tr>
+          <tr><td>Engagement insights</td><td>Get_Engagement_Summary</td></tr>
+          <tr><td>Follow-up suggestions</td><td>Create_Followup_Task (asks for confirmation), Followup_Playbook</td></tr>
+          <tr><td>Off-limits (guardrail)</td><td>Route_To_Compliance</td></tr></tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://trailhead.salesforce.com/content/learn/modules/data-cloud-powered-agentforce/enable-trusted-agents-with-data-cloud">Enable trusted agents with Data 360 (Trailhead)</a>. Verify labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"I built an internal employee agent with five topics and a guardrail topic. Each factual answer goes through an action that reads the Calculated Insight for the unified ID, so the model never does arithmetic or recalls numbers. Topic classification descriptions are written as the questions they cover. Instructions are numbered, testable rules, including an explicit refusal of investment advice that routes to compliance. Unstructured policy content goes through a Data 360 retriever; numbers never do."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails · symptom</th><th>Likely cause → fix</th></tr></thead><tbody>
+    <tr><td>No "New Agent" button</td><td>Agentforce or Einstein generative AI is not enabled or licensed. Check entitlements and Einstein Setup.</td></tr>
+    <tr><td>Wrong topic chosen</td><td>Classification descriptions overlap. Make them distinct and question-shaped, and add test utterances.</td></tr>
+    <tr><td>Action never called</td><td>Vague parameter descriptions, or the action isn't assigned to the topic. Improve the descriptions and re-test.</td></tr>
+    <tr><td>Action errors at runtime</td><td>The agent user lacks Apex class access, Data 360 permissions or data space access. Check the agent user's permission sets.</td></tr>
   </tbody></table></div>

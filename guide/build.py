@@ -5,7 +5,9 @@ H = os.path.dirname(os.path.abspath(__file__))
 tpl = open(os.path.join(H, 'template.html'), encoding='utf-8').read()
 secs = []
 for f in sorted(glob.glob(os.path.join(H, 'src', '*.html'))):
-    secs.append(open(f, encoding='utf-8').read().strip())
+    t = open(f, encoding='utf-8').read().strip()
+    if t.count('<section') > t.count('</section>'): t += '\n</section>'  # tolerate in-progress chapters
+    secs.append(t)
 qb = []
 for f in sorted(glob.glob(os.path.join(H, 'data', 'qbank-*.json'))):
     try:
