@@ -629,3 +629,165 @@ FROM `am360-demo.am360_raw.transactions`;</div>
     <tr><td>Run failed: permission denied</td><td>Connection test</td><td>IAM role removed or key rotated; restore the role or re-upload the key</td></tr>
     <tr><td>Run very slow</td><td>Rows read per run</td><td>Full refresh on a large table; switch to incremental</td></tr>
   </tbody></table></div>
+
+  <!-- ===================== 8. Data Explorer ===================== -->
+  <h2 id="d1-explorer">8 · Verify the DLO and reconcile counts</h2>
+  <p>"The stream says Success" isn't proof the data is right. Before you build a data model on it, check three things: the row count matches the source, a known record looks right field by field, and the types survived the trip.</p>
+
+  <div class="demo" id="demo-dlo-verify">
+    <div class="demo-head"><b>Walkthrough · Data Explorer and a count reconciliation</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Explorer" data-caption="<b>Pick the object.</b> In Data Explorer choose object type <b>Data Lake Object</b> (1) and <code>AM360 Investors</code>. Data Explorer browses records in DLOs, DMOs and Calculated Insights in the selected data space.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Data Streams</span><span>Data Lake Objects</span><span>Data Model</span><span class="on">Data Explorer</span><span>Query Editor</span></div>
+        <div class="ui-main">
+          <div class="ui-row">
+            <div class="ui-field"><label>Data space</label><div class="ui-select">default</div></div>
+            <div class="ui-field"><label>Object type</label><div class="ui-select hl" data-n="1">Data Lake Object</div></div>
+            <div class="ui-field"><label>Object</label><div class="ui-select">AM360 Investors (am360_investors__dlo)</div></div>
+          </div>
+          <div class="ui-sub">Choose columns to display, then filter.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Explorer › am360_investors__dlo" data-caption="<b>Find John.</b> Filter <code>investor_id equals INV-000123</code> (2). Compare with the BigQuery preview from walkthrough 1: the email is now lower-case because the view normalised it (3), and the phone is unchanged (4). That is expected; the original raw table still holds the mixed-case value.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-row"><div class="ui-field"><label>Filter</label><div class="ui-input hl" data-n="2">investor_id = INV-000123</div></div></div>
+        <table class="ui-table"><thead><tr><th>investor_id</th><th>first_name</th><th>last_name</th><th>email</th><th>phone</th><th>country_code</th><th>party_id_type</th></tr></thead>
+        <tbody><tr class="on"><td>INV-000123</td><td>John</td><td>Smith</td><td><span class="hl" data-n="3">john.smith@example.com</span></td><td><span class="hl" data-n="4">+353 1 555 0123</span></td><td>IE</td><td>AM360 Investor ID</td></tr></tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Query Editor" data-caption="<b>Count the DLO.</b> Use the Query Editor (or the Query API) to count rows (5). Data 360 SQL runs on the Hyper engine. Simple counts look the same as in BigQuery, but quote mixed-case identifiers and check your org's naming.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-code">SELECT COUNT(*) AS n FROM am360_investors__dlo</div>
+        <table class="ui-table hl" data-n="5"><thead><tr><th class="num">n</th></tr></thead><tbody><tr><td class="num">≈4,600</td></tr></tbody></table>
+        <div class="ui-sub">Data 360 SQL · illustrative — validate object names in your org.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Reconciliation worksheet" data-caption="<b>Reconcile against the source.</b> Put both counts side by side for every stream (6). A difference is only acceptable when you can explain it, for example a run in progress or rows loaded after the last refresh. Keep this table as evidence for UAT.">
+      <div class="ui full"><div class="ui-main">
+        <table class="ui-table hl" data-n="6"><thead><tr><th>Object</th><th class="num">BigQuery</th><th class="num">DLO</th><th>Result</th></tr></thead><tbody>
+          <tr><td>v_investor_individuals → am360_investors__dlo</td><td class="num">≈4,600</td><td class="num">same</td><td><span class="ui-pill ok">Match</span></td></tr>
+          <tr><td>v_investor_institutions → am360_institutions__dlo</td><td class="num">≈400</td><td class="num">same</td><td><span class="ui-pill ok">Match</span></td></tr>
+          <tr><td>funds → am360_funds__dlo</td><td class="num">12</td><td class="num">12</td><td><span class="ui-pill ok">Match</span></td></tr>
+          <tr><td>transactions → am360_transactions__dlo</td><td class="num">n</td><td class="num">n − 41</td><td><span class="ui-pill warn">Explained: today's run failed (walkthrough 7)</span></td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Reconciliation worksheet › John Smith" data-caption="<b>Reconcile a business number.</b> Counts can match while values are wrong. Sum John's settled transactions by type in both systems (7). The DLO must give the same inputs as BigQuery: €1,450,000 contributions, €100,000 reversal, €50,000 redemption, €80,000 distribution, plus €150,000 pending that the insights will exclude.">
+      <div class="ui full"><div class="ui-main">
+        <table class="ui-table hl" data-n="7"><thead><tr><th>transaction_type (INV-000123)</th><th>status</th><th class="num">BigQuery €</th><th class="num">DLO €</th></tr></thead><tbody>
+          <tr><td>CAPITAL_CALL + SUBSCRIPTION</td><td>SETTLED</td><td class="num">1,450,000</td><td class="num">1,450,000</td></tr>
+          <tr><td>REVERSAL</td><td>SETTLED</td><td class="num">100,000</td><td class="num">100,000</td></tr>
+          <tr><td>REDEMPTION</td><td>SETTLED</td><td class="num">50,000</td><td class="num">50,000</td></tr>
+          <tr><td>DISTRIBUTION</td><td>SETTLED</td><td class="num">80,000</td><td class="num">80,000</td></tr>
+          <tr><td>CAPITAL_CALL</td><td>PENDING</td><td class="num">150,000</td><td class="num">150,000</td></tr>
+        </tbody></table>
+        <div class="ui-toast">Inputs reconcile · Net Invested will be 1,450,000 − 100,000 − 50,000 = €1,300,000</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html">Data 360 SQL reference</a> and <a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Data 360 object model</a>. Verify labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+  <p>"I validate ingestion at three levels: row counts against the source for every stream, a field-by-field check of a known record in Data Explorer, and a business reconciliation. For John I summed transactions by type in BigQuery and in the DLO before building the Net Invested insight. If the inputs don't match, there's no point debugging the SQL."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Object not listed in Data Explorer</td><td>Wrong data space selected, or missing permission</td><td>Switch data space; check your permission set includes it</td></tr>
+    <tr><td>DLO fewer rows than BigQuery</td><td>Duplicate primary keys collapsed, run in progress, or rows newer than last refresh</td><td>Check duplicates in BigQuery; compare to the last refresh time</td></tr>
+    <tr><td>Amounts differ</td><td>Type conversion (NUMERIC → text) or currency field mapped wrongly</td><td>Check DLO field types on the stream; fix the source type</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== 9. Federation ===================== -->
+  <h2 id="d1-federation">9 · Optional: zero-copy federation instead of ingestion</h2>
+  <p>With zero-copy query federation, Data 360 queries BigQuery directly and nothing is copied in. Whether you can do this depends on your licence, edition, region and connector. Before you plan for it, check that it appears in your org and confirm it with your Salesforce account team. This walkthrough shows the decision point and the acceleration option for the funds table, a small reference table that rarely changes.</p>
+
+  <aside class="callout verify"><p class="callout-t">Licence-, region- and release-dependent</p>
+  <p><span class="tag lic">Licence-dependent</span> <span class="tag org">Validate in org</span> BigQuery query federation is GA for commercial orgs. Menus and labels for creating federated objects have moved between releases. Federated queries use Data 360 credits and also run compute in BigQuery. The "Large Result Set" option needs extra GCP permissions and an <code>sf_temp_dataset</code> dataset in the same region. See <a href="#l3">Level 3</a>.</p></aside>
+
+  <div class="demo" id="demo-federation">
+    <div class="demo-head"><b>Walkthrough · Federate the funds table and enable acceleration</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Lake Objects › New" data-caption="<b>Choose external (federated) access.</b> Creating a federated DLO (1) registers the BigQuery table's schema without copying rows; ingestion (2) is the copy-based path you used for investors. If the federated option is missing, your org isn't entitled or the connector doesn't support it there.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">New data lake object</div>
+        <div class="ui-grid2">
+          <div class="ui-card hl" data-n="1"><b>External data lake object (zero copy)</b>Query the table where it lives. Data stays in BigQuery; Data 360 stores metadata only.</div>
+          <div class="ui-card hl" data-n="2"><b>From a data stream (ingestion)</b>Copy rows into Data 360 on a schedule. Used for investors, commitments, transactions.</div>
+        </div>
+        <div class="ui-sub">Labels illustrative — the federated path may appear under Data Lake Objects or as a stream option depending on release.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Lake Objects › New › External › Google BigQuery" data-caption="<b>Select connection and table.</b> Reuse the AM360 BigQuery EU connection (3) and choose <code>funds</code> (4). Set the primary key <code>fund_id</code> just as you would for a stream; mapping and relationships work the same way afterwards.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Connection</label><div class="ui-select hl" data-n="3">AM360 BigQuery EU</div></div>
+          <div class="ui-field"><label>Object</label><div class="ui-select hl" data-n="4">am360_raw.funds</div></div>
+          <div class="ui-field"><label>Object label</label><div class="ui-input">AM360 Funds (federated)</div></div>
+          <div class="ui-field"><label>Primary key</label><div class="ui-select">fund_id</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Lake Objects › New › External › Acceleration" data-caption="<b>Decide on acceleration.</b> Without acceleration, every query goes to BigQuery live (5): always fresh, but each query costs latency and compute. With acceleration (6), Data 360 caches results in a DLO on a schedule; that is faster and cheaper for repeated use in identity resolution, insights and segments, but only as fresh as the cache.">
+      <div class="ui full"><div class="ui-main">
+        <span class="ui-radio hl" data-n="5">Live query: no cache, always current, query cost per use</span>
+        <span class="ui-radio on hl" data-n="6">Enable acceleration: cache refreshed on a schedule</span>
+        <div class="ui-row">
+          <div class="ui-field"><label>Acceleration refresh</label><div class="ui-select">Daily · 03:00 (UTC)</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn primary">Save</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Decision record · AM360 federation vs ingestion" data-caption="<b>Record the decision per table.</b> Federation suits large or regulated tables you must not copy, and data that must stay current at query time. Ingestion suits data used heavily by identity resolution, insights and segments (7). In the lab only <code>funds</code> is federated, to show the pattern.">
+      <div class="ui full"><div class="ui-main">
+        <table class="ui-table hl" data-n="7"><thead><tr><th>Table</th><th>Choice</th><th>Reason</th></tr></thead><tbody>
+          <tr><td>investors (views)</td><td>Ingest</td><td>Drives identity resolution; needs DMO mapping and stable snapshots</td></tr>
+          <tr><td>commitments, transactions</td><td>Ingest</td><td>Heavy insight workloads every 24 h</td></tr>
+          <tr class="on"><td>funds</td><td>Federate + accelerate</td><td>12 rows, owned by finance in BigQuery; no need to copy</td></tr>
+          <tr><td>Full transaction history (10 years)</td><td>Federate (future)</td><td>Large, rarely queried; avoid duplicating storage</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-bigquery-connector.html">Google BigQuery connector methods (Salesforce Developers)</a>. Federation availability and labels must be verified in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+  <p>"Ingestion copies data into Data 360 on a schedule; federation queries it in BigQuery without copying. I decide per table. In my lab I ingested investors, commitments and transactions because identity resolution and insights use them heavily, and federated the small funds table with acceleration to show the pattern. I'd always confirm federation entitlement and region support in the target org first. And I only have hands-on experience with BigQuery; for Snowflake and Databricks I know the patterns but haven't built them."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>No federated / external option</td><td>Not entitled, wrong edition or region</td><td>Confirm entitlement with Salesforce; use ingestion meanwhile</td></tr>
+    <tr><td>Federated queries time out on large results</td><td>Large result sets without the Large Result Set setup</td><td>Configure <code>sf_temp_dataset</code> and the extra permissions, or accelerate</td></tr>
+    <tr><td>Segment counts change unexpectedly between runs</td><td>Live federation on a table that changes all day</td><td>Enable acceleration so all consumers see one consistent snapshot</td></tr>
+  </tbody></table></div>
+
+  <h2 id="d1-revise">Quick revision</h2>
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p>
+  <ul>
+    <li>Shape the source first: stable primary keys, an <code>updated_at</code> column, and views that split individuals from institutions.</li>
+    <li>BigQuery service account roles: Metadata Viewer, Data Viewer, Job User, Read Session User. Authenticate with a JSON key or Workload Identity Federation (Salesforce IDP).</li>
+    <li>Connection in Data Cloud Setup → data streams in the Data Cloud app → DLO created on deploy → nothing in the model until mapped.</li>
+    <li>Category (Profile, Engagement, Other) can't be changed later. Engagement needs an immutable event time.</li>
+    <li>CRM connector: starter bundles come pre-mapped; incremental about every 10 minutes; streaming mode optional; check integration user field-level security.</li>
+    <li>Monitor refresh history: status, rows read and processed. Fix schema changes at the source with compatibility views.</li>
+    <li>Validate counts, a known record, and a business sum, in that order.</li>
+    <li>Federation is per table, licence- and region-dependent; acceleration caches results for speed and consistency.</li>
+  </ul></aside>
+
+  <h2 id="d1-refs">Official references</h2>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-bigquery-connection.html">Set up a Google BigQuery connection</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-bigquery-connector.html">Google BigQuery connector</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-bigquery-data-stream.html">Create a Google BigQuery data stream</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-ingestion-data-stream.html">Create an ingestion data stream (categories and event time)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_data_stream_edit_settings.htm&amp;type=5">Data stream settings and refresh modes</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_crm_connector_streaming.htm&amp;language=en_US&amp;type=5">Salesforce CRM connector streaming</a></li>
+    <li><a href="https://cloud.google.com/bigquery/docs/access-control">BigQuery IAM roles</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Data 360 limits and guidelines</a></li>
+  </ul>
+</section>

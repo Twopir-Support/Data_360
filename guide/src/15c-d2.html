@@ -651,3 +651,174 @@ John: 1 Individual · 3 commitments · 3 funds · 9 transactions</span></div>
     <tr><td>Consolidation jumps to 90%</td><td>A weak key such as a shared phone or generic email is in a rule on its own</td><td>Pair weak keys with name. Exclude shared values.</td></tr>
     <tr><td>Run skipped</td><td>No source changes since the last run</td><td>Expected behaviour. Change data or wait for the next refresh.</td></tr>
   </tbody></table></div>
+
+  <!-- ===================== Walkthrough 8 ===================== -->
+  <h2 id="d2-profile">8 · Confirm John's unified profile in Profile Explorer</h2>
+  <p>Profile Explorer is where you prove identity resolution worked, one known person at a time. We check two things: that John's three records became one profile, and that a <i>different</i> John Smith in Dublin did <b>not</b> join him.</p>
+
+  <div class="demo" id="demo-d2-profile">
+    <div class="demo-head"><b>Walkthrough · Validate John Smith in Profile Explorer</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Profile Explorer" data-caption="<b>Search for the person.</b> (1) Choose the Unified Individual object for ruleset AM36. (2) Search <i>Smith</i>. Two John Smiths come back: our investor in Dublin (3 sources) and a synthetic prospect, also in Dublin, from a webinar list (1 source).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Identity Resolutions</span><span class="on">Profile Explorer</span><span>Data Explorer</span></div>
+        <div class="ui-main">
+          <div class="ui-row">
+            <div class="ui-field" style="flex:0 1 240px"><label>Object</label><div class="ui-select hl" data-n="1">Unified Individual AM36</div></div>
+            <div class="ui-field"><label>Search</label><div class="ui-input hl" data-n="2">Smith</div></div>
+          </div>
+          <table class="ui-table"><thead><tr><th>Name</th><th>Email</th><th>City</th><th class="num">Linked records</th></tr></thead><tbody>
+            <tr class="on"><td>John Smith</td><td>john.smith@example.com</td><td>Dublin</td><td class="num">3</td></tr>
+            <tr><td>John Smith</td><td>jsmith.dub@example.eu</td><td>Dublin</td><td class="num">1</td></tr>
+            <tr><td>Clara Smith</td><td>clara.smith@example.com</td><td>Cork</td><td class="num">2</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Profile Explorer › John Smith" data-caption="<b>Open the profile.</b> (3) Reconciled attributes: First name <i>John</i> (source priority beat MCE's <i>Jon</i>), email in lower case (last updated), phone +353 1 555 0123 (most frequent). (4) Insights appear once Level 6's Calculated Insights run, showing John's numbers.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">John Smith <span class="ui-pill info">Unified Individual · AM36</span></div>
+        <div class="ui-grid2">
+          <div class="ui-card hl" data-n="3"><b>Profile attributes (reconciled)</b>
+            <span class="ui-code">First Name   John
+Last Name    Smith
+Email        john.smith@example.com
+Phone        +353 1 555 0123
+Birth Date   1971-04-09
+KYC Status   VERIFIED</span></div>
+          <div class="ui-card hl" data-n="4"><b>Calculated insights</b>
+            <span class="ui-code">Total commitment     €2,000,000
+Net invested         €1,300,000
+Funds                3
+Active opportunity   €500,000
+Engagement (90 d)    33
+Open cases           1 (HIGH)</span></div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Profile Explorer › John Smith › Source records" data-caption="<b>Check the linked source records.</b> (5) Three source records with three different IDs, one per system. Each row names the stream it came from. This is the evidence an interviewer wants you to describe.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Overview</span><span class="on">Source records</span><span>Engagement</span><span>Related</span></div>
+        <table class="ui-table hl" data-n="5"><thead><tr><th>Source record ID</th><th>Data stream</th><th>First name</th><th>Email (as stored)</th><th>Phone (as stored)</th></tr></thead><tbody>
+          <tr><td>INV-000123</td><td>AM360 Investor Individuals (BigQuery)</td><td>John</td><td>John.Smith@Example.com</td><td>+353 1 555 0123</td></tr>
+          <tr><td>003Wx000004JsMiAAK</td><td>Salesforce CRM · Contact</td><td>John</td><td>john.smith@example.com</td><td>01 555 0123</td></tr>
+          <tr><td>MC-SK-104577</td><td>Marketing Cloud · Subscribers</td><td>Jon</td><td>john.smith@example.com</td><td>—</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Profile Explorer › John Smith (jsmith.dub@example.eu)" data-caption="<b>Check for a false positive.</b> (6) The second John Smith has a different email and no phone, so Rule 1 and Rule 2 cannot fire, and he has no investor ID for Rule 3. He correctly stays a <b>separate</b> profile. A name-only rule would have merged him into our €2M investor, a costly false positive.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">John Smith <span class="ui-pill">Unified Individual · AM36</span></div>
+        <table class="ui-table"><thead><tr><th>Source record ID</th><th>Data stream</th><th>Email</th><th>Phone</th></tr></thead><tbody>
+          <tr><td>MC-SK-220981</td><td>Marketing Cloud · Subscribers</td><td>jsmith.dub@example.eu</td><td>—</td></tr>
+        </tbody></table>
+        <div class="ui-card hl" data-n="6"><b>Why not merged</b>Rule 1: email differs · Rule 2: no phone · Rule 3: no InvestorId → stays separate ✓</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp;language=en_US&amp;type=5">Unified and link objects (Salesforce Help)</a> and the <a href="https://trailhead.salesforce.com/content/learn/trails/prepare-for-your-salesforce-data-360-consultant-exam">Data 360 Consultant trail</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"I validate identity resolution with named test cases, not just totals. John Smith must be one profile with three source records. A second John Smith in the same city with a different email must stay separate. Nordlicht and its CIO must never merge. I keep those cases in a regression list and re-check them after every rule change."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>John shows 2 linked records instead of 3</td><td>MCE "Jon" not matching: fuzzy off, or no email contact point mapped from MCE</td><td>Check Rule 1's fuzzy setting and the MCE email mapping.</td></tr>
+    <tr><td>Both John Smiths merged</td><td>Name-only rule, or a shared value</td><td>Remove the name-only rule. Inspect which rule linked them.</td></tr>
+    <tr><td>Insights panel empty</td><td>Calculated Insights not created or not yet run</td><td>See <a href="#d3">Demo 3</a>. Insights run on their own schedule.</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 9 ===================== -->
+  <h2 id="d2-query">9 · Prove it with a query on the unified link object</h2>
+  <p>Profile Explorer is visual. A query is the evidence you can repeat. The link object maps every source record ID to its unified ID, and every Calculated Insight in <a href="#l6">Level 6</a> joins through it.</p>
+
+  <div class="demo" id="demo-d2-query">
+    <div class="demo-head"><b>Walkthrough · Query the unified link object for John</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Query Editor" data-caption="<b>Open the query editor.</b> (1) Write SQL against the link object. Its name embeds the ruleset ID. (2) Filter on John's BigQuery ID to find his unified ID, then list every record linked to it.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Data Explorer</span><span class="on">Query Editor</span><span>Profile Explorer</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Query Editor <span class="ui-btn primary">Run</span></div>
+          <div class="ui-code hl" data-n="1">SELECT l.SourceRecordId__c,
+       l.ssot__DataSourceObjectId__c,
+       l.UnifiedRecordId__c
+FROM   UnifiedLinkssotIndividualAm36__dlm l
+WHERE  l.UnifiedRecordId__c IN (
+         SELECT UnifiedRecordId__c
+         FROM   UnifiedLinkssotIndividualAm36__dlm
+         WHERE  SourceRecordId__c = 'INV-000123'  -- John (BigQuery)
+       )</div>
+          <div class="ui-sub hl" data-n="2" style="margin-top:0">Illustrative Data 360 SQL. Column names follow the link-object pattern; confirm them in the Data Model tab.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Query Editor › Results" data-caption="<b>Read the result.</b> (3) Three rows, one unified ID. That is identity resolution in a single table: three systems, three IDs, one investor. (4) Keep this query as a regression test after every rule change.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-toast">Query completed · 3 rows</div>
+        <table class="ui-table hl" data-n="3"><thead><tr><th>SourceRecordId__c</th><th>Data source object</th><th>UnifiedRecordId__c</th></tr></thead><tbody>
+          <tr><td>INV-000123</td><td>am360_investor_individuals__dlo</td><td>UI-7f3a9c21</td></tr>
+          <tr><td>003Wx000004JsMiAAK</td><td>Contact (Salesforce CRM)</td><td>UI-7f3a9c21</td></tr>
+          <tr><td>MC-SK-104577</td><td>Subscriber (Marketing Cloud)</td><td>UI-7f3a9c21</td></tr>
+        </tbody></table>
+        <div class="ui-card hl" data-n="4"><b>Regression checks</b>John = 1 unified ID with 3 links ✓ · second John Smith = separate ✓ · Anna Weber not linked to INV-000452 ✓</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Query Editor" data-caption="<b>Count consolidation per source (optional).</b> (5) Grouping links by data source shows how many records each system contributes. A source with zero links usually means its contact points are not mapped to a party.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-code hl" data-n="5">SELECT ssot__DataSourceObjectId__c AS source_object,
+       COUNT(*)                    AS linked_records,
+       COUNT(DISTINCT UnifiedRecordId__c) AS unified_profiles
+FROM   UnifiedLinkssotIndividualAm36__dlm
+GROUP BY ssot__DataSourceObjectId__c</div>
+        <table class="ui-table"><thead><tr><th>source_object</th><th class="num">linked_records</th><th class="num">unified_profiles</th></tr></thead><tbody>
+          <tr><td>am360_investor_individuals__dlo</td><td class="num">1,204</td><td class="num">1,204</td></tr>
+          <tr><td>Contact (Salesforce CRM)</td><td class="num">1,061</td><td class="num">1,052</td></tr>
+          <tr><td>Subscriber (Marketing Cloud)</td><td class="num">1,021</td><td class="num">1,013</td></tr>
+        </tbody></table>
+        <div class="ui-sub" style="margin-top:0">Lab figures; they sum to the 3,286 source profiles from walkthrough 7.</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html">Data 360 SQL reference (Salesforce Developers)</a> and <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp;language=en_US&amp;type=5">Unified and link objects</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"The unified link object is the bridge from every source record to its unified ID. I query it to prove a merge: John's BigQuery, CRM and Marketing Cloud IDs all point to one unified ID. Every Calculated Insight joins through it. The ruleset ID is embedded in its name, which is why I choose the ID carefully and never change rulesets casually."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>"Object not found"</td><td>Wrong object name for the ruleset ID, or unquoted mixed-case identifier issues</td><td>Copy the API name from the Data Model tab. Check the identifier-case rules in the SQL reference.</td></tr>
+    <tr><td>John returns 1 row</td><td>Other sources not matched</td><td>Go back to walkthroughs 2, 5 and 8.</td></tr>
+    <tr><td>A source shows 0 linked records</td><td>The stream is not mapped to Individual, or IR has not run since mapping</td><td>Map it and run the ruleset again (mind the 4-runs-per-24-hours limit).</td></tr>
+  </tbody></table></div>
+
+  <hr>
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p>
+    <ul>
+      <li>Create custom DMOs only when no standard DMO has the same meaning. Fund, Commitment and Transaction are custom, category Other, with source PKs.</li>
+      <li>One investor row maps to Individual, Contact Point Email, Contact Point Phone and Party Identification. Each contact point needs its own ID and a Party reference.</li>
+      <li>Institutions map to Account with an LEI Party Identification. Employees are related Individuals, never merged.</li>
+      <li>Commitment is the M:N bridge: N:1 to Fund, N:1 to Individual or Account. Transaction is N:1 to Commitment.</li>
+      <li>Ruleset AM36: (Email ExactNorm + First Name Fuzzy-Medium + Last Name Exact) OR (Phone ExactNorm + Last Name Exact) OR (Party Identification InvestorId).</li>
+      <li>Reconciliation: Source Priority default (BigQuery &gt; CRM &gt; MCE), Last Updated for email, Most Frequent for phone. Source data never changes.</li>
+      <li>Runs: at most daily on schedule, 4 per 24 hours in total. Watch the consolidation rate (about 63% in the lab).</li>
+      <li>Proof: John = 1 Unified Individual with 3 link rows (INV-000123, 003Wx000004JsMiAAK, MC-SK-104577). A second John Smith stays separate.</li>
+    </ul>
+  </aside>
+
+  <h2 id="d2-refs">Official references</h2>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Data 360 object model (DLO, DMO suffixes)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_match_rules_criteria_fuzzy_normalized.htm&amp;type=5">Match rule methods: exact, exact normalized, fuzzy</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_reconciliation_rules.htm&amp;language=en_US&amp;type=5">Reconciliation rules</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=005317085&amp;language=en_US&amp;type=1">Identity resolution using Party Identification</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp;language=en_US&amp;type=5">Unified and link objects</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html">Data 360 SQL reference</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Data 360 limits and guidelines</a></li>
+  </ul>
+</section>
