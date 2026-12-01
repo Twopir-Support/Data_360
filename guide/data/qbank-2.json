@@ -1,0 +1,1570 @@
+[
+ {
+  "id": "A01",
+  "level": "advanced",
+  "topic": "Data modelling & harmonization",
+  "q": "How do you design a Customer 360 data model in Data 360 for a new client?",
+  "a": "<p>I start from the questions the business needs answered, not from the source tables. For each question I list the entities and attributes needed, then the sources that hold them.</p>\n<ul><li><b>Profile layer:</b> map people to <code>ssot__Individual__dlm</code> with Contact Point Email/Phone and Party Identification for external IDs. Map organisations to <code>ssot__Account__dlm</code>.</li>\n<li><b>Engagement layer:</b> map time-stamped events to Engagement-category DMOs (standard ones like Email Engagement where they fit semantically, custom ones otherwise).</li>\n<li><b>Other layer:</b> map reference and transactional data (funds, commitments, transactions) to standard DMOs only when the meaning matches, otherwise to custom DMOs.</li>\n<li><b>Relationships:</b> define the joins (for example Commitment.Investor_Id → Individual.Id) so segmentation, calculated insights and data graphs can traverse them.</li></ul>\n<p>Then I check the design against identity resolution (which fields will be match keys), consent (contact point level) and volume. I also document a source-to-target matrix and get business sign-off.</p>",
+  "simple": "Decide what questions the profile must answer, then put people, events and business records into the right Data 360 objects and connect them.",
+  "example": "For Meridian Crest Capital, John Smith becomes an Individual with two Contact Point Emails and a Party Identification of type \"AM360 Investor ID\" = INV-000123. His three commitments go into Investment_Commitment__dlm (custom), and his webinar attendance into an Engagement-category DMO.",
+  "points": [
+   "Business questions drive the model",
+   "Standard DMOs only when semantically equivalent",
+   "Profile / Engagement / Other categories",
+   "Relationships are what make segmentation work",
+   "Plan identity keys and consent during modelling"
+  ],
+  "followups": [
+   "When would you choose a custom DMO over a standard one?",
+   "How do you model institutional investors?",
+   "How do you validate that the model is correct?"
+  ]
+ },
+ {
+  "id": "A02",
+  "level": "advanced",
+  "topic": "Identity resolution",
+  "q": "Two source records represent the same investor. What exactly happens in Data 360?",
+  "a": "<p>Both records stay as they are in their own DLOs and DMOs, and nothing is overwritten. When the identity resolution ruleset runs:</p>\n<ol><li>The match rules compare candidate records using the configured criteria (for example Exact Normalized email, or Fuzzy first name + Exact last name + Exact Normalized phone).</li>\n<li>Records that satisfy any match rule are clustered, and a <b>Unified Individual</b> record is created with its own ID.</li>\n<li>The link object (for example <code>UnifiedLinkssotIndividualAm36__dlm</code>) stores one row per source record, mapping SourceRecordId to UnifiedRecordId.</li>\n<li>Reconciliation rules (Last Updated, Most Frequent, Source Priority) pick which value each unified attribute shows. Contact points are kept, not collapsed to one value.</li></ol>\n<p>Segments, calculated insights and activations then work at unified level by joining through the link object.</p>",
+  "simple": "Data 360 does not merge the source records. It builds a new \"golden\" record on top and keeps a map back to each original.",
+  "example": "John Smith appears as INV-000123 (BigQuery), Contact 003Wx000004JsMiAAK (Sales Cloud) and MC-SK-104577 (Marketing Cloud). All three have john.smith@example.com after normalisation, so they cluster into one Unified Individual with three link rows.",
+  "points": [
+   "Source data is never changed",
+   "Unified Individual plus link object",
+   "Match rules then reconciliation rules",
+   "Processing runs on schedule (at most daily) or manually",
+   "Downstream features use unified IDs"
+  ],
+  "followups": [
+   "What if they match on email but are actually different people?",
+   "How do you find which source records make up a unified profile?"
+  ]
+ },
+ {
+  "id": "A03",
+  "level": "advanced",
+  "topic": "Identity resolution",
+  "q": "Explain matching rules versus reconciliation rules, with design guidance.",
+  "a": "<p><b>Match rules</b> decide <i>whether</i> records belong to the same person. Each rule is a set of criteria that must all be true (AND). Several rules in a ruleset act as OR. Methods are Exact, Exact Normalized and Fuzzy (AI-based, with High, Medium or Low precision). Party Identification criteria need Identification Number, Name and Type to match exactly.</p>\n<p><b>Reconciliation rules</b> decide <i>which value</i> the unified profile shows when sources disagree: Last Updated (needs last-modified mapped), Most Frequent, or Source Priority. They are set per object and can be overridden per field.</p>\n<p>Guidance:</p>\n<ul><li>Start strict, with an external ID or normalized email plus name, and loosen only when you have evidence.</li>\n<li>Avoid shared values as standalone keys (family emails, switchboard numbers).</li>\n<li>Use Source Priority for regulated attributes such as legal name and date of birth, with the KYC system first.</li>\n<li>Use Last Updated for volatile ones such as phone.</li>\n<li>Test with known duplicate and known non-duplicate pairs.</li></ul>",
+  "simple": "Match rules answer \"same person?\" and reconciliation rules answer \"which value wins?\".",
+  "example": "For John: Rule 1 is Exact Normalized email + Exact last name, and Rule 2 is Fuzzy first name (Jon to John) + Exact last name + Exact Normalized phone. For first name, Source Priority is BigQuery KYC data, then Sales Cloud, then Marketing Cloud, so \"John\" beats \"Jon\".",
+  "points": [
+   "AND within a rule, OR across rules",
+   "Three match methods",
+   "Three reconciliation strategies",
+   "Field-level overrides",
+   "Test false positives and negatives"
+  ],
+  "followups": [
+   "How many match rules and rulesets are allowed?",
+   "Why not use fuzzy matching everywhere?"
+  ]
+ },
+ {
+  "id": "A04",
+  "level": "advanced",
+  "topic": "Calculated insights",
+  "q": "How would you calculate total investor investment correctly, and why is \"SUM(amount)\" wrong?",
+  "a": "<p>\"Investment\" is ambiguous, so I first separate the measures:</p>\n<ul><li><b>Commitment:</b> a legal promise.</li>\n<li><b>Paid-in:</b> contributions minus reversals.</li>\n<li><b>Net invested:</b> paid-in minus redemptions.</li>\n<li><b>Distributions:</b> reported separately.</li></ul>\n<p>A plain SUM(amount) mixes inflows and outflows and includes PENDING and FAILED rows, because amounts are stored as positive numbers.</p>\n<p>In a calculated insight I use conditional aggregation:</p>\n<p><code>SUM(CASE WHEN Transaction_Status__c='SETTLED' AND Transaction_Type__c IN ('CAPITAL_CALL','SUBSCRIPTION') THEN Amount__c WHEN Transaction_Status__c='SETTLED' AND Transaction_Type__c IN ('REVERSAL','REDEMPTION') THEN -Amount__c ELSE 0 END)</code></p>\n<p>I group by the unified individual ID (joined through the link object) so the result is per investor, not per source record. In a multi-currency org I would also handle conversion, for example with TRY_CONVERT_CURRENCY where needed. I validate the result against a BigQuery query for sample investors.</p>",
+  "simple": "Only count settled money in, subtract settled money taken back, and keep distributions separate.",
+  "example": "John: settled contributions €1,450,000, minus reversal €100,000, minus redemption €50,000 gives Net Invested €1,300,000. The pending €150,000 call is excluded, and the €80,000 distribution is shown separately.",
+  "points": [
+   "Define commitment vs paid-in vs net invested",
+   "Filter on SETTLED",
+   "Signed conditional aggregation",
+   "Aggregate at unified ID level",
+   "Reconcile with source"
+  ],
+  "followups": [
+   "Should distributions reduce net invested?",
+   "How do you handle currency?"
+  ]
+ },
+ {
+  "id": "A05",
+  "level": "advanced",
+  "topic": "Calculated insights",
+  "q": "Calculated Insight versus Data Transform: when do you use each?",
+  "a": "<p>A <b>calculated insight</b> computes aggregated metrics (measures by dimensions) over DMOs and writes them to a <code>__cio</code> object. It is designed for segmentation, activation attributes, enrichment and agents. It refreshes every 1, 6, 12 or 24 hours, or manually.</p>\n<p>A <b>data transform</b> reshapes data at row level into DLOs before or alongside modelling:</p>\n<ul><li><b>Batch transforms</b> (a visual editor that can join, aggregate, append, filter and use formulas across DLOs) run on a schedule.</li>\n<li><b>Streaming transforms</b> are a single SQL statement that runs continuously from one DLO to another.</li></ul>\n<p>Rule of thumb:</p>\n<ul><li>Use a transform to clean, split, flatten or standardise data so it can be mapped. Examples: splitting investors into individual and institutional records, or normalising country codes.</li>\n<li>Use a calculated insight for business KPIs per profile, such as total commitment or engagement score.</li></ul>\n<p>Don't use a transform to compute a KPI you then segment on if a calculated insight can do it. Don't use a calculated insight to fix data-quality issues.</p>",
+  "simple": "A transform prepares the data and a calculated insight measures it.",
+  "example": "A batch transform (or BigQuery views) splits am360_investors into individuals and institutions. Calculated insights then compute Total Investor Commitment (€2,000,000 for John) and Engagement Score (33).",
+  "points": [
+   "Calculated insight = aggregate metric with dimensions and measures",
+   "Transform = row-level reshaping into DLOs",
+   "Batch vs streaming transforms",
+   "Calculated insight outputs are segmentable"
+  ],
+  "followups": [
+   "What are streaming insights?",
+   "Could you do this upstream in BigQuery instead?"
+  ]
+ },
+ {
+  "id": "A06",
+  "level": "advanced",
+  "topic": "Zero copy & federation",
+  "q": "Compare ingestion and zero-copy federation for BigQuery data in this project. Which would you choose?",
+  "a": "<p><b>Ingestion</b> copies BigQuery data into Data 360 DLOs on a schedule (full or incremental refresh), using the service-account JSON key or Workload Identity Federation. Queries then run on Data 360 storage. This gives predictable performance and full feature support, but adds latency and stores a second copy.</p>\n<p><b>Query federation</b> (zero copy, GA, commercial) leaves the data in BigQuery. Data 360 pushes queries down at runtime, using the same service account roles: BigQuery Metadata Viewer, Job User, Data Viewer and Read Session User. Data is fresh and there is no duplication, but each query costs BigQuery compute and Data 360 credits. Performance depends on BigQuery. <b>Acceleration</b> can cache results in a DLO.</p>\n<p>My choice for AM360:</p>\n<ul><li><b>Federate</b> large, slow-changing transaction history.</li>\n<li><b>Ingest</b> smaller, high-use profile and commitment data.</li>\n<li>Use <b>acceleration</b> where segments hit federated objects often.</li></ul>\n<p>I would confirm federation entitlement, region and connector options in the target org first. Availability depends on licence and region.</p>",
+  "simple": "Ingestion copies the data in. Federation reads it where it lives.",
+  "example": "The transactions table (millions of rows, append-only) is federated with acceleration. The investors and commitments tables are ingested with incremental refresh on updated_at. All of it sits in BigQuery region EU.",
+  "points": [
+   "Freshness vs performance vs cost",
+   "Same IAM roles; Large Result Set needs extras",
+   "Acceleration caches into a DLO",
+   "Validate entitlement and region",
+   "Hybrid is common"
+  ],
+  "followups": [
+   "What does acceleration change?",
+   "What happens if BigQuery is unavailable?"
+  ]
+ },
+ {
+  "id": "A07",
+  "level": "advanced",
+  "topic": "Data streams & ingestion",
+  "q": "How do you choose a refresh mode and schedule for each Data Stream?",
+  "a": "<p>The refresh mode depends on the connector and the source's change pattern:</p>\n<ul><li><b>Full Refresh</b> replaces all data. Use it for small reference tables or sources without a reliable change column.</li>\n<li><b>Incremental</b> needs a last-modified datetime field. Use it for large tables with a trustworthy <code>updated_at</code>.</li>\n<li><b>Upsert</b> merges on primary key (file-based connectors and engagement streams).</li>\n<li><b>Partial</b> covers Ingestion API partial updates.</li></ul>\n<p>The schedule (hourly, daily, weekly or monthly, in UTC) should match the business freshness requirement and the downstream chain: identity resolution runs at most once a day, then calculated insights, then segment publishing. Hourly ingestion has little value if the segment publishes every 24 hours, unless data actions or real-time use cases need it.</p>\n<p>I also check that deletes are handled. Incremental refresh doesn't see hard deletes, so I plan a periodic full refresh or soft-delete flags. I document the stream category (Profile, Engagement or Other) because it cannot be changed after creation.</p>",
+  "simple": "Pick how much data to reload and how often based on table size, change tracking and how fresh the business needs it.",
+  "example": "funds uses Full Refresh daily (small). commitments and transactions use Incremental on updated_at daily, ahead of the identity resolution run. engagements is an Engagement stream with event time engagement_timestamp.",
+  "points": [
+   "Refresh mode availability is connector-specific",
+   "Incremental needs a reliable modified timestamp",
+   "Align the schedule with the downstream chain",
+   "Plan for deletes",
+   "Category is immutable"
+  ],
+  "followups": [
+   "What if updated_at is not maintained by the source?",
+   "How do you handle schema changes?"
+  ]
+ },
+ {
+  "id": "A08",
+  "level": "advanced",
+  "topic": "Data modelling & harmonization",
+  "q": "How do you model institutional investors differently from individual investors?",
+  "a": "<p>An institution is an organisation, not a person, so it maps to <code>ssot__Account__dlm</code>. Its LEI is stored as Party Identification, type \"LEI\". The people who act for it (CIO, operations contacts) are Individuals with their own contact points, linked to the Account by an account-contact relationship.</p>\n<p>Implementation:</p>\n<ul><li>Create two BigQuery views, <code>v_investor_individuals</code> and <code>v_investor_institutions</code>, filtered on investor_type, which give two data streams. A batch transform split works too.</li>\n<li>Map individuals to Individual and institutions to Account.</li>\n<li>Run an Individual ruleset on email, phone and name, and if needed an Account ruleset on LEI or name plus country (fuzzy is not available on Account fields).</li>\n<li>Commitments reference the investor ID, so the relationship is defined to the Account for institutions and to the Individual for individuals.</li></ul>\n<p>Segmentation and calculated insights then run \"Segment On Unified Account\" for institutional use cases. Most importantly, never put the institution's generic mailbox or switchboard number on an Individual as a match key, because that merges unrelated employees.</p>",
+  "simple": "Companies go into Account, people into Individual, and you link the two. You never let a company and its employee become one profile.",
+  "example": "Nordlicht Pensionskasse AG (INV-000452, LEI 5299000NORDLICHT0042) becomes an Account with €25,000,000 committed across 3 funds. Anna Weber (CIO) is an Individual related to it. Her engagement score of 18 is visible but not merged into the Account record.",
+  "points": [
+   "Account DMO + Party Identification (LEI)",
+   "Contacts as Individuals with relationship",
+   "Separate streams or transform split",
+   "Separate rulesets / Segment On Unified Account",
+   "Avoid shared contact points as keys"
+  ],
+  "followups": [
+   "How would a high-value segment include Nordlicht?",
+   "What if an individual investor is also a director of an institution?"
+  ]
+ },
+ {
+  "id": "A09",
+  "level": "advanced",
+  "topic": "Identity resolution",
+  "q": "How do you prevent an institutional investor company from being merged with its employee?",
+  "a": "<p>The risk comes from shared identifiers, such as an employee record carrying info@company.example or the switchboard number. The controls:</p>\n<ol><li><b>Model separation:</b> institutions are Accounts, employees are Individuals, and Individual rulesets never compare against Account records.</li>\n<li><b>Data hygiene upstream:</b> exclude or tag generic mailboxes (info@, ops@, investors@) and switchboard phones. Don't map them as Individual contact points used in matching, or keep them in a separate field.</li>\n<li><b>Rule design:</b> always combine a contact point with a name criterion, for example Exact Normalized email + Fuzzy first name + Exact last name. Never use phone alone.</li>\n<li><b>Party Identification:</b> use type-specific IDs (LEI only on Accounts, Investor ID on people).</li>\n<li><b>Testing:</b> build a negative test set (two employees of the same institution with the same switchboard number) and assert that they don't unify.</li></ol>\n<p>After each run I monitor the consolidation rate and the size of the largest clusters. A cluster with 40 source records usually means a shared key.</p>",
+  "simple": "Keep companies and people in separate objects and never match on shared office emails or phone numbers.",
+  "example": "Anna Weber and a Nordlicht operations analyst both have phone +49 40 555 0000 (switchboard). With the phone-only rule removed, they stay separate Unified Individuals, and both are linked to the Nordlicht Account.",
+  "points": [
+   "Account vs Individual separation",
+   "Generic contact point exclusion",
+   "Composite match rules",
+   "Negative test cases",
+   "Monitor cluster sizes"
+  ],
+  "followups": [
+   "How would you detect over-matching in production?",
+   "How do you undo a bad merge?"
+  ]
+ },
+ {
+  "id": "A10",
+  "level": "advanced",
+  "topic": "Segmentation & activation",
+  "q": "Walk through building and activating the High-Value Investors audience to Marketing Cloud Engagement.",
+  "a": "<ol><li><b>Prerequisite:</b> Total Investor Commitment calculated insight (dimension: unified individual ID; measure: SUM of commitment amount for ACTIVE commitments) is processed.</li>\n<li><b>Segment:</b> Segment On Unified Individual, with the criterion Total_Commitment__c ≥ 1,000,000. Optionally exclude individuals without a valid email or with an unsubscribe.</li>\n<li><b>Publish:</b> Standard publish every 12 or 24 hours, or Rapid Publish (1 or 4 hours, last 7 days of engagement, MCE and file storage only) if freshness matters.</li>\n<li><b>Activation target:</b> MCE target configured for one business unit.</li>\n<li><b>Activation:</b> choose Email as the contact point, set the contact point selection/sort, and add attributes (first name, total commitment, RM email). The Subscriber Key comes from the Party field of the activated contact point.</li>\n<li><b>Result:</b> a Shared Data Extension in MCE, used as the Journey Builder entry source.</li>\n<li><b>Validate:</b> compare segment population to DE row count, spot-check John's row, and check consent filters.</li></ol>",
+  "simple": "Build the rule, publish it on a schedule, send it to Marketing Cloud, where it lands as a shared data extension that journeys can use.",
+  "example": "Members: John (€2,000,000) and Lukas (€1,200,000). Nordlicht (€25,000,000) is only included in an account-based segment. The DE row for John carries Total_Commitment 2000000 and RM priya.nair@meridiancrest.example.",
+  "points": [
+   "Calculated insight must be processed first",
+   "Publish types and schedules",
+   "Shared Data Extension",
+   "Subscriber Key from Party of contact point",
+   "Consent and validation"
+  ],
+  "followups": [
+   "Why might the DE count be lower than the segment count?",
+   "How would you align Subscriber Key with CRM Contact ID?"
+  ]
+ },
+ {
+  "id": "A11",
+  "level": "advanced",
+  "topic": "Data actions",
+  "q": "What is the difference between an activation and a Data Action?",
+  "a": "<p><b>Activation</b> sends a <i>segment's population</i> (plus attributes) to an <i>activation target</i> on the segment's publish schedule. Targets include MCE, Marketing Cloud Personalization, cloud file storage and ad platforms. It is audience-oriented and batch-oriented.</p>\n<p>A <b>Data Action</b> fires an <i>event</i> when a record-level condition is met: a change to a DMO or DLO record, a streaming event or a streaming insight. It goes to a <i>data action target</i>: a Salesforce Platform Event (DataObjectDataChgEvent), a Webhook with an HMAC secret, MCE (Journey Builder API events) or Amazon Kinesis. It is event-oriented and near-real-time.</p>\n<p>Neither one writes arbitrary CRM records by itself. A data action delivers a payload, and a subscriber such as a Flow or Apex creates the Task or Case.</p>",
+  "simple": "Activation ships lists of people. A Data Action rings a bell when something specific happens.",
+  "example": "High-Value segment goes to a Shared DE for a quarterly webinar journey (activation). When Nordlicht's case becomes CRITICAL, a Data Action publishes a platform event and a Flow creates an escalation task (data action).",
+  "points": [
+   "Audience vs event",
+   "Different target types",
+   "Schedule vs trigger",
+   "Flow/Apex does CRM writes"
+  ],
+  "followups": [
+   "Can a data action be triggered by a calculated insight?",
+   "How do you avoid duplicate events?"
+  ]
+ },
+ {
+  "id": "A12",
+  "level": "advanced",
+  "topic": "Data actions",
+  "q": "How do Data Actions work with Platform Events and Flow end to end?",
+  "a": "<ol><li>Create a <b>Data Action Target</b> of type Salesforce Platform Event in Data 360.</li>\n<li>Create a <b>Data Action</b> on the primary object (for example the Case DMO, or a streaming insight), with conditions (Priority = CRITICAL and Status ≠ CLOSED). Enrich the payload with related attributes such as Unified Individual ID and total commitment.</li>\n<li>When the condition is met, Data 360 publishes the standard <code>DataObjectDataChgEvent</code> with a JSON payload.</li>\n<li>A <b>platform event-triggered Flow</b> (or Apex trigger) subscribes. It parses the payload, checks the action name, looks up the CRM Contact or Account, and checks for an existing open escalation task.</li>\n<li>The Flow creates the Task, Case update or notification.</li></ol>\n<p>Things I design for:</p>\n<ul><li>Idempotency: a unique key built from source record + condition + date.</li>\n<li>Platform event delivery semantics: at-least-once, so duplicates are possible.</li>\n<li>Flow fault paths and a logging object.</li>\n<li>Running user permissions.</li>\n<li>Testing by publishing a test event, then end to end in a sandbox with a seeded record.</li></ol>",
+  "simple": "Data 360 publishes an event, Flow listens for it, and Flow does the CRM work.",
+  "example": "Nordlicht CS-00001302 is CRITICAL and ESCALATED. The event payload carries AccountId and the €25,000,000 commitment. The Flow creates a \"Service escalation – Nordlicht\" task for the RM, but only if no open task with the same external key exists.",
+  "points": [
+   "DataObjectDataChgEvent",
+   "Payload enrichment",
+   "Platform event-triggered Flow",
+   "Idempotency and fault handling",
+   "Permissions and test strategy"
+  ],
+  "followups": [
+   "How do you test without production data?",
+   "What if the Flow fails?"
+  ]
+ },
+ {
+  "id": "A13",
+  "level": "advanced",
+  "topic": "Agentforce",
+  "q": "How can Agentforce use unified investor data safely?",
+  "a": "<p>The Investor Intelligence Agent is internal, for relationship managers. It is grounded on Data 360 in three ways:</p>\n<ul><li><b>Structured context:</b> a data graph or a Prompt Builder template that pulls the Unified Individual, calculated insights (commitment, net invested, engagement score, risk indicator) and related cases and opportunities.</li>\n<li><b>Unstructured context:</b> a search index and retriever (RAG) over fund factsheets and service notes.</li>\n<li><b>Actions:</b> Flow or Apex actions such as \"Get investor summary\" or \"Create follow-up task\".</li></ul>\n<p>The Atlas Reasoning Engine picks the topic and action from the user's request.</p>\n<p>Safety:</p>\n<ul><li>Agent user and permission sets limit which data the agent sees, and record access is respected.</li>\n<li>The Einstein Trust Layer provides zero data retention with the LLM provider, toxicity detection and audit.</li>\n<li>Topic instructions forbid investment recommendations and suitability assessments.</li>\n<li>Out-of-scope requests are routed to a human or compliance.</li>\n<li>Every answer cites data values rather than inventing them.</li></ul>\n<p>I test with adversarial prompts, for example \"Should John buy Fund IV?\".</p>",
+  "simple": "The agent reads the trusted, unified profile and can only act through approved actions, within the user's permissions and clear rules.",
+  "example": "An RM asks \"What is John Smith's total commitment and does he have open issues?\" The agent answers: €2,000,000 across 3 funds; one HIGH case CS-00001234 (statement discrepancy); active opportunity €500,000. It suggests resolving the case before the Fund IV proposal, and it declines to advise on suitability.",
+  "points": [
+   "Data graphs / Prompt Builder grounding",
+   "Search index + retriever",
+   "Topics, instructions, actions",
+   "Trust Layer + permissions",
+   "Guardrails and human escalation"
+  ],
+  "followups": [
+   "How do you stop hallucinated numbers?",
+   "What permissions does the agent run with?"
+  ]
+ },
+ {
+  "id": "A14",
+  "level": "advanced",
+  "topic": "Snowflake, Databricks & BigQuery",
+  "q": "How would you integrate Snowflake or Databricks with Data 360? (You implemented BigQuery.)",
+  "a": "<p>To be transparent: my hands-on implementation was with BigQuery. I know the Snowflake and Databricks patterns from documentation and design work.</p>\n<p><b>Snowflake</b> is zero-copy only, with no batch ingestion connector:</p>\n<ul><li><b>Query federation:</b> key-pair or Salesforce IDP/OIDC auth, with USAGE on warehouse, database and schema plus SELECT.</li>\n<li><b>File federation:</b> Iceberg through Open Catalog/Polaris; Iceberg V1 only, no views.</li>\n<li><b>Data Share:</b> exposes Data 360 objects to Snowflake.</li></ul>\n<p><b>Databricks</b>:</p>\n<ul><li><b>Query federation:</b> via a SQL warehouse, using a service principal, PAT or Salesforce IDP.</li>\n<li><b>File federation:</b> through the Unity Catalog Iceberg REST endpoint (Hive Metastore not supported).</li>\n<li><b>Data share:</b> to Databricks through a UC connection of type \"Salesforce Data 360 File Sharing\".</li></ul>\n<p>The design questions are the same as for BigQuery: freshness, query volume and cost, region alignment, network/PrivateLink constraints, auth model, and which objects need acceleration. I would validate the connector options in the target org.</p>",
+  "simple": "Both are mainly integrated without copying data: Data 360 reads their tables, or shares its own data back.",
+  "example": "If MCC moved fund accounting to Snowflake, transactions would be query-federated with key-pair auth. The Net Invested Amount calculated insight would read the federated object, and John's €1,300,000 is validated against a Snowflake query.",
+  "points": [
+   "Honest framing of experience",
+   "Snowflake: query/file federation + data share, no ingestion",
+   "Databricks: SQL warehouse federation, UC file federation, file sharing",
+   "Auth methods",
+   "Region/network/cost"
+  ],
+  "followups": [
+   "What is file federation and why Iceberg?",
+   "How does data flow back to the lakehouse?"
+  ]
+ },
+ {
+  "id": "A15",
+  "level": "advanced",
+  "topic": "Security & governance",
+  "q": "How do data spaces work and when would you use them?",
+  "a": "<p>Data spaces logically partition data, metadata and processes inside one Data 360 org. That covers data streams, DMO mappings, identity resolution, calculated insights, segments and activations. Users get access to specific data spaces through permission sets.</p>\n<p>Every org has a <b>default</b> data space, which can be renamed but not deleted. Additional data spaces depend on licence (standard includes one, and extra ones need an add-on).</p>\n<p>Typical uses:</p>\n<ul><li>Separate brands or legal entities that must not see each other's customers.</li>\n<li>Regional separation for governance.</li>\n<li>Separate business units with different identity resolution logic.</li></ul>\n<p>Trade-offs:</p>\n<ul><li>A DLO can be shared into several data spaces, but each data space has its own unification. A person in both spaces has two unified profiles.</li>\n<li>Cross-space analysis is harder.</li>\n<li>Data spaces are not a data residency mechanism. Residency depends on the org's region and hosting.</li></ul>",
+  "simple": "Data spaces are separate rooms inside one Data 360 org, each with its own profiles and segments.",
+  "example": "If MCC acquired a retail fund platform, retail investors could live in a \"Retail\" data space and private-markets investors in \"Institutional & HNW\". Only RMs with the matching permission set see each space.",
+  "points": [
+   "Partition data, metadata, processes",
+   "Default space, licence-dependent count",
+   "Permission-set based access",
+   "Separate unification per space",
+   "Not a residency control"
+  ],
+  "followups": [
+   "Would you use data spaces or separate orgs?",
+   "How do you share a DLO across spaces?"
+  ]
+ },
+ {
+  "id": "A16",
+  "level": "advanced",
+  "topic": "Security & governance",
+  "q": "How do you handle consent in segmentation and activation?",
+  "a": "<p>Consent in Data 360 is modelled on DMOs:</p>\n<ul><li>Contact Point Consent</li>\n<li>Data Use Purpose</li>\n<li>Data Use Legal Basis</li>\n<li>Engagement Channel Type Consent</li>\n<li>Communication Subscription Consent</li>\n<li>Privacy Consent Log</li></ul>\n<p>Consent is tied to the <b>contact point</b>, not the unified individual. One person can be opted in on a work email and opted out on a personal one.</p>\n<p>Design:</p>\n<ol><li>Ingest consent from the system of record (MCE All Subscribers, CRM, preference centre) with timestamps.</li>\n<li>Map it to the consent DMOs.</li>\n<li>Filter segments or activations to opted-in contact points for the relevant purpose (for example \"Fund marketing\").</li>\n<li>Keep the downstream system's own suppression too (MCE unsubscribes, auto-suppression).</li></ol>\n<p>Under GDPR I document the legal basis per purpose. Service messages (capital call notices) can use contract as the legal basis. Marketing of new funds needs consent or a legitimate-interest assessment. I validate activation output against consent records in UAT.</p>",
+  "simple": "Store who agreed to what, on which email or phone, and only activate those contact points for that purpose.",
+  "example": "John unsubscribed from \"Fund marketing\" on his old email but is opted in on john.smith@example.com. Activation of the Maturity Candidates segment uses only the opted-in address.",
+  "points": [
+   "Consent DMOs",
+   "Contact-point level",
+   "Purpose and legal basis",
+   "Filter at segment/activation plus downstream suppression",
+   "Audit trail"
+  ],
+  "followups": [
+   "How does MC Next check consent?",
+   "What happens if consent changes after publish?"
+  ]
+ },
+ {
+  "id": "A17",
+  "level": "advanced",
+  "topic": "Calculated insights",
+  "q": "How would you design the Investor Engagement Score as a calculated insight?",
+  "a": "<p>Business definition: a weighted sum of engagement events in the last 90 days.</p>\n<ul><li>Open: 1</li><li>Click: 3</li><li>Webinar registered: 5</li><li>Webinar attended: 10</li><li>Unsubscribe: −10</li><li>Sent: 0</li></ul>\n<p>Calculated insight design:</p>\n<ul><li>Dimension: unified individual ID (through the link object).</li>\n<li>Measure: <code>SUM(CASE Engagement_Type__c WHEN 'EMAIL_OPEN' THEN 1 … END)</code>.</li>\n<li>Filter: <code>Engagement_Timestamp__c &gt;= CURRENT_DATE - INTERVAL '90' DAY</code>. Date syntax must be validated in Data 360 SQL.</li></ul>\n<p>The source engagement DMOs (Email Engagement from MCE, plus the custom webinar engagement DMO) can be combined with UNION ALL in a subquery or computed as separate measures and added. Refresh every 24 hours after ingestion.</p>\n<p>I would not use a streaming insight here. Streaming insights are limited to windows of up to 24 hours with COUNT/SUM, and they can't be used in segmentation.</p>\n<p>Validation: recompute in BigQuery for sample investors. I also agree the weights with marketing and RMs and document them.</p>",
+  "simple": "Give each interaction points, add them up over 90 days, and store the score per investor.",
+  "example": "John: 6 opens (6) + 4 clicks (12) + 1 registration (5) + 1 attendance (10) = 33, which puts him in High-Potential alongside his €500,000 opportunity.",
+  "points": [
+   "Agreed weights and window",
+   "Dimension at unified ID level",
+   "Conditional aggregation",
+   "Why not streaming insight",
+   "Validation"
+  ],
+  "followups": [
+   "How do you avoid counting machine opens (Apple MPP)?",
+   "Would you decay older events?"
+  ]
+ },
+ {
+  "id": "A18",
+  "level": "advanced",
+  "topic": "Segmentation & activation",
+  "q": "What are Standard, Rapid, Waterfall, Dynamic and Real-time segments?",
+  "a": "<ul><li><b>Standard:</b> publish every 12 or 24 hours (at most 2 scheduled publishes per day) to all target types.</li>\n<li><b>Rapid Publish:</b> every 1 or 4 hours, using only the last 7 days of engagement data, to MCE and cloud file storage only. A standard segment can't be converted to rapid.</li>\n<li><b>Waterfall:</b> up to 20 segments in priority order, where each member lands in the first segment they qualify for. Useful for mutually exclusive treatments.</li>\n<li><b>Dynamic:</b> run through API or Flow rather than on a schedule.</li>\n<li><b>Real-time:</b> built on a real-time data graph, with limited features (no exclusions, no counts, no manual publish).</li></ul>\n<p>\"Publish Now\" is available for standard and rapid. Limits change, so I check the current Limits and Guidelines page.</p>",
+  "simple": "Different segment types trade off freshness, features and where they can be sent.",
+  "example": "Service-Risk Investors uses Rapid Publish every 1 hour to MCE for a service-recovery email. Diversified Investors uses Standard every 24 hours. A waterfall puts each investor into exactly one quarterly-newsletter variant: High-Value, then High-Potential, then everyone else.",
+  "points": [
+   "Five types",
+   "Rapid: 7-day engagement, limited targets",
+   "Waterfall for exclusivity",
+   "Check limits page"
+  ],
+  "followups": [
+   "Why not make every segment rapid?",
+   "How do segments use calculated insights refreshed every 24h?"
+  ]
+ },
+ {
+  "id": "A19",
+  "level": "advanced",
+  "topic": "Marketing Cloud",
+  "q": "How do you design Subscriber Key alignment between Data 360, Sales Cloud and Marketing Cloud Engagement?",
+  "a": "<p>Best practice is <b>Subscriber Key = CRM Contact ID</b> (or Lead ID), so all three systems share one stable key, set through Marketing Cloud Connect. In Data 360 activation, the Subscriber Key written to the Shared DE comes from the Party field of the activated contact point. So the contact point you choose, and how it is sorted, determines which source's ID becomes the key.</p>\n<p>Design:</p>\n<ol><li>Make the CRM Contact's email the preferred contact point for MCE activation, using contact point selection or sort.</li>\n<li>Map MCE subscriber data (All Subscribers / engagement) with its Subscriber Key as a source ID, so identity resolution links it.</li>\n<li>For a legacy key such as MC-SK-104577, plan a key migration or keep a crosswalk. Otherwise activations create new subscribers and engagement history splits.</li></ol>",
+  "simple": "Pick one ID everyone uses for a person, ideally the Salesforce Contact ID, and make sure the data sent to Marketing Cloud carries that ID.",
+  "example": "John exists in MCE as MC-SK-104577. If activation sends 003Wx000004JsMiAAK, MCE creates a second subscriber record for the same email address. The fix is to migrate his key to the Contact ID or choose the MC-sourced contact point for activation.",
+  "points": [
+   "Subscriber Key = Contact ID best practice",
+   "Party field of activated contact point",
+   "Contact point selection/sort",
+   "Legacy key migration risks"
+  ],
+  "followups": [
+   "What is the Affiliation DMO used for?",
+   "What breaks if you change subscriber keys?"
+  ]
+ },
+ {
+  "id": "A20",
+  "level": "advanced",
+  "topic": "Sales & Service Cloud",
+  "q": "How do you surface Data 360 insights inside Sales Cloud and Service Cloud?",
+  "a": "<p>Options, from simplest to most custom:</p>\n<ul><li><b>Related list enrichments:</b> show DMO records (for example transactions or commitments) as related lists on Account, Contact or Lead pages.</li>\n<li><b>Copy field enrichments:</b> copy Unified Individual or Account fields, or single-dimension calculated insight values (Total Commitment, Engagement Score), into CRM fields. This runs as a batch, and mapping to an existing field overwrites it. Use it for list views, reports and Flow.</li>\n<li><b>Data 360 profile components</b> on Lightning pages.</li>\n<li><b>Custom LWC</b> through Apex querying Data 360 (for example the Query API through ConnectApi; validate in org) for a tailored Investor 360 dashboard.</li>\n<li><b>Data actions</b> to create Tasks through Flow.</li>\n<li><b>Agentforce</b> for conversational access.</li></ul>\n<p>I choose based on freshness, reporting needs and licence. Copied fields go stale between batch runs. Live queries consume credits and need the right permissions.</p>",
+  "simple": "You can show Data 360 information as lists, copied fields, components, a custom dashboard, or through an agent.",
+  "example": "On John's Contact page: copy fields show Total Commitment €2,000,000 and Engagement Score 33. A related list shows his 9 transactions, and the investor360Dashboard LWC shows funds, the opportunity and open case CS-00001234.",
+  "points": [
+   "Related list enrichment",
+   "Copy field enrichment (batch, overwrites)",
+   "LWC + Apex",
+   "Data actions / Agentforce",
+   "Freshness & licence trade-offs"
+  ],
+  "followups": [
+   "Why might copy fields be stale?",
+   "What permissions does an RM need?"
+  ]
+ },
+ {
+  "id": "A21",
+  "level": "advanced",
+  "topic": "Data streams & ingestion",
+  "q": "Explain the Salesforce CRM connector, starter bundles and streaming mode.",
+  "a": "<p>The CRM connector ingests standard and custom objects from connected Salesforce orgs. Each object is a data stream that refreshes incrementally about every 10 minutes (batch mode runs about every 10–15 minutes).</p>\n<p><b>Streaming mode</b> is available for near-real-time changes. <b>Periodic full refresh</b> is off by default on new streams, so I enable it deliberately if I need to reconcile deletes.</p>\n<p><b>Starter bundles</b> for Sales and Service create the common streams (Account, Contact, Lead, Opportunity, Case and others) with prebuilt DMO mappings. They speed up setup, but I still review the mappings: for example whether Contact maps to Individual plus contact points, and person accounts.</p>\n<p>Prerequisites:</p>\n<ul><li>The connected org is authorised.</li>\n<li>The Data 360 integration user has field-level security on the fields you need. Missing FLS means missing columns.</li>\n<li>Objects and fields are within limits.</li></ul>",
+  "simple": "A built-in connector keeps Salesforce CRM objects flowing into Data 360 every few minutes, and starter bundles do the common mappings for you.",
+  "example": "The Sales Cloud Contact (John, 003Wx000004JsMiAAK) and Opportunity OPP-7781 €500,000 arrive in about 10 minutes. The Service Cloud Case CS-00001234 arrives through the Service bundle.",
+  "points": [
+   "~10 min incremental",
+   "Streaming mode",
+   "Full refresh off by default",
+   "Starter bundles",
+   "Integration user FLS"
+  ],
+  "followups": [
+   "Why is a new custom field not appearing?",
+   "How do you handle person accounts?"
+  ]
+ },
+ {
+  "id": "A22",
+  "level": "advanced",
+  "topic": "Data streams & ingestion",
+  "q": "When would you use the Ingestion API, and streaming vs bulk?",
+  "a": "<p>The Ingestion API is for sources that have no native connector, such as a custom investor portal or a fund-administrator system. You create an Ingestion API connector with a schema (YAML/OpenAPI) and a connected app, then data streams per object.</p>\n<ul><li><b>Streaming:</b> JSON micro-batches, up to 200 KB per request, processed asynchronously about every 3 minutes, with partial updates. Suited to near-real-time events such as portal logins and document downloads.</li>\n<li><b>Bulk:</b> CSV jobs, files up to 150 MB, up to 100 files per job, full replacement semantics. Suited to nightly loads and backfills.</li></ul>\n<p>Design points:</p>\n<ul><li>Idempotent primary keys.</li>\n<li>An event time field for engagement objects.</li>\n<li>Schema versioning (adding fields requires updating the schema).</li>\n<li>Retry with backoff.</li>\n<li>Monitoring job status.</li></ul>",
+  "simple": "An API you push data into: small real-time messages or big files.",
+  "example": "The investor portal posts \"statement downloaded\" events for INV-000123 through streaming ingestion. They land in an Engagement DMO within minutes and can feed a streaming insight.",
+  "points": [
+   "Connector + schema + connected app",
+   "Streaming vs bulk limits",
+   "Async processing",
+   "Primary key and event time",
+   "Schema evolution"
+  ],
+  "followups": [
+   "How do you handle a failed bulk job?",
+   "How does this differ from MuleSoft?"
+  ]
+ },
+ {
+  "id": "A23",
+  "level": "advanced",
+  "topic": "SQL",
+  "q": "How does Data 360 SQL differ from BigQuery Standard SQL?",
+  "a": "<p>Data 360 SQL is the <b>Hyper</b> engine dialect. Its reference is shared with Tableau Hyper. Query API v3 is the current API. It is not BigQuery Standard SQL and not Trino.</p>\n<p>Practical differences:</p>\n<ul><li>Unquoted identifiers are lower-cased.</li>\n<li>Object names carry suffixes (<code>__dlm</code>, <code>__dlo</code>, <code>__cio</code>), and standard fields use <code>ssot__</code>.</li>\n<li>Function names and date arithmetic differ. BigQuery has DATE_DIFF and SAFE_DIVIDE, and their Hyper equivalents must be checked.</li>\n<li>Calculated insights add rules of their own: every measure must be an aggregate, GROUP BY must include all dimensions, at most 10 dimensions and 50 measures, subqueries are allowed in WHERE and JOIN, and window-function support should not be assumed.</li></ul>\n<p>So I prototype logic in BigQuery for validation, then rewrite and test it in the calculated insight SQL editor. I don't copy and paste between them.</p>",
+  "simple": "They are different SQL flavours, so a BigQuery query usually needs rewriting before it works in Data 360.",
+  "example": "In BigQuery, DATE_DIFF(DATE '2027-03-15', DATE '2026-12-01', DAY) returns 104. In the Upcoming Fund Maturity calculated insight, the equivalent date expression must be validated in the Data 360 editor.",
+  "points": [
+   "Hyper dialect",
+   "Naming suffixes",
+   "Function differences",
+   "Calculated insight constraints",
+   "Prototype then port and validate"
+  ],
+  "followups": [
+   "Can calculated insights use window functions?",
+   "How do you test a calculated insight query?"
+  ]
+ },
+ {
+  "id": "A24",
+  "level": "advanced",
+  "topic": "Business analysis",
+  "q": "How do you translate a business requirement into a Data 360 architecture?",
+  "a": "<ol><li><b>Clarify:</b> who uses it, the decisions they make, freshness, scope (individuals or institutions), regions, consent.</li>\n<li><b>Requirements:</b> user stories with acceptance criteria, plus non-functional requirements (latency, volume, security, residency).</li>\n<li><b>Source discovery and profiling:</b> systems of record, keys, quality, volumes.</li>\n<li><b>Design:</b>\n<ul><li>connection method per source (ingestion or federation)</li>\n<li>data model and mapping matrix</li>\n<li>identity resolution rules</li>\n<li>calculated insights</li>\n<li>segments and activations</li>\n<li>data actions</li>\n<li>CRM surfacing</li>\n<li>agent</li>\n<li>security and data spaces</li></ul></li>\n<li><b>Validate feasibility:</b> licences, connector options, limits.</li>\n<li><b>Plan:</b> phases, estimates, risks, UAT test cases, deployment.</li></ol>\n<p>I write a solution design document that traces each requirement to components and tests.</p>",
+  "simple": "Turn \"what the business wants\" into concrete sources, objects, rules, metrics and screens, and prove each one with a test.",
+  "example": "\"RMs want a complete investor profile\" becomes BigQuery plus CRM plus MCE sources, Individual/Account modelling, ruleset AM36, 10 calculated insights, the investor360Dashboard LWC and the Investor Intelligence Agent. Acceptance criteria: John's profile shows €2,000,000 committed, €1,300,000 net invested, 1 open case.",
+  "points": [
+   "Clarifying questions first",
+   "Traceability",
+   "Feasibility/licensing",
+   "Phasing and testing"
+  ],
+  "followups": [
+   "What non-functional requirements matter most?",
+   "How do you estimate?"
+  ]
+ },
+ {
+  "id": "A25",
+  "level": "advanced",
+  "topic": "Zero copy & federation",
+  "q": "What is acceleration in federation and when should you use it?",
+  "a": "<p>With query federation, each query is pushed down to the external platform at runtime. <b>Acceleration</b> caches the federated object's results in a Data 360 DLO on a refresh schedule. Downstream processes then read the cached copy instead of querying the source every time.</p>\n<p>Use it when:</p>\n<ul><li>a federated object is used repeatedly by segments, calculated insights or identity resolution</li>\n<li>source query latency or cost is high</li>\n<li>slight staleness is acceptable</li></ul>\n<p>The trade-off: you reintroduce a copy and some lag, which partly gives up the zero-copy benefit. But you keep a single source of truth and avoid building a full ingestion pipeline. I check that acceleration is supported for the connector in the org.</p>",
+  "simple": "Acceleration keeps a local cache of external data so Data 360 doesn't query the source every time.",
+  "example": "The federated BigQuery transactions table is accelerated daily before the Net Invested calculated insight runs, so the calculated insight doesn't trigger a large BigQuery scan on every run.",
+  "points": [
+   "Caches into a DLO",
+   "Reduces source cost/latency",
+   "Adds staleness",
+   "Connector-dependent"
+  ],
+  "followups": [
+   "How is this different from ingestion?",
+   "How do you monitor federated query cost?"
+  ]
+ },
+ {
+  "id": "A26",
+  "level": "advanced",
+  "topic": "Identity resolution",
+  "q": "How do you test an identity resolution ruleset before production?",
+  "a": "<p>I build a labelled test set:</p>\n<ul><li><b>True duplicates:</b> the same person across BigQuery, CRM and MCE with format differences.</li>\n<li><b>Hard negatives:</b> family members sharing an email, colleagues sharing a switchboard, namesakes.</li>\n<li><b>Edge cases:</b> blanks, typos, accented names, international phone formats.</li></ul>\n<p>Then in a sandbox or developer org:</p>\n<ol><li>Run the ruleset.</li>\n<li>Inspect the unified and link objects in Data Explorer or Profile Explorer.</li>\n<li>Measure consolidation rate, false merges and missed merges.</li>\n<li>Check the distribution of cluster sizes.</li></ol>\n<p>I change one rule at a time, keep in mind the run limits (4 per 24 hours, and Developer orgs are manual-only), and document expected and actual results. Reconciliation is tested by checking which value appears per field.</p>",
+  "simple": "Create known duplicates and known non-duplicates, run the rules, and check both kinds of mistake.",
+  "example": "Expected: John's three records give 1 unified profile, first name \"John\" (Source Priority beats MC \"Jon\"). Anna Weber and the Nordlicht ops analyst stay as 2 profiles. Maria Rossi and an unrelated \"Maria Rossi\" in Milan with a different email stay separate.",
+  "points": [
+   "Positive and negative tests",
+   "Metrics: consolidation, false positive/negative",
+   "Run limits",
+   "One change at a time"
+  ],
+  "followups": [
+   "What consolidation rate is \"good\"?",
+   "How would you explain a false merge to the business?"
+  ]
+ },
+ {
+  "id": "A27",
+  "level": "advanced",
+  "topic": "Other Salesforce tools",
+  "q": "Where do MuleSoft, Tableau and CRM Analytics fit alongside Data 360?",
+  "a": "<ul><li><b>MuleSoft:</b> API-led integration. It can connect systems that have no native connector and push into the Ingestion API, or orchestrate upstream cleansing. There is also a MuleSoft Anypoint connector for Data 360 (verify in the connector list).</li>\n<li><b>Tableau:</b> analytics on Data 360 data, for example Tableau connecting to Data 360 for dashboards on commitments by fund. Data 360 SQL shares the Hyper engine lineage.</li>\n<li><b>CRM Analytics:</b> embedded analytics in Salesforce that can use Data 360 data through direct data connections.</li>\n<li><b>Flow, Apex, LWC:</b> act on and display the data.</li>\n<li><b>Agentforce and Prompt Builder:</b> AI use cases.</li></ul>\n<p>In interviews I place each tool by job: integrate, store and unify, analyse, act.</p>",
+  "simple": "Each tool has one job: move data, unify data, analyse data, or act on it.",
+  "example": "MuleSoft brings the fund administrator's NAV feed into the Ingestion API. Tableau shows commitments by asset class (John: 50% PE, 30% infrastructure, 20% real estate). A Flow creates RM tasks.",
+  "points": [
+   "Integration vs unification vs analytics vs action",
+   "Connectors and APIs",
+   "Verify availability"
+  ],
+  "followups": [
+   "Would you use MuleSoft or a native connector for BigQuery?",
+   "How does Tableau query Data 360?"
+  ]
+ },
+ {
+  "id": "A28",
+  "level": "advanced",
+  "topic": "Data modelling & harmonization",
+  "q": "How do you validate that the harmonized model represents the source business data correctly?",
+  "a": "<p>Validation at four levels:</p>\n<ol><li><b>Counts:</b> source rows vs DLO rows vs DMO rows per stream, allowing for filters.</li>\n<li><b>Field fidelity:</b> sample records compared field by field (types, decimals, dates, time zones in UTC, currency).</li>\n<li><b>Relationships:</b> orphan checks, for example commitments whose investor ID doesn't exist in Individual or Account, and cardinality (an investor has N commitments).</li>\n<li><b>Business totals:</b> calculated insight results compared with source SQL for a reconciliation set (commitment, net invested, number of funds), signed off by finance and RMs.</li></ol>\n<p>I use Data Explorer and Profile Explorer for spot checks, the Query API or Query Editor for aggregates, and BigQuery for the source side. The results go into a reconciliation report attached to UAT.</p>",
+  "simple": "Check counts, individual values, links between records, and business totals against the source.",
+  "example": "BigQuery: 9 transactions for INV-000123. DMO: 9 Investment_Transaction rows linked to John's unified ID. Calculated insight Net Invested €1,300,000 = BigQuery result €1,300,000.",
+  "points": [
+   "Counts",
+   "Field-level samples",
+   "Orphan/relationship checks",
+   "Business-level reconciliation",
+   "Sign-off"
+  ],
+  "followups": [
+   "What causes count mismatches?",
+   "How do you automate reconciliation?"
+  ]
+ },
+ {
+  "id": "A29",
+  "level": "advanced",
+  "topic": "Agentforce",
+  "q": "How do you design topics, instructions and actions for the Investor Intelligence Agent?",
+  "a": "<p><b>Topics</b> are scoped jobs:</p>\n<ul><li>\"Investor profile summary\"</li>\n<li>\"Service issues\"</li>\n<li>\"Pipeline and opportunities\"</li>\n<li>\"Follow-up actions\"</li></ul>\n<p>Each topic has a classification description and <b>instructions</b>, for example:</p>\n<ul><li>\"Use only values returned by actions.\"</li>\n<li>\"Always show currency.\"</li>\n<li>\"Never recommend specific investments or assess suitability; if asked, say this requires an advisor and offer to create a task for compliance review.\"</li></ul>\n<p><b>Actions:</b></p>\n<ul><li>A Flow or Apex action \"Get Investor 360\", which reads unified profile and calculated insight values (or a prompt template grounded on a data graph).</li>\n<li>\"Get open cases\".</li>\n<li>\"Create RM follow-up task\", which needs user confirmation.</li></ul>\n<p>Testing uses Agentforce testing tools and a prompt test set covering normal, ambiguous and prohibited requests. Permissions limit which investors each RM can access.</p>",
+  "simple": "Topics are what the agent can help with, instructions are the rules, and actions are the tools it may use.",
+  "example": "Asked \"Which funds has John invested in?\", the agent calls Get Investor 360 and answers Aurora PE III (€1,000,000), Northbridge Infrastructure II (€600,000), Meridian Real Estate Income (€400,000).",
+  "points": [
+   "Narrow topics",
+   "Explicit guardrail instructions",
+   "Actions return grounded data",
+   "Confirmation for write actions",
+   "Test set incl. prohibited asks"
+  ],
+  "followups": [
+   "How does the reasoning engine choose a topic?",
+   "How do you log and audit agent conversations?"
+  ]
+ },
+ {
+  "id": "A30",
+  "level": "advanced",
+  "topic": "Certification & career",
+  "q": "How do you present your Data 360 experience level honestly in an interview?",
+  "a": "<p>I separate three levels:</p>\n<ul><li><b>Theory:</b> documentation, Trailhead, the certification.</li>\n<li><b>Lab:</b> the Asset Management 360 build in a developer or trial org with BigQuery.</li>\n<li><b>Production:</b> client delivery.</li></ul>\n<p>For each JD area I give an example with evidence. For example: \"I configured a BigQuery data stream with incremental refresh and a service account with least-privilege roles in a lab. I have not run Snowflake federation in production, but I can explain key-pair auth and Iceberg file federation.\"</p>\n<p>The Salesforce Certified Data 360 Consultant (formerly Data Cloud Consultant) exam has 60 questions, a 70% pass mark and costs US$200. It shows breadth but not delivery depth. Interviewers probe high self-ratings, so I rate where I can defend it.</p>",
+  "simple": "Say clearly what you have read, what you have built in a lab, and what you have delivered for real.",
+  "example": "\"Identity resolution 7/10: I designed and tested ruleset AM36 with fuzzy first-name matching, including the Jon/John case, and negative tests for institutional contacts. That was in a lab, not with production volumes.\"",
+  "points": [
+   "Theory vs lab vs production",
+   "Evidence per area",
+   "Certification facts",
+   "Defensible self-ratings"
+  ],
+  "followups": [
+   "Why did you rate yourself 8 on SQL?",
+   "What would you need to reach production level?"
+  ]
+ },
+ {
+  "id": "E01",
+  "level": "expert",
+  "topic": "Architecture",
+  "q": "How would you design Data 360 for millions of investor and customer records?",
+  "a": "<p>Design for volume at every stage:</p>\n<ul><li><b>Ingestion:</b> incremental refresh on reliable modified timestamps. Bulk Ingestion API for backfills. Federate very large, append-only history (transactions), using acceleration where it is reused.</li>\n<li><b>Modelling:</b> keep DMOs narrow and purposeful, avoid mapping unused columns, and define relationships carefully because each join costs at query time.</li>\n<li><b>Identity resolution:</b> deterministic keys first (Party Identification, Exact Normalized email). Use fuzzy matching sparingly. Exclude junk values (test@, 000000) to avoid giant clusters. Schedule daily within the run limits.</li>\n<li><b>Calculated insights:</b> pre-aggregate in transforms where possible, keep dimensions few, filter early, stagger schedules, and stay below the 2-hour runtime.</li>\n<li><b>Segments:</b> base segments on calculated insight attributes rather than deep related-object traversals. Use Rapid Publish only where needed.</li>\n<li><b>Operations:</b> monitor consumption (credits), job durations and failures. Check the Limits page.</li></ul>\n<p>I'd run a volume test in a full-copy sandbox, or a scaled synthetic dataset, before go-live.</p>",
+  "simple": "Load only what changes, unify on strong keys, pre-compute metrics, and test at real volume before going live.",
+  "example": "Scaling AM360 synthetic data to 5 million investors and 200 million transactions: transactions are federated from BigQuery with acceleration, the Net Invested calculated insight reads the accelerated DLO, and Faker generates the volume test.",
+  "points": [
+   "Incremental + federation",
+   "Lean model",
+   "Deterministic-first identity resolution and junk-value exclusion",
+   "Calculated insight optimisation and scheduling",
+   "Credit and limit monitoring",
+   "Volume testing"
+  ],
+  "followups": [
+   "How do you estimate credit consumption?",
+   "What breaks first at scale?"
+  ]
+ },
+ {
+  "id": "E02",
+  "level": "expert",
+  "topic": "Architecture",
+  "q": "Explain the complete Data 360 architecture as you would to a CIO.",
+  "a": "<p>Six layers:</p>\n<ol><li><b>Connect:</b> connectors (CRM, MCE, BigQuery, cloud storage, Ingestion API) bring data in as data streams. Zero-copy federation reads lakehouse data in place.</li>\n<li><b>Store:</b> raw data lands in data lake objects (DLOs) on Salesforce-managed lakehouse storage.</li>\n<li><b>Harmonize:</b> DLOs map to the Customer 360 data model (DMOs) through mappings and transforms.</li>\n<li><b>Unify:</b> identity resolution creates unified profiles.</li>\n<li><b>Analyze:</b> calculated and streaming insights, data graphs, search indexes.</li>\n<li><b>Act:</b> segments and activations to marketing and ad platforms, data actions to Flow, webhooks and MCE, enrichments in CRM, and Agentforce grounding. Data shares go back to Snowflake, Databricks and BigQuery.</li></ol>\n<p>Governance cuts across all layers: data spaces, permission sets, consent DMOs and the Einstein Trust Layer. The value is one trusted profile that every Salesforce application and agent can use.</p>",
+  "simple": "Data comes in, gets organised, matched, measured and then used across sales, service, marketing and AI.",
+  "example": "BigQuery investment data, Sales Cloud opportunities, Service Cloud cases and MCE engagement go through data streams, DLOs, DMOs and ruleset AM36 into one John Smith profile. Calculated insights and segments then feed MCE journeys, Flow tasks, the LWC and the agent.",
+  "points": [
+   "Connect/Store/Harmonize/Unify/Analyze/Act",
+   "Federation and data shares",
+   "Governance cross-cutting",
+   "Business value"
+  ],
+  "followups": [
+   "Where does Data 360 physically store data?",
+   "What would you not use Data 360 for?"
+  ]
+ },
+ {
+  "id": "E03",
+  "level": "expert",
+  "topic": "Security & governance",
+  "q": "Design data residency and GDPR compliance for an EU asset manager on Data 360.",
+  "a": "<p><b>Residency:</b> choose the Data 360 org's region (EU hosting through the Salesforce infrastructure options available to the customer; validate with the account team). Keep source systems and federation endpoints in the EU (BigQuery dataset in region EU), and check where activation targets and LLM processing happen (Trust Layer, model hosting).</p>\n<p><b>GDPR:</b></p>\n<ul><li>A lawful basis per purpose (consent DMOs, Data Use Legal Basis).</li>\n<li>Data minimisation: map only the fields you need, and avoid ingesting date of birth if unused.</li>\n<li>Data subject rights: Data 360 supports deletion and access requests through its privacy/consent APIs (verify the current process). Deletions must also propagate to sources and activated targets.</li>\n<li>A retention policy per data stream.</li>\n<li>DPIA (data protection impact assessment) for profiling and agent use.</li>\n<li>Access control through permission sets and data spaces.</li>\n<li>Audit logging.</li></ul>\n<p>Profiling that leads to automated decisions with significant effect needs extra care. The risk indicator in AM360 is advisory, for a human RM.</p>",
+  "simple": "Keep the data in the EU, collect only what you need, record why you hold it, and be able to delete it everywhere.",
+  "example": "Maria Rossi requests erasure. Delete her from BigQuery, CRM and MCE, submit the Data 360 deletion request, and confirm she disappears from the Dormant Investors segment and the Shared DE after the next publish.",
+  "points": [
+   "Org/region selection",
+   "Minimisation",
+   "Rights handling across all systems",
+   "Retention",
+   "DPIA and advisory profiling"
+  ],
+  "followups": [
+   "How do you handle erasure in federated sources?",
+   "Does the agent send data outside the EU?"
+  ]
+ },
+ {
+  "id": "E04",
+  "level": "expert",
+  "topic": "Architecture",
+  "q": "A client wants real-time personalisation on their investor portal. How far can Data 360 go and what would you design?",
+  "a": "<p>First I would quantify \"real time\": seconds or minutes?</p>\n<p>Data 360 options:</p>\n<ul><li>Streaming ingestion through the Ingestion API (processed about every 3 minutes) or web/mobile SDK connectors.</li>\n<li>Streaming transforms.</li>\n<li>Streaming insights (windowed COUNT/SUM, 1 minute to 24 hours) that trigger data actions.</li>\n<li>Real-time data graphs and real-time segments, which have limited features.</li>\n<li>Real-time identity resolution, which uses only Exact and Exact Normalized matching.</li>\n<li>Marketing Cloud Personalization as a target for on-site experiences.</li></ul>\n<p>For sub-second decisions on the page, the portal might call a cached profile (data graph) or a personalisation engine rather than run segment queries. I set expectations: batch calculated insights (1–24 hour refresh) and standard segments are not real time.</p>",
+  "simple": "Some parts can be near real time (minutes), but batch metrics and standard segments refresh every few hours. Design for the latency you really need.",
+  "example": "When John downloads a Fund IV factsheet three times in an hour, a streaming insight (COUNT over a 1-hour window) triggers a data action. The RM gets a task and the portal shows a \"Talk to Priya\" banner. His €2,000,000 commitment comes from the last calculated insight refresh.",
+  "points": [
+   "Define latency",
+   "Streaming components and limits",
+   "Real-time identity resolution uses exact methods only",
+   "Batch vs real-time parts",
+   "Personalization tool choice"
+  ],
+  "followups": [
+   "Can streaming insights be used in segments?",
+   "What about consent for web tracking?"
+  ]
+ },
+ {
+  "id": "E05",
+  "level": "expert",
+  "topic": "Zero copy & federation",
+  "q": "A CFO asks: \"If zero copy means no copy, why are we paying for Data 360 storage and credits?\" Answer.",
+  "a": "<p>Zero copy avoids duplicating <i>source</i> data that stays in the lakehouse. But Data 360 still:</p>\n<ul><li>runs compute for every federated query (credits)</li>\n<li>pays the lakehouse provider for query compute</li>\n<li>stores derived objects: unified profiles, link objects, calculated insight results, segment memberships, and accelerated caches if enabled</li>\n<li>stores ingested data from sources that are ingested rather than federated</li></ul>\n<p>The choice is a cost and performance trade-off per object. Federation saves pipeline building and storage and gives freshness. Ingestion or acceleration gives predictable performance for heavy use.</p>\n<p>I would model expected query frequency and data volumes, compare scenarios using the rate card and lakehouse pricing, and review consumption monthly.</p>",
+  "simple": "Zero copy removes duplicate raw data, but computing, matching and storing results still costs money.",
+  "example": "Federating 200 million transactions saves storage, but the Net Invested calculated insight runs daily and scans them. Accelerating once a day costs less than scanning on every segment refresh.",
+  "points": [
+   "Compute vs storage",
+   "Derived objects are stored",
+   "Two bills: Data 360 and lakehouse",
+   "Per-object decision",
+   "Consumption monitoring"
+  ],
+  "followups": [
+   "How do you forecast consumption?",
+   "When is ingestion cheaper?"
+  ]
+ },
+ {
+  "id": "E06",
+  "level": "expert",
+  "topic": "Identity resolution",
+  "q": "A unified profile merges two unrelated investors after go-live. How do you handle it?",
+  "a": "<p>Immediate:</p>\n<ol><li>Assess the impact. Did a wrong person get an email, or an RM see the wrong portfolio? That may be a GDPR incident needing DPO review.</li>\n<li>Pause the affected activations or data actions if needed.</li>\n<li>Find the cause using the link object. Which source records and which shared value (a family email, a test phone)?</li></ol>\n<p>Fix:</p>\n<ul><li>Correct the source data, or tighten the rule (add a name criterion, exclude the junk value, remove phone-only matching).</li>\n<li>Re-run the ruleset (remember the 4-per-24-hour cap). Unification is recomputed from source records, and nothing was physically merged in the sources.</li>\n<li>Re-publish the segments.</li></ul>\n<p>Prevent: add the case to the regression test set, monitor cluster sizes, and add data-quality rules upstream.</p>",
+  "simple": "Find which shared value caused the wrong match, fix the data or rule, re-run, and add a test so it doesn't happen again.",
+  "example": "John Smith and a different John Smith in Cork both had the phone value \"000 000 0000\" from a bad import. They merged. A rule excluding placeholder phones, plus a re-run, separates them, and both go back to their own commitments.",
+  "points": [
+   "Impact & incident handling",
+   "Root cause via link object",
+   "Rule/data fix + re-run",
+   "Regression tests & monitoring"
+  ],
+  "followups": [
+   "Can you manually unmerge?",
+   "How do you communicate this to compliance?"
+  ]
+ },
+ {
+  "id": "E07",
+  "level": "expert",
+  "topic": "Architecture",
+  "q": "How would you architect multi-org or multi-BU Data 360 for a group with several fund brands?",
+  "a": "<p>Options:</p>\n<ul><li><b>One Data 360 org with data spaces per brand:</b> shared platform, partitioned access, separate unification per space.</li>\n<li><b>One Data 360 org connected to several CRM orgs:</b> the CRM connector supports multiple orgs, and MCE supports multiple BUs.</li>\n<li><b>Separate Data 360 orgs:</b> for hard legal separation or residency.</li></ul>\n<p>Decision drivers:</p>\n<ul><li>Can brands share customer identity legally (consent, purpose)?</li>\n<li>Do they need a group-level view?</li>\n<li>Residency.</li>\n<li>Licences (extra data spaces are an add-on).</li>\n<li>Operating model.</li></ul>\n<p>For MCE, use one activation target per BU, and the Affiliation DMO for BU filtering. A shared DE created on a child BU is visible to the parent, not to siblings.</p>",
+  "simple": "Choose between one platform with separate rooms, or separate platforms, based on legal, privacy and business needs.",
+  "example": "MCC plus an acquired retail brand: one Data 360 org, two data spaces, MCE BUs \"MCC Private Markets\" and \"Retail\". High-Value activations go only to the Private Markets BU.",
+  "points": [
+   "Data spaces vs orgs",
+   "Multi-org CRM connector",
+   "MCE BU targeting",
+   "Legal/consent drivers"
+  ],
+  "followups": [
+   "Can a person be unified across data spaces?",
+   "How do you report at group level?"
+  ]
+ },
+ {
+  "id": "E08",
+  "level": "expert",
+  "topic": "Calculated insights",
+  "q": "Your calculated insights take 90 minutes and growing. How do you optimise?",
+  "a": "<p>Diagnose first: which calculated insight, which joins, data volume, and the schedule overlap with other jobs. Then:</p>\n<ul><li>Filter early (date windows, status).</li>\n<li>Avoid many-to-many join explosions. Aggregate child tables in a subquery before joining.</li>\n<li>Reduce dimensions.</li>\n<li>Split one huge calculated insight into focused ones.</li>\n<li>Move row-level cleansing to a batch transform or upstream in BigQuery.</li>\n<li>Use accelerated or ingested copies instead of federated scans.</li>\n<li>Stagger schedules after ingestion and identity resolution complete.</li></ul>\n<p>Runs over 2 hours may be terminated, so this is urgent. I'd also review whether the 24-hour refresh is enough, so it doesn't need to run every 6 hours.</p>",
+  "simple": "Make the query do less: filter first, pre-aggregate, split it up, and schedule it smartly.",
+  "example": "A calculated insight joining engagements × transactions × commitments per unified ID exploded rows. Splitting it into Engagement Score and Net Invested calculated insights cut runtime, and John's values (33 and €1,300,000) stayed identical.",
+  "points": [
+   "Join explosion",
+   "Pre-aggregation",
+   "Split calculated insights",
+   "Upstream transforms",
+   "2-hour limit and scheduling"
+  ],
+  "followups": [
+   "How do you measure calculated insight run time?",
+   "When would you use a transform instead?"
+  ]
+ },
+ {
+  "id": "E09",
+  "level": "expert",
+  "topic": "Business analysis",
+  "q": "Stakeholders disagree on the definition of \"Total Investment\". How do you resolve it?",
+  "a": "<p>This is a definitions problem, not a technical one.</p>\n<ol><li>Run a short workshop with finance, RMs and compliance, using worked examples.</li>\n<li>Propose separate, clearly named measures: Total Commitment, Paid-in Capital, Net Invested Amount, Distributions, Unfunded Commitment.</li>\n<li>Document each in a metric dictionary: formula, statuses included, currency, as-of date, owner.</li>\n<li>Get sign-off.</li>\n<li>Implement each as its own calculated insight measure, labelled the same way in the LWC, agent and reports.</li></ol>\n<p>This avoids one ambiguous number that means different things to different teams.</p>",
+  "simple": "Don't pick one number. Define several clearly named numbers and get everyone to agree on them.",
+  "example": "For John: Commitment €2,000,000, Paid-in €1,350,000, Net Invested €1,300,000, Distributions €80,000, Unfunded €650,000. All five appear on the dashboard with tooltips.",
+  "points": [
+   "Workshops with examples",
+   "Metric dictionary",
+   "Data owner sign-off",
+   "Consistent labels everywhere"
+  ],
+  "followups": [
+   "Who owns the metric dictionary?",
+   "How do you handle restated data?"
+  ]
+ },
+ {
+  "id": "E10",
+  "level": "expert",
+  "topic": "Security & governance",
+  "q": "How do you secure Data 360 access for RMs, marketers, admins and the agent?",
+  "a": "<p>Use least-privilege permission sets:</p>\n<ul><li>Data 360 admin</li>\n<li>Data 360 marketing manager/specialist (segments, activations)</li>\n<li>Data aware specialist (read profiles)</li>\n<li>Custom permission sets for specific objects</li></ul>\n<p>Then:</p>\n<ul><li>Use data spaces to partition brands or regions.</li>\n<li>Restrict sensitive fields: don't map date of birth unless needed, and control field visibility.</li>\n<li>In CRM, RMs see Data 360 data through components, enrichments or the LWC, which respect their CRM access and the Apex sharing mode.</li>\n<li>The agent runs as a dedicated agent user (or in the user context) with only the permissions it needs.</li>\n<li>Integration users (CRM connector, BigQuery service account) are least privilege.</li>\n<li>Review access quarterly and use audit logs.</li></ul>\n<p>Exact standard permission set names vary by release. I verify them in Setup.</p>",
+  "simple": "Each role gets only the access it needs, separated by permission sets and data spaces.",
+  "example": "Priya Nair (RM) can view John's Investor 360 but cannot edit segments. The marketing specialist can publish High-Value Investors but cannot see case details. The BigQuery service account has only the four read roles.",
+  "points": [
+   "Least privilege",
+   "Permission sets and data spaces",
+   "Field minimisation",
+   "Agent user",
+   "Service account roles"
+  ],
+  "followups": [
+   "How do you restrict which investors an RM sees in Data 360 queries?",
+   "How do you audit access?"
+  ]
+ },
+ {
+  "id": "E11",
+  "level": "expert",
+  "topic": "Architecture",
+  "q": "How do you decide between Data 360 and building on BigQuery alone with reverse ETL?",
+  "a": "<p>Building on BigQuery alone gives full SQL control and possibly lower cost if the team is strong in data engineering. But you must build identity resolution, consent handling, segmentation UI, activation connectors and CRM surfacing yourself, and maintain them.</p>\n<p>Data 360 adds native Salesforce integration:</p>\n<ul><li>CRM connector</li>\n<li>Enrichments</li>\n<li>Data actions to Flow</li>\n<li>MCE activation</li>\n<li>Agentforce grounding</li>\n<li>Marketer-friendly segmentation</li>\n<li>A governed unified profile</li></ul>\n<p>Zero copy lets you keep BigQuery as the analytics hub.</p>\n<p>A common answer is \"both\": BigQuery stays the data warehouse, and Data 360 federates or ingests curated data and serves Salesforce use cases. Data shares send unified profiles back to BigQuery. Decision factors: Salesforce footprint, marketer self-service, AI plans, team skills, total cost.</p>",
+  "simple": "If the business runs on Salesforce, Data 360 saves building lots of plumbing. BigQuery stays the analytics engine.",
+  "example": "MCC keeps fund accounting analytics in BigQuery and federates transactions. Unified profiles and calculated insights (John's €1,300,000 net invested) are shared back to BigQuery through a Data Share Target for finance reporting.",
+  "points": [
+   "Build vs buy",
+   "Native Salesforce activation",
+   "Hybrid with federation + data share",
+   "TCO and skills"
+  ],
+  "followups": [
+   "What are Data 360's weaknesses vs a warehouse?",
+   "How does data share to BigQuery work?"
+  ]
+ },
+ {
+  "id": "E12",
+  "level": "expert",
+  "topic": "Data actions",
+  "q": "How do you design idempotency and retries for data-action-driven automation?",
+  "a": "<p>Assume at-least-once delivery and possible duplicates, for example when a record is updated twice and the condition is still true.</p>\n<p>Design:</p>\n<ul><li>A deterministic idempotency key (action name + source record ID + condition window, such as the date).</li>\n<li>The Flow checks an existing open Task or Case, or a custom \"Event Log\" object with a unique external ID, before creating anything.</li>\n<li>Create with upsert on the external ID.</li>\n<li>Flow fault paths log failures, and a scheduled retry Flow reprocesses failed log rows.</li>\n<li>For webhooks, verify the HMAC signature and return 2xx only after the event is persisted. The receiver dedupes by event ID.</li>\n<li>Rate limits: avoid thundering herds when a backfill changes thousands of records. Consider suppressing actions during data loads.</li></ul>",
+  "simple": "Make sure processing the same event twice has the same effect as processing it once.",
+  "example": "Lukas Becker crosses €1,000,000 when his commitment is updated twice on the same day. Two events arrive. The Flow finds the existing \"HV-INV-000318-2026-12-01\" log entry and creates only one RM task.",
+  "points": [
+   "At-least-once assumption",
+   "Idempotency key",
+   "Upsert/external ID",
+   "Fault paths + retry",
+   "Backfill suppression"
+  ],
+  "followups": [
+   "How do you replay missed events?",
+   "Platform event retention?"
+  ]
+ },
+ {
+  "id": "E13",
+  "level": "expert",
+  "topic": "Marketing Cloud",
+  "q": "Should MCC use Marketing Cloud Engagement or Marketing Cloud Next with Data 360?",
+  "a": "<p>They are different products.</p>\n<p><b>MCE</b> is a separate platform with Data Extensions, Journey Builder, Automation Studio and SQL activities, connected through Marketing Cloud Connect. Data 360 activates segments into shared DEs.</p>\n<p><b>Marketing Cloud Next</b> is built natively on the Salesforce Platform with Data 360 as its data layer. It uses Data 360 segments, Flow for orchestration and Agentforce features. Consent is checked per contact point at send time.</p>\n<p>Choice factors:</p>\n<ul><li>Existing MCE investment (journeys, templates, skills).</li>\n<li>Need for native CRM and Data 360 integration and AI.</li>\n<li>Feature parity for required channels.</li>\n<li>Licensing. Engagement is now sold as Engagement+, which includes Next access.</li>\n<li>Migration effort.</li></ul>\n<p>A phased approach is common: keep MCE for mature journeys, pilot Next for new Data 360-driven programs. Verify current feature coverage.</p>",
+  "simple": "Engagement is the established separate marketing tool. Next is the newer one built inside Salesforce on Data 360. Choose by needs and migration cost.",
+  "example": "MCC's quarterly investor newsletter runs in MCE (Shared DE from the High-Value segment). A pilot \"Maturity Candidates\" program (John, Lukas) runs in MC Next using the Data 360 segment directly and checking consent on john.smith@example.com at send.",
+  "points": [
+   "Not interchangeable",
+   "Architecture differences",
+   "Consent behaviour",
+   "Licensing and migration",
+   "Verify features"
+  ],
+  "followups": [
+   "How does activation differ for Next?",
+   "What happens to Subscriber Keys?"
+  ]
+ },
+ {
+  "id": "E14",
+  "level": "expert",
+  "topic": "Agentforce",
+  "q": "How do you prevent the Investor Intelligence Agent from giving investment advice or hallucinating figures?",
+  "a": "<p>Layered controls:</p>\n<ol><li><b>Scope:</b> topics only for information retrieval and follow-up, with no \"recommend investment\" topic.</li>\n<li><b>Instructions:</b> explicit prohibitions and a defined refusal message that routes to an advisor or compliance.</li>\n<li><b>Grounding:</b> figures come only from action outputs (calculated insights, DMOs). Instructions require citing them, and saying \"data not available\" otherwise.</li>\n<li><b>Trust Layer:</b> toxicity detection, zero data retention, audit trail.</li>\n<li><b>Testing:</b> an adversarial test set (suitability questions, prompt injection inside case text).</li>\n<li><b>Human in the loop:</b> write actions need confirmation, and the RM stays accountable.</li>\n<li><b>Monitoring:</b> review conversation logs and feedback.</li></ol>\n<p>Regulatory context (MiFID II suitability) means advice must come from qualified humans.</p>",
+  "simple": "Limit what the agent can do, make it use only real data, test it against tricky questions, and keep humans responsible for advice.",
+  "example": "Asked \"Should John put another €500k into Fund IV?\", the agent replies that it cannot provide investment recommendations or suitability assessments. It offers John's profile facts and to create a task for Priya Nair to discuss with compliance.",
+  "points": [
+   "Scoped topics",
+   "Refusal instructions",
+   "Grounded figures only",
+   "Trust Layer",
+   "Adversarial testing",
+   "Regulatory awareness"
+  ],
+  "followups": [
+   "What is prompt injection here?",
+   "How do you evaluate agent quality?"
+  ]
+ },
+ {
+  "id": "E15",
+  "level": "expert",
+  "topic": "Data streams & ingestion",
+  "q": "A source system changes its schema (column renamed, new column). What is the impact and process?",
+  "a": "<p>Impact depends on the connector.</p>\n<ul><li>A <b>new column</b> usually needs to be added to the data stream (and the DLO field) and then mapped.</li>\n<li>A <b>renamed or removed column</b> can break ingestion or leave the old field null. Mappings, calculated insights, segments and activations that use it are affected.</li></ul>\n<p>Process:</p>\n<ol><li>Change control with the source team, with advance notice.</li>\n<li>Impact analysis: lineage from the DLO field to DMO to calculated insight, segment and activation.</li>\n<li>Implement in a sandbox: update the stream schema and mapping.</li>\n<li>Regression test: counts, calculated insight values.</li>\n<li>Deploy (DevOps data kits or packages where supported).</li></ol>\n<p>Defensive design: put a <b>view layer</b> in BigQuery so source changes are absorbed in the view while the contract with Data 360 stays stable.</p>",
+  "simple": "Treat the source table like an API contract: use a view in between, and test changes before they reach production.",
+  "example": "The fund admin renames amount to amount_eur. The view v_transactions keeps exposing amount, so Data 360 is unaffected and John's €1,300,000 stays correct.",
+  "points": [
+   "Connector-specific behaviour",
+   "Lineage impact",
+   "View layer contract",
+   "Change control + regression"
+  ],
+  "followups": [
+   "How do you deploy Data 360 changes between orgs?",
+   "How do you detect schema drift?"
+  ]
+ },
+ {
+  "id": "E16",
+  "level": "expert",
+  "topic": "Architecture",
+  "q": "How do you approach DevOps and release management for Data 360?",
+  "a": "<p>Build in a sandbox or a dedicated Data 360 development environment. Package metadata with <b>data kits</b> and packages where supported (streams, mappings, calculated insights, segments). Use change sets or the Salesforce CLI and DevOps Center for the CRM side (Flows, LWC, Apex, permission sets).</p>\n<p>Some items still need manual post-deployment steps:</p>\n<ul><li>connections and credentials</li>\n<li>identity resolution rulesets in some cases</li>\n<li>activation targets</li></ul>\n<p>Keep them in a runbook. Version-control calculated insight SQL and Flow definitions, maintain environment-specific configuration (BigQuery projects per environment), test with synthetic data, and plan the go-live order:</p>\n<ol><li>connections</li><li>streams</li><li>mappings</li><li>identity resolution</li><li>calculated insights</li><li>segments</li><li>activations and data actions</li></ol>\n<p>I verify which components are packageable in the current release.</p>",
+  "simple": "Build in a test org, package what you can, script and document the rest, and deploy in dependency order.",
+  "example": "Deploying AM360: a data kit contains the 8 BigQuery stream definitions and DMO mappings. The BigQuery connection is recreated with the production service account (am360-prod). Ruleset AM36 is created and run before the calculated insights are enabled.",
+  "points": [
+   "Data kits/packages",
+   "Manual steps runbook",
+   "Version control",
+   "Environment config",
+   "Dependency order"
+  ],
+  "followups": [
+   "What cannot be deployed automatically?",
+   "How do you test in sandboxes with Data 360?"
+  ]
+ },
+ {
+  "id": "E17",
+  "level": "expert",
+  "topic": "Snowflake, Databricks & BigQuery",
+  "q": "Compare BigQuery, Snowflake and Databricks integration with Data 360 for an architecture board.",
+  "a": "<ul><li><b>BigQuery:</b> ingestion data streams and query federation (GA). Service account JSON key or Workload Identity Federation, with 4 least-privilege roles. Data share out through Analytics Hub. Large Result Set needs a temp dataset in the same region.</li>\n<li><b>Snowflake:</b> zero copy only: query federation, file federation (Iceberg V1 through Open Catalog), data share out. Key-pair or Salesforce IDP auth. No batch ingestion connector.</li>\n<li><b>Databricks:</b> query federation through a SQL warehouse, file federation through Unity Catalog Iceberg REST, file sharing out through a UC connection. Service principal, PAT or IDP auth.</li></ul>\n<p>Common considerations:</p>\n<ul><li>region alignment</li>\n<li>network restrictions (some file federation requires public endpoints, not PrivateLink)</li>\n<li>cost on both sides</li>\n<li>freshness</li>\n<li>acceleration</li></ul>\n<p>Choose the platform the enterprise already runs. Data 360 adapts to it. I'd state that BigQuery was my hands-on platform.</p>",
+  "simple": "All three can be connected mostly without copying data. Only BigQuery also has a classic ingestion connector in this comparison.",
+  "example": "MCC (BigQuery shop): transactions are federated. If the group's parent used Databricks, unified investor profiles would be shared to Databricks through file sharing for risk analytics.",
+  "points": [
+   "Per-platform methods",
+   "Auth models",
+   "Network/region",
+   "Cost/freshness",
+   "Honest experience"
+  ],
+  "followups": [
+   "What is Iceberg and why does it matter?",
+   "Which platform would you pick for a greenfield?"
+  ]
+ },
+ {
+  "id": "E18",
+  "level": "expert",
+  "topic": "Business analysis",
+  "q": "How do you estimate and phase an Asset Management 360 implementation?",
+  "a": "<p>Break the work down by capability and estimate each:</p>\n<ul><li>discovery and design</li>\n<li>source connections</li>\n<li>modelling and mapping per object</li>\n<li>identity resolution design and testing</li>\n<li>each calculated insight</li>\n<li>each segment and activation</li>\n<li>data actions and Flows</li>\n<li>LWC</li>\n<li>agent</li>\n<li>testing</li>\n<li>deployment</li>\n<li>hypercare</li></ul>\n<p>Phase by value:</p>\n<ul><li><b>Phase 1 (MVP):</b> BigQuery + CRM ingestion, the Individual/Account model, ruleset, 5 core calculated insights, RM dashboard.</li>\n<li><b>Phase 2:</b> MCE activation, segments, data actions.</li>\n<li><b>Phase 3:</b> Agentforce, federation optimisation.</li></ul>\n<p>Add contingency for data quality and access delays (service accounts, firewall), and call out risks: licence entitlements, data quality, stakeholder availability. Estimates are ranges, refined after data profiling.</p>",
+  "simple": "Split the work into pieces, deliver the most valuable profile first, and add buffer for data surprises.",
+  "example": "MVP acceptance: an RM opens John Smith and sees €2,000,000 committed, €1,300,000 net invested, 3 funds, €500,000 opportunity and 1 open HIGH case, all reconciled to source.",
+  "points": [
+   "Work breakdown",
+   "Value-based phasing",
+   "Risks & contingency",
+   "Ranges refined after profiling"
+  ],
+  "followups": [
+   "What is usually underestimated?",
+   "How do you handle scope creep?"
+  ]
+ },
+ {
+  "id": "E19",
+  "level": "expert",
+  "topic": "Identity resolution",
+  "q": "Should identity resolution use the BigQuery investor_id as a cross-system key?",
+  "a": "<p>Only if other systems actually store it. If Sales Cloud Contacts carry an <code>Investor_Id__c</code> field and MCE carries it as an attribute, map it to <b>Party Identification</b> (Identification Number = INV-000123, Name/Type = \"AM360 Investor ID\") in every source. Then a deterministic Party Identification rule gives the strongest, lowest-risk match.</p>\n<p>Remember that number, name and type must all match exactly, and blanks never match. Formula fields on the DLO can set constant name and type values.</p>\n<p>If only BigQuery has it, it doesn't help cross-system matching. You rely on Exact Normalized email and phone plus name rules, and should consider writing the ID back to CRM as a data-quality improvement.</p>",
+  "simple": "A shared ID is the best match key, but only when every system stores it.",
+  "example": "Phase 2 adds Investor_Id__c to the Sales Cloud Contact. John's CRM record then matches BigQuery INV-000123 by Party Identification, even if his email changes.",
+  "points": [
+   "Party Identification exact on number+name+type",
+   "Formula fields for constants",
+   "Only works if shared",
+   "Write-back improves future matching"
+  ],
+  "followups": [
+   "How many identifier types would you model?",
+   "What if IDs are recycled?"
+  ]
+ },
+ {
+  "id": "E20",
+  "level": "expert",
+  "topic": "Security & governance",
+  "q": "How do you approach data quality governance for unified investor data?",
+  "a": "<p>Define data owners and stewards per domain (investor master: KYC team; transactions: fund operations). Set rules and metrics:</p>\n<ul><li>completeness (email, country)</li>\n<li>validity (ISO country, E.164 phone)</li>\n<li>uniqueness (duplicate rate)</li>\n<li>timeliness (stream freshness)</li>\n<li>consistency (CRM vs BigQuery)</li></ul>\n<p>Fix data at the source where possible, standardise in BigQuery views or batch transforms, and monitor:</p>\n<ul><li>identity resolution consolidation</li>\n<li>cluster sizes</li>\n<li>calculated insight anomalies</li>\n<li>stream failures</li></ul>\n<p>Data 360 is not a master data management system. It unifies without changing sources, so governance processes must feed corrections back.</p>",
+  "simple": "Give each dataset an owner, measure its quality, fix problems at the source, and watch the numbers.",
+  "example": "A DQ dashboard flags 3% of investors missing country_code. The KYC team fixes them in the investor master, and the next incremental refresh corrects the Dormant Investors country breakdown.",
+  "points": [
+   "Ownership",
+   "DQ dimensions & metrics",
+   "Fix at source",
+   "Monitoring",
+   "Data 360 ≠ MDM"
+  ],
+  "followups": [
+   "Is Data 360 an MDM?",
+   "Where would you standardise phone numbers?"
+  ]
+ },
+ {
+  "id": "E21",
+  "level": "expert",
+  "topic": "Architecture",
+  "q": "How would you build the Investor 360 LWC and what are the trade-offs between data access options?",
+  "a": "<p>Options:</p>\n<ol><li><b>Copy field enrichments</b> into Contact/Account fields, read with Lightning Data Service. Fast and reportable, but batch-stale.</li>\n<li><b>Related list enrichments</b> for DMO records. No code.</li>\n<li><b>Apex controller</b> querying Data 360 (Query API through ConnectApi, or data graph lookups) for live calculated insight values, funds and cases. Flexible, but consumes credits, needs error handling, caching (<code>@AuraEnabled(cacheable=true)</code>) and permission checks.</li></ol>\n<p>Design:</p>\n<ul><li>The component takes the recordId, resolves the unified individual ID through the link object, and calls one Apex method that returns a DTO.</li>\n<li>It shows KPI tiles (commitment, net invested, funds, opportunity, cases, maturity), a fund table and next-best-action hints.</li>\n<li>Handle empty and error states.</li>\n<li>Jest tests for the LWC, Apex tests with mocks.</li></ul>\n<p>The exact ConnectApi classes must be validated against the current API version.</p>",
+  "simple": "You can show copied fields (simple, slightly old) or query Data 360 live through Apex (fresh, more work).",
+  "example": "investor360Dashboard on John's Contact shows €2,000,000 committed, €1,300,000 net invested, 3 funds, €500,000 opportunity, 1 HIGH case and maturity in 104 days, with a \"Resolve CS-00001234 before Fund IV proposal\" hint.",
+  "points": [
+   "Enrichment vs live query",
+   "Link-object lookup",
+   "Caching & credits",
+   "Testing",
+   "Validate API"
+  ],
+  "followups": [
+   "How do you mock Data 360 in Apex tests?",
+   "How do you secure the Apex class?"
+  ]
+ },
+ {
+  "id": "E22",
+  "level": "expert",
+  "topic": "Segmentation & activation",
+  "q": "How do you handle segment membership changes and downstream synchronisation?",
+  "a": "<p>Each publish recalculates membership. Activation then sends the current population to the target. Depending on the target, removed members are dropped from the shared DE or file (full refresh semantics are typical for MCE shared DEs; validate per target).</p>\n<p>Downstream design matters:</p>\n<ul><li>Journey Builder entry settings (re-entry rules).</li>\n<li>Exit criteria when someone leaves the segment.</li>\n<li>Automation timing after the DE is refreshed.</li></ul>\n<p>For audit, keep segment membership history (segment membership DMOs) or snapshot the DE. To react to joins and exits as events, use data actions or Flow rather than polling segments.</p>",
+  "simple": "Every publish rebuilds the list, so downstream journeys need rules for people who join or leave.",
+  "example": "Maria Rossi engages with a webinar on 2026-12-03 and leaves Dormant Investors at the next 24h publish. The journey exit criterion removes her from the reactivation emails.",
+  "points": [
+   "Recalculated per publish",
+   "Target-specific sync semantics",
+   "Journey entry/exit design",
+   "Membership history"
+  ],
+  "followups": [
+   "How do you track segment growth over time?",
+   "What if a journey sends before the DE updates?"
+  ]
+ },
+ {
+  "id": "E23",
+  "level": "expert",
+  "topic": "Other Salesforce tools",
+  "q": "How does Data 360 relate to Financial Services Cloud in an asset management context?",
+  "a": "<p>Financial Services Cloud (FSC) provides the CRM data model and UX for wealth and asset management:</p>\n<ul><li>person accounts, households</li>\n<li>financial accounts and holdings</li>\n<li>relationship groups</li>\n<li>Action Plans</li></ul>\n<p>Data 360 complements it by unifying external data (BigQuery fund accounting, MCE engagement), computing insights and serving segments and agents.</p>\n<p>Integration: ingest FSC objects through the CRM connector (map to standard or custom DMOs; check for FSC-specific bundles or mappings). Enrich FSC records with copy fields such as Total Commitment and Engagement Score. Use data actions to create Action Plans or Tasks through Flow.</p>\n<p>The choice of where the system of record lives (holdings in FSC or in BigQuery) must be explicit to avoid double counting.</p>",
+  "simple": "FSC is the banker's CRM, and Data 360 brings in and unifies everything around it.",
+  "example": "If MCC used FSC, John's Financial Accounts would mirror his 3 commitments. Data 360 would decide whether BigQuery or FSC is the source for the €2,000,000 total, and use only one of them.",
+  "points": [
+   "FSC data model",
+   "Complementary roles",
+   "Connector & enrichment",
+   "System of record decision"
+  ],
+  "followups": [
+   "Would you store transactions in FSC?",
+   "Households and identity resolution?"
+  ]
+ },
+ {
+  "id": "E24",
+  "level": "expert",
+  "topic": "Data 360 fundamentals",
+  "q": "What are the main limitations and trade-offs of Data 360 an architect should state upfront?",
+  "a": "<ul><li><b>Latency:</b> identity resolution runs at most daily on schedule (4 runs per 24 hours), calculated insights every 1–24 hours, standard segments every 12–24 hours. Real-time features exist but are limited.</li>\n<li><b>Cost:</b> consumption-based credits for ingestion, queries, unification and activation.</li>\n<li><b>Limits:</b> rulesets, calculated insights (around 300), dimensions (10), segments by type. Docs pages disagree, so check the current limits page.</li>\n<li><b>Feature availability:</b> varies by licence, region, connector and release (federation, data spaces).</li>\n<li><b>Not an MDM or operational database:</b> it doesn't write back to sources.</li>\n<li><b>SQL dialect:</b> Hyper with calculated insight constraints.</li>\n<li><b>DevOps:</b> not everything is packageable.</li></ul>\n<p>Stating these upfront builds trust and shapes the design.</p>",
+  "simple": "It's powerful but not instant, not free, and not everything is available everywhere. Say so early.",
+  "example": "An RM expects John's new €150,000 capital call (pending) to show instantly. It appears only after settlement, ingestion and the next calculated insight run, which the design documents.",
+  "points": [
+   "Latency chain",
+   "Credits",
+   "Limits (verify)",
+   "Licence/region dependence",
+   "Not MDM"
+  ],
+  "followups": [
+   "How do you explain latency to business users?",
+   "What would make you recommend against Data 360?"
+  ]
+ },
+ {
+  "id": "E25",
+  "level": "expert",
+  "topic": "Business analysis",
+  "q": "What non-functional requirements matter most for an investor Data 360 implementation?",
+  "a": "<ul><li><b>Data freshness SLAs</b> per use case, for example RM dashboard daily and service escalation within 15 minutes.</li>\n<li><b>Accuracy:</b> reconciliation to finance within €0.</li>\n<li><b>Security:</b> least privilege, field minimisation.</li>\n<li><b>Privacy:</b> GDPR, consent, retention, erasure SLA.</li>\n<li><b>Residency:</b> EU.</li>\n<li><b>Availability</b> and dependency on source uptime (federation).</li>\n<li><b>Performance:</b> LWC loads in under 2 seconds.</li>\n<li><b>Scalability:</b> 5× growth.</li>\n<li><b>Auditability:</b> who saw what, agent logs.</li>\n<li><b>Cost ceiling:</b> credits per month.</li>\n<li><b>Maintainability:</b> documentation, DevOps.</li></ul>\n<p>Each needs a measurable acceptance criterion and a test.</p>",
+  "simple": "Beyond features, define how fresh, accurate, secure, fast and affordable the solution must be, and how you'll prove it.",
+  "example": "NFR-04: \"Investor 360 must show net invested matching the BigQuery reconciliation query for 100% of the 50-investor UAT sample (e.g., John €1,300,000).\"",
+  "points": [
+   "Measurable NFRs",
+   "Freshness & accuracy",
+   "Privacy/residency",
+   "Cost",
+   "Testable"
+  ],
+  "followups": [
+   "How do you test freshness?",
+   "Which NFR is hardest to meet with Data 360?"
+  ]
+ },
+ {
+  "id": "T01",
+  "level": "troubleshooting",
+  "topic": "Identity resolution",
+  "q": "An investor's unified profile is missing data from one source. How do you troubleshoot?",
+  "a": "<p>Work along the pipeline from source to profile:</p>\n<ol><li><b>Source:</b> does the record exist and is it in the filtered view or extract?</li>\n<li><b>Data stream:</b> last refresh status, error rows, and refresh mode (an incremental refresh misses records without updated timestamps).</li>\n<li><b>DLO:</b> query the DLO in Data Explorer for that record.</li>\n<li><b>Mapping:</b> is the DLO mapped to the right DMO, and are the required fields mapped? The Party/ID field and contact points must be mapped for identity resolution.</li>\n<li><b>Identity resolution:</b> has the ruleset run since ingestion? Does the record meet any match rule (format differences, blank values)? Check the link object for its SourceRecordId.</li>\n<li><b>Data space:</b> is the stream in the same data space?</li>\n<li><b>Display:</b> is the profile component or calculated insight showing stale data because the calculated insight hasn't refreshed?</li></ol>",
+  "simple": "Follow the data step by step until you find where it stops.",
+  "example": "John's MCE engagement is missing. The MCE stream was fine, but the email contact point wasn't mapped to ssot__ContactPointEmail__dlm, so MC-SK-104577 never matched. Mapping it and re-running AM36 linked it.",
+  "points": [
+   "Source → stream → DLO → DMO → identity resolution → calculated insight",
+   "Link object check",
+   "Mapping of contact points",
+   "Run timing",
+   "Data space"
+  ],
+  "followups": [
+   "How do you query the link object?",
+   "How long until changes appear?"
+  ]
+ },
+ {
+  "id": "T02",
+  "level": "troubleshooting",
+  "topic": "Identity resolution",
+  "q": "Duplicate unified profiles exist for the same investor. Why, and how do you fix it?",
+  "a": "<p>Common causes:</p>\n<ul><li>Match keys differ in a way the rule doesn't handle, for example Exact used instead of Exact Normalized for phone or email.</li>\n<li>The first name differs and there is no fuzzy criterion.</li>\n<li>The contact point is not mapped for one source.</li>\n<li>Party Identification type or name mismatch (they must match exactly).</li>\n<li>The ruleset hasn't run since the new data arrived.</li>\n<li>The records are in different data spaces.</li></ul>\n<p>Fix: inspect both source records' contact points and IDs side by side. Adjust the rule or mapping (or normalise in a BigQuery view), test in a sandbox, re-run, and verify the link object shows one UnifiedRecordId.</p>",
+  "simple": "The rules didn't see the records as the same, usually because of formatting, missing mappings or timing.",
+  "example": "BigQuery phone \"+353 1 555 0123\" vs CRM \"01 555 0123\": Exact Normalized may not equate a local format with E.164 without a country code. Standardising phones to E.164 upstream merged John into one profile.",
+  "points": [
+   "Exact vs normalized",
+   "Fuzzy first name",
+   "Mapping gaps",
+   "Party ID exactness",
+   "Run timing"
+  ],
+  "followups": [
+   "Why not just add a looser rule?",
+   "How do you measure duplicate rate?"
+  ]
+ },
+ {
+  "id": "T03",
+  "level": "troubleshooting",
+  "topic": "Data streams & ingestion",
+  "q": "A BigQuery data stream refresh fails. How do you investigate?",
+  "a": "<ol><li>Read the stream's refresh history and error message.</li>\n<li><b>Auth:</b> service account key expired or rotated, or Workload Identity Federation misconfigured.</li>\n<li><b>Permissions:</b> the four roles (Metadata Viewer, Job User, Data Viewer, Read Session User) at the right project or dataset level. Read Session User is needed for the Storage Read API.</li>\n<li><b>Object:</b> was the table or view renamed or deleted? Did a schema change break a mapped column?</li>\n<li><b>Data:</b> duplicate primary keys, null primary keys, type conversion errors (strings in numeric fields), timestamps out of range.</li>\n<li><b>Quota and region:</b> BigQuery quota, dataset region.</li>\n<li><b>Network:</b> VPC Service Controls blocking access.</li></ol>\n<p>Fix, run the refresh manually, and confirm the row counts.</p>",
+  "simple": "Check credentials, permissions, the table itself, then the data.",
+  "example": "After a security team rotated the am360-dc-reader key, all 8 AM360 streams failed. Uploading the new JSON key to the connection fixed them. Moving to Workload Identity Federation removes key rotation risk.",
+  "points": [
+   "Error message first",
+   "Auth/key rotation",
+   "IAM roles",
+   "Schema/PK issues",
+   "VPC SC"
+  ],
+  "followups": [
+   "How would you alert on failures?",
+   "What does Read Session User do?"
+  ]
+ },
+ {
+  "id": "T04",
+  "level": "troubleshooting",
+  "topic": "Calculated insights",
+  "q": "A calculated insight fails to save or process with a SQL error. What do you check?",
+  "a": "<ul><li><b>Aggregates:</b> every measure must be an aggregate, and every dimension must be in GROUP BY.</li>\n<li><b>Dialect:</b> functions used must exist in Data 360 SQL (Hyper). BigQuery functions such as SAFE_DIVIDE or DATE_DIFF may not.</li>\n<li><b>Names:</b> object and field API names with the correct suffixes (<code>__dlm</code>, <code>ssot__</code> prefix). Unquoted identifiers are lower-cased.</li>\n<li><b>Aliases</b> end in <code>__c</code>.</li>\n<li><b>Joins</b> reference fields with compatible types.</li>\n<li><b>Limits:</b> dimensions (at most 10) and measures (at most 50).</li>\n<li><b>Unified link object name</b> includes the ruleset ID (check the Data Model tab).</li>\n<li><b>Runtime:</b> runs over 2 hours may be terminated.</li></ul>\n<p>Test the SQL in the Query Editor first, then save.</p>",
+  "simple": "It's usually a missing GROUP BY, a wrong object name or a function Data 360 doesn't support.",
+  "example": "Net Invested failed because it referenced UnifiedLinkssotIndividual__dlm without the AM36 suffix. Using UnifiedLinkssotIndividualAm36__dlm (as shown in the Data Model tab) fixed it.",
+  "points": [
+   "Aggregate/GROUP BY rule",
+   "Hyper dialect",
+   "API names & suffixes",
+   "Limits",
+   "Test in query editor"
+  ],
+  "followups": [
+   "How do you debug wrong results vs errors?",
+   "Can you use window functions?"
+  ]
+ },
+ {
+  "id": "T05",
+  "level": "troubleshooting",
+  "topic": "Calculated insights",
+  "q": "A calculated insight returns numbers that don't match the source. How do you find the cause?",
+  "a": "<p>Typical causes:</p>\n<ul><li>Join fan-out duplicating rows (joining transactions to engagements).</li>\n<li>Status filters missing (PENDING or FAILED included).</li>\n<li>Sign logic (reversals and redemptions added instead of subtracted).</li>\n<li>Duplicate source rows from two ingested copies (BigQuery and CRM opportunities).</li>\n<li>Currency not converted.</li>\n<li>Stale data (calculated insight ran before ingestion).</li>\n<li>Identity resolution merged or split profiles.</li></ul>\n<p>Approach:</p>\n<ol><li>Pick one investor.</li>\n<li>Compute the expected value from source SQL.</li>\n<li>Run the calculated insight logic step by step in the Query Editor (row counts after each join).</li>\n<li>Compare.</li></ol>",
+  "simple": "Take one investor, calculate by hand, and compare each step of the query.",
+  "example": "A calculated insight showed John at €1,550,000 net invested. It added the reversal (+100,000) instead of subtracting it, and included the pending 150,000 minus a double-subtracted redemption. Fixing the signed CASE gives €1,300,000.",
+  "points": [
+   "One-investor reconciliation",
+   "Fan-out",
+   "Status & sign",
+   "Double ingestion",
+   "Timing"
+  ],
+  "followups": [
+   "How do you prevent double counting from two sources?",
+   "How do you test calculated insights automatically?"
+  ]
+ },
+ {
+  "id": "T06",
+  "level": "troubleshooting",
+  "topic": "Segmentation & activation",
+  "q": "A segment fails to publish. How do you troubleshoot?",
+  "a": "<ul><li>Read the publish history error.</li>\n<li><b>Dependencies:</b> a calculated insight used in the criteria failed or is being reprocessed. A DMO or field used was changed or removed.</li>\n<li><b>Limits:</b> publish frequency (at most 2 scheduled per day for standard), segment count by type, rapid segment cap.</li>\n<li><b>Activation target:</b> auth to MCE expired, BU misconfigured.</li>\n<li><b>Population:</b> the segment exceeded target limits or timed out because of complex related-object criteria. Simplify using calculated insight attributes.</li>\n<li><b>Data space and permissions</b> of the publishing user.</li></ul>\n<p>Retry with Publish Now after the fix and check the activation status.</p>",
+  "simple": "Check what the segment depends on (insights, fields, target connection), then limits.",
+  "example": "Service-Risk Investors failed because the Open Case Count calculated insight was in error after a Case DMO field rename. Fixing the calculated insight and republishing produced members John and Nordlicht.",
+  "points": [
+   "Publish history",
+   "Calculated insight/field dependencies",
+   "Limits",
+   "Target auth",
+   "Complexity"
+  ],
+  "followups": [
+   "How do you monitor segment publishes?",
+   "Why did the count drop to zero?"
+  ]
+ },
+ {
+  "id": "T07",
+  "level": "troubleshooting",
+  "topic": "Segmentation & activation",
+  "q": "Activation to Marketing Cloud Engagement succeeded but the data extension has fewer rows than the segment. Why?",
+  "a": "<ul><li>Members without the required contact point (no email) are excluded.</li>\n<li>Contact point or consent filters exclude opted-out contact points.</li>\n<li>Activation to a specific BU filters members through the Affiliation DMO.</li>\n<li>Duplicate Subscriber Keys collapse.</li>\n<li>Rapid publish uses only the last 7 days of engagement.</li>\n<li>Timing: the DE was checked before activation finished.</li></ul>\n<p>Check the activation details, the contact point mapping and the consent data, and compare a sample of missing members.</p>",
+  "simple": "Some people had no usable email, no consent, or weren't in that business unit.",
+  "example": "High-Value segment has 2 individuals (John, Lukas), but the DE has 1 row. Lukas's email contact point is flagged opted out of fund marketing, which is correct behaviour.",
+  "points": [
+   "Contact point required",
+   "Consent filtering",
+   "BU/affiliation",
+   "Subscriber key collisions",
+   "Timing"
+  ],
+  "followups": [
+   "Where do you see activation errors?",
+   "How do you include members without email?"
+  ]
+ },
+ {
+  "id": "T08",
+  "level": "troubleshooting",
+  "topic": "Data actions",
+  "q": "A data action isn't firing. What do you check?",
+  "a": "<ol><li>The data action is active, and the target (Platform Event, webhook, MCE) is configured and authorised.</li>\n<li>Primary object and conditions: does the record actually change in a way that triggers? Data actions react to record changes or streaming insights, not to static state. An existing record that already met the condition won't fire until it changes.</li>\n<li>Data freshness: has the change been ingested yet (CRM connector about 10 minutes)?</li>\n<li>For a platform event: is the subscriber Flow active, with the correct event and filter? Check the Flow's fault emails and debug logs.</li>\n<li>For a webhook: endpoint reachable, HMAC validation passing, 2xx response.</li>\n<li>Limits and errors in data action monitoring.</li></ol>",
+  "simple": "Make sure the action is on, the data actually changed, and the receiving Flow or endpoint works.",
+  "example": "Escalation didn't fire for John. Correct: his case is HIGH, not CRITICAL. In UAT, setting CS-00001234 to CRITICAL fired the event and the Flow created the escalation task.",
+  "points": [
+   "Change-driven, not state",
+   "Ingestion latency",
+   "Subscriber Flow",
+   "Webhook signature",
+   "Monitoring"
+  ],
+  "followups": [
+   "How do you test a data action end to end?",
+   "How do you replay?"
+  ]
+ },
+ {
+  "id": "T09",
+  "level": "troubleshooting",
+  "topic": "Data actions",
+  "q": "The RM receives duplicate follow-up tasks from data actions. How do you fix it?",
+  "a": "<p>Causes:</p>\n<ul><li>Multiple record updates each satisfy the condition.</li>\n<li>Both a data action and a scheduled Flow create tasks.</li>\n<li>Platform event redelivery.</li>\n<li>Several unified individuals map to the same CRM contact.</li></ul>\n<p>Fix:</p>\n<ul><li>Make the Flow idempotent (look up an existing open task by external key, or upsert into an event log with a unique key).</li>\n<li>Tighten the trigger condition (fire only on transition, for example when the previous value was below the threshold, where supported).</li>\n<li>Remove the overlapping automation.</li>\n<li>Add a cooldown period.</li></ul>",
+  "simple": "Make the receiving Flow check \"have I already done this?\" before creating anything.",
+  "example": "Sophie Martin's €900,000 opportunity changed stage twice in a day, which produced two sales follow-up tasks. With key \"OPP-FU-INV-000509-OPP-ID\", the second event is ignored.",
+  "points": [
+   "Root causes",
+   "Idempotency key",
+   "Transition conditions",
+   "Remove overlap"
+  ],
+  "followups": [
+   "Where would you store the key?",
+   "How long should the cooldown be?"
+  ]
+ },
+ {
+  "id": "T10",
+  "level": "troubleshooting",
+  "topic": "Data modelling & harmonization",
+  "q": "A mapping shows records in the DLO but the DMO is empty. Why?",
+  "a": "<ul><li>The mapping isn't saved or complete: required DMO fields, especially the primary key, aren't mapped.</li>\n<li>Mapped to a different DMO or a different data space than the one you're viewing.</li>\n<li>Processing hasn't run yet after the mapping change. It can take time, or a new refresh may be needed.</li>\n<li>Type incompatibility, such as a text date into a date field, leaves the fields null.</li>\n<li>Filtered data space membership.</li></ul>\n<p>Check the mapping canvas, the data space and the stream status. Query the DMO in Data Explorer filtered by a known ID.</p>",
+  "simple": "The link between the raw table and the model object isn't complete or hasn't processed yet.",
+  "example": "am360_commitments__dlo had 3 rows for John, but Investment_Commitment__dlm was empty because Commitment_Id__c (the primary key) wasn't mapped. Mapping it populated CMT-0451/0452/0453.",
+  "points": [
+   "Primary key mapping",
+   "Data space",
+   "Processing delay",
+   "Type compatibility"
+  ],
+  "followups": [
+   "Can one DLO map to multiple DMOs?",
+   "How do you change a mapping in production?"
+  ]
+ },
+ {
+  "id": "T11",
+  "level": "troubleshooting",
+  "topic": "Data modelling & harmonization",
+  "q": "Relationship-based segmentation returns no members even though data exists. What's wrong?",
+  "a": "<p>Usually the relationship between DMOs is missing or wrong:</p>\n<ul><li>The foreign key field (Investor_Id__c) is not related to the Individual's ID.</li>\n<li>The relationship points to the wrong field (the Unified ID instead of the source ID).</li>\n<li>Value formats differ (\"INV-000123\" vs \"000123\").</li>\n<li>Cardinality is defined wrongly.</li></ul>\n<p>Also check that the segment's Segment On entity can reach the related object through the path, and that identity resolution links the source Individual to the unified one. Validate with a Query Editor join.</p>",
+  "simple": "Data 360 can't join the tables because the relationship or key values don't line up.",
+  "example": "\"Investors with ≥ 3 funds\" through Investment_Commitment returned 0. The relationship was defined on Fund_Id__c instead of Investor_Id__c. After correcting it, John, Lukas and Nordlicht qualify.",
+  "points": [
+   "Relationship definition",
+   "Key format",
+   "Path from Segment On",
+   "Validate with join"
+  ],
+  "followups": [
+   "Why use a calculated insight instead of related-object criteria?",
+   "How do you define relationships on custom DMOs?"
+  ]
+ },
+ {
+  "id": "T12",
+  "level": "troubleshooting",
+  "topic": "Zero copy & federation",
+  "q": "Federated queries on BigQuery are slow or failing. How do you investigate?",
+  "a": "<ul><li><b>Source performance:</b> partitioning and clustering of the BigQuery table, query plan, slot contention or quota.</li>\n<li><b>Large result sets:</b> the Large Result Set option needs extra permissions and an <code>sf_temp_dataset</code> in the same region, with table expiration.</li>\n<li><b>Permissions:</b> Read Session User and Job User.</li>\n<li><b>Region mismatch</b> between datasets.</li>\n<li><b>Network:</b> VPC Service Controls.</li>\n<li><b>Usage pattern:</b> many segments scanning the full table. Use acceleration or ingest a curated aggregate.</li></ul>\n<p>Use BigQuery INFORMATION_SCHEMA.JOBS to see the queries Data 360 issues and their cost.</p>",
+  "simple": "Look at what Data 360 is asking BigQuery to do, then make BigQuery faster or cache the results.",
+  "example": "A daily Net Invested calculated insight scanned 200M unpartitioned transaction rows. Partitioning by transaction_date, clustering by investor_id and enabling acceleration cut cost and failures.",
+  "points": [
+   "Partitioning/clustering",
+   "Large result set prerequisites",
+   "Permissions/region",
+   "INFORMATION_SCHEMA.JOBS",
+   "Acceleration"
+  ],
+  "followups": [
+   "How do you attribute BigQuery cost to Data 360?",
+   "When would you switch to ingestion?"
+  ]
+ },
+ {
+  "id": "T13",
+  "level": "troubleshooting",
+  "topic": "Data streams & ingestion",
+  "q": "Engagement data isn't appearing in segments over the last 90 days. What could be wrong?",
+  "a": "<ul><li>The stream was created with the wrong category (Profile or Other instead of Engagement). The category can't be changed, so you must recreate the stream.</li>\n<li>The Event Time field is mapped to an ingestion timestamp or a field that changes.</li>\n<li>Time zone issues: timestamps not in UTC.</li>\n<li>For Rapid Publish, only the last 7 days of engagement are used.</li>\n<li>The engagement DMO isn't related to Individual.</li>\n<li>Identity resolution didn't link the engagement's party ID.</li></ul>",
+  "simple": "Engagement needs the right stream type and a correct event date, and it must link to the person.",
+  "example": "Webinar events used updated_at as event time, so all 2024 attendances looked recent. Recreating the stream with engagement_timestamp as the Event Time field fixed John's count (1 attendance in 90 days).",
+  "points": [
+   "Category immutable",
+   "Event Time correct",
+   "UTC",
+   "Rapid 7-day window",
+   "Relationship"
+  ],
+  "followups": [
+   "Why must event time be immutable?",
+   "How do you backfill engagement history?"
+  ]
+ },
+ {
+  "id": "T14",
+  "level": "troubleshooting",
+  "topic": "Sales & Service Cloud",
+  "q": "A new custom field on Opportunity isn't available in Data 360. Why?",
+  "a": "<ul><li>The Data 360 integration user lacks field-level security on the field.</li>\n<li>The field must be added to the CRM data stream (streams don't automatically add new fields; edit the stream and add them).</li>\n<li>Then map it to the DMO.</li>\n<li>Some field types may not be supported.</li>\n<li>The data appears after the next incremental refresh, or a full refresh for historical values.</li></ul>",
+  "simple": "Give the integration user access, add the field to the stream, map it, and refresh.",
+  "example": "Fund_Interest__c on OPP-7781 wasn't visible. Granting FLS to the integration user, adding the field to the Opportunity stream and mapping it made \"PE\" appear for John's €500,000 opportunity.",
+  "points": [
+   "Integration user FLS",
+   "Add field to stream",
+   "Map",
+   "Refresh"
+  ],
+  "followups": [
+   "Will historical values backfill?",
+   "How do you handle deleted fields?"
+  ]
+ },
+ {
+  "id": "T15",
+  "level": "troubleshooting",
+  "topic": "SQL",
+  "q": "A BigQuery SQL exercise gives inflated totals after joining investors, commitments and transactions. Why?",
+  "a": "<p>A join fan-out. Joining commitments (3 per investor) to transactions (several per commitment), then summing commitment_amount, repeats each commitment once per transaction.</p>\n<p>Fix by aggregating each child table to the grain you need in a CTE before joining, for example <code>WITH c AS (SELECT investor_id, SUM(commitment_amount) total FROM commitments GROUP BY 1)</code>. Alternatively, sum distinct keys carefully.</p>\n<p>Check the grain: one row per investor after the final join. The same issue applies to Data 360 calculated insights.</p>",
+  "simple": "Joining one-to-many tables repeats rows. Add up each table separately first, then join.",
+  "example": "Joined naively, John's commitments sum to far more than €2,000,000 because each commitment repeats per transaction (PE-01 has 4 transaction rows). Pre-aggregating gives €2,000,000.",
+  "points": [
+   "Grain",
+   "Fan-out",
+   "Pre-aggregate in CTE",
+   "Applies to calculated insights too"
+  ],
+  "followups": [
+   "How do you detect fan-out?",
+   "COUNT(DISTINCT) vs pre-aggregation?"
+  ]
+ },
+ {
+  "id": "T16",
+  "level": "troubleshooting",
+  "topic": "Agentforce",
+  "q": "The Investor Intelligence Agent says it can't find John Smith's data. How do you troubleshoot?",
+  "a": "<ul><li><b>Topic selection:</b> did the reasoning engine pick the right topic? Check the plan or trace in Agent Builder.</li>\n<li><b>Action inputs:</b> did the action receive the correct record ID or name? Name searches may be ambiguous (several John Smiths).</li>\n<li><b>Permissions:</b> the agent user or running user lacks access to Data 360 objects, the calculated insight or the CRM record.</li>\n<li><b>Data:</b> calculated insight not processed, profile not unified.</li>\n<li><b>Grounding:</b> the prompt template references a wrong field. The data graph or search index is not refreshed.</li></ul>\n<p>Test the action independently (run the Flow or Apex with the same input) before testing the agent.</p>",
+  "simple": "Check whether the agent picked the right tool, passed the right input, and has permission to see the data.",
+  "example": "The agent user lacked the permission set for Data 360 calculated insight objects. After granting it, \"What is John Smith's total commitment?\" returns €2,000,000.",
+  "points": [
+   "Agent trace",
+   "Action input/ambiguity",
+   "Permissions",
+   "Data freshness",
+   "Test action alone"
+  ],
+  "followups": [
+   "How do you handle ambiguous names?",
+   "How do you log agent failures?"
+  ]
+ },
+ {
+  "id": "T17",
+  "level": "troubleshooting",
+  "topic": "Marketing Cloud",
+  "q": "After activation, MCE shows duplicate subscribers for the same investor. Why?",
+  "a": "<p>The Subscriber Key written to the DE comes from the Party field of the activated contact point. If activation uses the CRM-sourced email (Party = Contact ID) but MCE historically used a legacy key (MC-SK-104577), sends through the DE create a new subscriber with a different key.</p>\n<p>Fix:</p>\n<ul><li>Align on one key strategy (Contact ID).</li>\n<li>Migrate legacy keys, or select the MC-sourced contact point for activation.</li>\n<li>Clean duplicates in All Subscribers carefully (consent and history).</li></ul>",
+  "simple": "Two different IDs were used for the same person, so Marketing Cloud treated them as two people.",
+  "example": "John is now in MCE as MC-SK-104577 and 003Wx000004JsMiAAK. The fix is to migrate to the Contact ID, keeping his unsubscribe preference.",
+  "points": [
+   "Party field determines key",
+   "Key strategy",
+   "Migration cautions"
+  ],
+  "followups": [
+   "How do you migrate subscriber keys safely?",
+   "Impact on tracking history?"
+  ]
+ },
+ {
+  "id": "T18",
+  "level": "troubleshooting",
+  "topic": "Data streams & ingestion",
+  "q": "Records deleted in BigQuery still appear in Data 360. Why?",
+  "a": "<p>An incremental refresh only picks up rows whose modified timestamp changed, so it can't see hard deletes. Options:</p>\n<ul><li>Run a periodic full refresh.</li>\n<li>Use soft-delete flags (is_deleted with updated_at) and filter them in mapping, transforms or segments.</li>\n<li>Use federation for that object so data is read live.</li></ul>\n<p>For GDPR erasure, also use the Data 360 deletion process, not just source deletion. For the CRM connector, check whether periodic full refresh is enabled (it is off by default).</p>",
+  "simple": "Incremental loads don't notice deletions. Use full refreshes, soft-delete flags or federation.",
+  "example": "A cancelled duplicate commitment CMT-0999 was hard-deleted in BigQuery but still counted in Lukas's total. A weekly full refresh on commitments removed it.",
+  "points": [
+   "Incremental blind to deletes",
+   "Full refresh/soft delete",
+   "Federation",
+   "GDPR deletion"
+  ],
+  "followups": [
+   "How often should full refresh run?",
+   "How do deletes affect unified profiles?"
+  ]
+ },
+ {
+  "id": "T19",
+  "level": "troubleshooting",
+  "topic": "Security & governance",
+  "q": "A marketer can't see a data space's segments, or an RM can't see Data 360 data on the Contact page. How do you fix access?",
+  "a": "<ul><li>Check permission sets: Data 360 role permission set plus data space access.</li>\n<li>The component or LWC is on the page layout for the right app and profile.</li>\n<li>Apex runs <code>with sharing</code> and the user has object access.</li>\n<li>Copy field enrichment target fields have FLS.</li>\n<li>Related list enrichment visibility.</li>\n<li>The user's licence includes the needed Data 360 permissions.</li></ul>\n<p>Use \"View Summary\" on the user's permissions and test as that user (Login As) in a sandbox.</p>",
+  "simple": "Usually a missing permission set, data space assignment or field permission.",
+  "example": "Priya Nair saw blank KPI tiles. The Total_Commitment__c copy field lacked FLS for the RM permission set. After granting it, John shows €2,000,000.",
+  "points": [
+   "Permission sets + data space",
+   "FLS on enriched fields",
+   "Page assignment",
+   "Login As testing"
+  ],
+  "followups": [
+   "How do you audit who has Data 360 admin?",
+   "Least privilege for marketers?"
+  ]
+ },
+ {
+  "id": "T20",
+  "level": "troubleshooting",
+  "topic": "Identity resolution",
+  "q": "Identity resolution didn't run overnight. Why?",
+  "a": "<ul><li>The schedule is at most once a day. Check that the automatic run is enabled.</li>\n<li>Runs are skipped if no source data changed.</li>\n<li>The cap of 4 runs per 24 hours was used by manual runs.</li>\n<li>Developer orgs only allow manual runs.</li>\n<li>A previous run failed (check the ruleset processing history).</li>\n<li>Upstream stream failure meant no new data.</li></ul>",
+  "simple": "It may have been skipped because nothing changed, capped, or not scheduled.",
+  "example": "The team used four manual runs testing AM36 changes during the day, so the nightly run couldn't execute. New BigQuery investors appeared unified the next day.",
+  "points": [
+   "Daily max schedule",
+   "Skip if no change",
+   "4/24h cap",
+   "Dev org manual"
+  ],
+  "followups": [
+   "How do you plan IR timing relative to calculated insights?",
+   "Can you trigger it via API?"
+  ]
+ },
+ {
+  "id": "T21",
+  "level": "troubleshooting",
+  "topic": "Calculated insights",
+  "q": "A calculated insight shows yesterday's values in a segment. Why and what do you do?",
+  "a": "<p>Calculated insights refresh on their schedule (1, 6, 12 or 24 hours) and segments use the last processed result. Check the order of the chain:</p>\n<ol><li>ingestion</li><li>identity resolution</li><li>calculated insight</li><li>segment publish</li></ol>\n<p>If the calculated insight runs before ingestion completes, it shows the previous state. Adjust schedules, or trigger \"Run now\" for testing. For truly event-driven needs, use streaming insights with data actions (not segmentation) or real-time features.</p>",
+  "simple": "The insight is calculated on a timer, so line up the timers in the right order.",
+  "example": "Sophie's opportunity was updated to €900,000 at 10:00, and the Active Opportunity Value calculated insight runs every 24 hours at 02:00. High-Potential picks her up the next morning, which is documented as expected behaviour.",
+  "points": [
+   "Schedule chain",
+   "Last processed result",
+   "Streaming insight alternative"
+  ],
+  "followups": [
+   "Can you chain calculated insights?",
+   "How do you show \"as of\" times to users?"
+  ]
+ },
+ {
+  "id": "T22",
+  "level": "troubleshooting",
+  "topic": "SQL",
+  "q": "A Data 360 query returns \"column not found\" although the field exists. Why?",
+  "a": "<ul><li>Unquoted identifiers are lower-cased in Data 360 SQL (Hyper), so mixed-case API names may need double quotes as the docs show.</li>\n<li>Missing suffix (<code>__c</code>) or prefix (<code>ssot__</code>).</li>\n<li>Querying the DLO name instead of the DMO name, or the reverse.</li>\n<li>The field exists in a different data space, or isn't mapped yet.</li>\n<li>Table alias misuse.</li></ul>\n<p>Copy exact API names from Data Explorer or the Data Model tab.</p>",
+  "simple": "Usually the name isn't exactly right: case, suffix or object.",
+  "example": "\"SELECT ssot__FirstName__c FROM ssot__Individual__dlm\" worked, but \"SELECT FirstName FROM Individual\" failed. Correct API names fixed it.",
+  "points": [
+   "Lower-casing / quoting",
+   "Suffix/prefix",
+   "DLO vs DMO",
+   "Data space"
+  ],
+  "followups": [
+   "Where do you find API names?",
+   "How do you query unified objects?"
+  ]
+ },
+ {
+  "id": "T23",
+  "level": "troubleshooting",
+  "topic": "Segmentation & activation",
+  "q": "Segment counts differ between the segment builder and the activated file in S3. Why?",
+  "a": "<ul><li>Count timing: the builder estimate vs actual publish.</li>\n<li>Activation contact point requirements and filters.</li>\n<li>Attribute mapping producing multiple rows per member (related attributes create one row per related record if configured).</li>\n<li>File splitting.</li>\n<li>Consent exclusions.</li></ul>\n<p>Compare member IDs, not just counts.</p>",
+  "simple": "Counts change because of timing, contact point rules, consent, or extra rows from related attributes.",
+  "example": "The Diversified Investors file had 9 rows for 3 members because fund-level related attributes (one row per commitment) were included. That is by design for the downstream reporting system.",
+  "points": [
+   "Estimate vs publish",
+   "Contact point/consent filters",
+   "Related attribute rows",
+   "Compare IDs"
+  ],
+  "followups": [
+   "How do you activate related attributes?",
+   "How do you validate files?"
+  ]
+ },
+ {
+  "id": "T24",
+  "level": "troubleshooting",
+  "topic": "Data streams & ingestion",
+  "q": "A CRM data stream suddenly shows far fewer records. What happened?",
+  "a": "<ul><li>The integration user lost object or record access (sharing, profile change). Rows can disappear on full refresh.</li>\n<li>A filter was added to the stream.</li>\n<li>Records were mass-deleted or archived in CRM.</li>\n<li>A full refresh after a permission change.</li>\n<li>Connection re-authorised with a different user.</li></ul>\n<p>Check the CRM audit trail, the integration user's permissions and the stream history. Restore access and run a full refresh.</p>",
+  "simple": "Usually the integration user lost access, or data was deleted or filtered in CRM.",
+  "example": "A profile change removed \"View All\" on Case for the integration user. The Service stream dropped to only cases the user owned, and Nordlicht's CRITICAL case vanished from Data 360 until access was restored.",
+  "points": [
+   "Integration user access",
+   "Filters",
+   "Deletes",
+   "Setup audit trail"
+  ],
+  "followups": [
+   "How do you protect the integration user?",
+   "How do you alert on volume drops?"
+  ]
+ },
+ {
+  "id": "T25",
+  "level": "troubleshooting",
+  "topic": "Other Salesforce tools",
+  "q": "The Investor 360 LWC is slow or throws errors. How do you troubleshoot?",
+  "a": "<ul><li>Use browser dev tools and Lightning Inspector to see which Apex call is slow.</li>\n<li>Apex debug logs: Data 360 query time, number of queries (consolidate into one DTO call), governor limits, callout or ConnectApi exceptions.</li>\n<li>Caching (<code>cacheable=true</code>).</li>\n<li>Error handling in the LWC (show a friendly message).</li>\n<li>Permissions for the running user.</li>\n<li>Data volume: show a paginated transaction list.</li></ul>\n<p>Consider copy field enrichments for headline KPIs so the page doesn't query live for every view.</p>",
+  "simple": "Find which server call is slow, reduce and cache queries, and handle errors gracefully.",
+  "example": "investor360Dashboard made 6 separate Data 360 queries for John. Consolidating into one Apex method returning commitment, net invested, funds, opportunity, cases and maturity cut load time below 2 seconds.",
+  "points": [
+   "Inspector & debug logs",
+   "Consolidate queries",
+   "Caching",
+   "Error states",
+   "Copy fields for KPIs"
+  ],
+  "followups": [
+   "How do you unit test it?",
+   "How do you secure the Apex?"
+  ]
+ }
+]

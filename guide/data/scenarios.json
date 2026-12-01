@@ -1,0 +1,402 @@
+[
+ {
+  "title": "RM sees two John Smith profiles",
+  "area": "Identity resolution",
+  "situation": "Priya Nair opens John Smith in Sales Cloud. The Investor 360 component shows commitments of €2,000,000 but no marketing engagement. A second unified profile holds the MCE engagement for \"Jon Smith\".",
+  "testing": "Systematic identity resolution debugging and understanding of match methods.",
+  "answer": "<p><b>Approach:</b> go through the link object to see which source records sit in each unified profile, then compare their match keys.</p>\n<ol><li>The MCE record has first name \"Jon\" and email john.smith@example.com.</li>\n<li>Check the email contact point mapping for the MCE stream. If it is unmapped, rules can't use the email.</li>\n<li>Check the rules: Rule 1, Exact Normalized email + Exact last name, should match if the email is mapped.</li>\n<li>Add Rule 2 with Fuzzy first name (Medium) + Exact last name + Exact Normalized phone, to cover cases without a shared email.</li>\n<li>Re-run AM36 in the sandbox, then production. Verify one UnifiedRecordId with 3 link rows. Set Source Priority for first name with BigQuery first so \"John\" shows.</li></ol>\n<p><b>Trade-off:</b> fuzzy matching increases recall but adds false-merge risk, so always pair it with an exact criterion.</p>",
+  "pitfalls": [
+   "Adding a phone-only rule",
+   "Editing source data in MCE to \"fix\" the name only",
+   "Assuming Data 360 merges source records"
+  ],
+  "followups": [
+   "How would you prove no new false merges occurred?",
+   "What reconciliation rule picks the first name?"
+  ]
+ },
+ {
+  "title": "Fund administrator acquisition",
+  "area": "Architecture",
+  "situation": "MCC acquires a smaller manager whose investor data lives in a third-party fund administration system with SFTP CSV exports. 30% of investors overlap with MCC. Go-live in 10 weeks.",
+  "testing": "Ingestion choice, overlap handling, phasing under time pressure.",
+  "answer": "<ul><li><b>Ingestion:</b> SFTP or cloud storage connector (or BigQuery staging) with daily CSV files, primary keys, and an upsert/full refresh strategy.</li>\n<li><b>Model:</b> map to the same DMOs as MCC data. Add Party Identification type \"Admin Investor ID\".</li>\n<li><b>Identity resolution:</b> overlap resolution through Exact Normalized email + name. Test with a labelled overlap sample.</li>\n<li><b>Governance:</b> check that consent and legal basis carry over (the transfer agreement, privacy notice). Consider a separate data space until the legal entity merger completes.</li>\n<li><b>Phasing:</b>\n<ul><li>Weeks 1–2: profiling</li>\n<li>Weeks 3–5: streams and mapping</li>\n<li>Weeks 6–7: identity resolution testing</li>\n<li>Weeks 8–9: calculated insights and segments UAT</li>\n<li>Week 10: go-live</li></ul></li>\n<li><b>Risk:</b> double counting commitments if the same fund position appears in both systems.</li></ul>",
+  "pitfalls": [
+   "Merging data spaces before legal approval",
+   "Assuming consent transfers automatically",
+   "No overlap testing"
+  ],
+  "followups": [
+   "How would you dedupe commitments across systems?",
+   "What if file formats change?"
+  ]
+ },
+ {
+  "title": "GDPR erasure request across federated data",
+  "area": "Security & governance",
+  "situation": "Maria Rossi asks MCC to delete all her personal data. Her transactions are federated from BigQuery, her profile is ingested, and she was activated to MCE last week.",
+  "testing": "Understanding of where data lives under ingestion and federation, and of downstream propagation.",
+  "answer": "<ol><li>Log the request and verify identity (DPO process).</li>\n<li><b>Sources:</b> delete or anonymise in BigQuery (federated data disappears from Data 360 queries automatically, but check acceleration caches), CRM and MCE (contact deletion).</li>\n<li><b>Data 360:</b> submit a deletion request through the Data 360 privacy/consent API process (validate the current API). This removes ingested records and the unified profile.</li>\n<li><b>Downstream:</b> re-publish segments, and confirm she leaves the Dormant segment and shared DE. Check exported files in S3.</li>\n<li>Keep only the minimal records required for legal retention, for example AML or transaction records under regulatory retention. Erasure may be partial. Document it.</li></ol>",
+  "pitfalls": [
+   "Deleting only in Data 360",
+   "Forgetting acceleration caches and exported files",
+   "Ignoring regulatory retention obligations"
+  ],
+  "followups": [
+   "How do you prove completion?",
+   "What about backups?"
+  ]
+ },
+ {
+  "title": "Net invested figure disputed by finance",
+  "area": "Calculated insights",
+  "situation": "Finance says Data 360 shows John at €1,450,000 invested while their report shows €1,300,000.",
+  "testing": "Business definition clarity and calculated insight debugging.",
+  "answer": "<p>€1,450,000 is gross settled contributions. €1,300,000 is net invested (contributions − reversal €100,000 − redemption €50,000).</p>\n<ol><li>Confirm definitions with finance, then document them in the metric dictionary.</li>\n<li>Fix the calculated insight to use signed conditional aggregation on SETTLED transactions.</li>\n<li>Rename measures clearly (Gross Contributions, Paid-in €1,350,000, Net Invested €1,300,000).</li>\n<li>Reconcile 50 investors against finance SQL.</li>\n<li>Communicate the change, and label the LWC tooltips.</li></ol>",
+  "pitfalls": [
+   "Arguing about which number is right",
+   "Subtracting distributions without agreement",
+   "Changing the calculated insight without regression testing segments"
+  ],
+  "followups": [
+   "How does the High-Value segment change?",
+   "How would you version metric definitions?"
+  ]
+ },
+ {
+  "title": "Zero copy not available in the org",
+  "area": "Zero copy & federation",
+  "situation": "The design assumed BigQuery query federation, but the client's Data 360 org doesn't show the federation option for BigQuery.",
+  "testing": "Not assuming entitlements; fallback design.",
+  "answer": "<ol><li>Validate the entitlement: check the connector options in Setup, the licence/edition and the region (federation is commercial GA), and raise it with the Salesforce account team.</li>\n<li>Meanwhile, design an ingestion fallback: BigQuery data streams with incremental refresh on updated_at, using the same service account roles.</li>\n<li>Re-estimate storage and credits.</li>\n<li>Keep the BigQuery view layer so switching to federation later is a connection change plus a mapping review.</li>\n<li>Record the decision and risk in the design document.</li></ol>",
+  "pitfalls": [
+   "Promising zero copy without checking",
+   "Building a custom export pipeline unnecessarily",
+   "Not updating cost estimates"
+  ],
+  "followups": [
+   "What changes in freshness?",
+   "How would you migrate later?"
+  ]
+ },
+ {
+  "title": "Activation lands in the wrong business unit",
+  "area": "Marketing Cloud",
+  "situation": "The High-Value Investors activation creates a shared DE visible to the parent BU, but the Private Markets BU journey can't see it.",
+  "testing": "MCE BU structure and activation target design.",
+  "answer": "<p>Shared DEs created on a child BU are visible to the parent (EID), not to siblings. Check which MID the activation target uses.</p>\n<p>Fix:</p>\n<ul><li>Configure a target dedicated to the Private Markets BU (recommended: one BU per target).</li>\n<li>Make sure the Affiliation DMO maps Subscriber Key to MID correctly, so BU filtering includes the members.</li>\n<li>Re-activate, then test journey entry with John's row.</li></ul>",
+  "pitfalls": [
+   "Copying the DE manually each week",
+   "Using one target for all BUs",
+   "Ignoring affiliation data"
+  ],
+  "followups": [
+   "How is Subscriber Key determined?",
+   "What about consent per BU?"
+  ]
+ },
+ {
+  "title": "Service escalation storm after backfill",
+  "area": "Data actions",
+  "situation": "A Service Cloud backfill updated 12,000 historical cases. The escalation data action fired thousands of events and RMs got hundreds of tasks.",
+  "testing": "Event-driven design, idempotency, operational controls.",
+  "answer": "<p><b>Immediately:</b> deactivate the data action or the subscriber Flow, and bulk-close the incorrect tasks using the event log keys.</p>\n<p><b>Root cause:</b> the action triggers on record change, and the condition didn't check that the case is currently open and recently changed.</p>\n<p><b>Fix:</b></p>\n<ul><li>Conditions: Priority = CRITICAL AND Status ≠ CLOSED.</li>\n<li>Flow idempotency key per case.</li>\n<li>A \"suppress automation\" flag or deactivation window during data loads.</li>\n<li>Rate monitoring with alerts.</li>\n<li>Add backfill scenarios to the test plan.</li></ul>",
+  "pitfalls": [
+   "Deleting all tasks without traceability",
+   "Blaming Data 360 for \"bugs\"",
+   "No load-time suppression process"
+  ],
+  "followups": [
+   "How would you test with volume?",
+   "Platform event limits?"
+  ]
+ },
+ {
+  "title": "Agent asked for investment advice",
+  "area": "Agentforce",
+  "situation": "In UAT an RM asks the Investor Intelligence Agent: \"John has €650k unfunded. Should he commit €500k more to Fund IV?\" The agent produced a recommendation.",
+  "testing": "Guardrails, regulatory awareness, testing.",
+  "answer": "<ol><li>Treat it as a severity-1 defect.</li>\n<li>Add explicit topic instructions that prohibit recommendations and suitability judgements, with a standard refusal and an option to create a compliance review task.</li>\n<li>Remove any action or prompt template that generates \"recommendations\".</li>\n<li>Restrict the output to factual profile data: commitment €2,000,000, unfunded €650,000, open HIGH case, opportunity €500,000.</li>\n<li>Build an adversarial test suite (paraphrases, injection through case text) and re-test. Get compliance sign-off.</li>\n<li>Monitor logs after go-live.</li></ol>",
+  "pitfalls": [
+   "Relying on the LLM to \"know\" the rules",
+   "Only fixing the exact prompt tested",
+   "No compliance involvement"
+  ],
+  "followups": [
+   "How do you detect prompt injection?",
+   "What next-best-action suggestions are acceptable?"
+  ]
+ },
+ {
+  "title": "Dormant segment includes active investors",
+  "area": "Segmentation & activation",
+  "situation": "The Dormant Investors segment (no engagement in 90 days) includes Lukas Becker, who attended a webinar on 2026-11-03.",
+  "testing": "Engagement data modelling and segment logic debugging.",
+  "answer": "<p>Check:</p>\n<ul><li>Is the webinar stream an Engagement category with engagement_timestamp as Event Time?</li>\n<li>Is the webinar DMO related to Individual, and did identity resolution link Lukas's webinar party ID?</li>\n<li>Does the segment criterion include all engagement DMOs, or only Email Engagement?</li>\n<li>Is the calculated insight for last engagement date stale?</li></ul>\n<p>The fix is usually a \"Last Engagement Date\" calculated insight across all engagement sources (MAX timestamp), with the segment based on it. Validate that Maria is the only member as of 2026-12-01.</p>",
+  "pitfalls": [
+   "Hard-coding exclusions",
+   "Only checking email data",
+   "Ignoring identity resolution linkage"
+  ],
+  "followups": [
+   "How would you include CRM activities as engagement?",
+   "Rapid vs standard for this segment?"
+  ]
+ },
+ {
+  "title": "Institutional investor merged with employee",
+  "area": "Identity resolution",
+  "situation": "Nordlicht Pensionskasse AG's generic mailbox investors@nordlicht-pk.example appears on 6 employee Contacts in CRM. After identity resolution, one unified individual contains all six employees.",
+  "testing": "Over-matching root cause and model separation.",
+  "answer": "<p>Root cause: a shared email used as an exact match key.</p>\n<p>Fix:</p>\n<ul><li>Exclude generic mailboxes from matching (upstream flag, or a separate non-matching field).</li>\n<li>Require a name criterion alongside email.</li>\n<li>Keep the institution as an Account with LEI Party Identification.</li>\n<li>Re-run and verify 6 separate individuals related to the Account.</li>\n<li>Add a negative test and cluster-size monitoring (alert on any cluster with more than 5 source records).</li>\n<li>Assess impact: did activations send to merged profiles?</li></ul>",
+  "pitfalls": [
+   "Deleting the email from CRM entirely",
+   "Using fuzzy rules to fix it",
+   "Not assessing what was activated"
+  ],
+  "followups": [
+   "How do you find other over-merged clusters?",
+   "Should Anna Weber link to the Account in IR?"
+  ]
+ },
+ {
+  "title": "Calculated insight timing breaks morning RM briefing",
+  "area": "Calculated insights",
+  "situation": "RMs get an 08:00 briefing email listing Maturity Candidates, but newly booked commitments from yesterday are missing.",
+  "testing": "Pipeline scheduling across ingestion, IR, calculated insights and segments.",
+  "answer": "<p>Map the actual timeline (in UTC):</p>\n<ol><li>BigQuery batch completes at 03:00</li>\n<li>Stream refresh</li>\n<li>Identity resolution</li>\n<li>Upcoming Maturity calculated insight</li>\n<li>Segment publish</li>\n<li>Activation</li>\n<li>MCE automation at 07:00</li></ol>\n<p>Reorder the schedules so each runs after its dependency, with buffers. Check whether identity resolution was skipped. Consider Rapid Publish (1 or 4 hours) for this segment. Add monitoring that alerts if the calculated insight hasn't processed by 06:00.</p>",
+  "pitfalls": [
+   "Running everything hourly",
+   "Ignoring UTC",
+   "No monitoring"
+  ],
+  "followups": [
+   "What if BigQuery batch is late?",
+   "Could a data action replace the batch?"
+  ]
+ },
+ {
+  "title": "Credit consumption spikes",
+  "area": "Architecture",
+  "situation": "Data 360 credit consumption doubled this month and the client wants an explanation.",
+  "testing": "Cost-awareness and operational analysis.",
+  "answer": "<ul><li>Review the consumption breakdown by feature (Digital Wallet / consumption cards; verify the current UI): ingestion, federated queries, segments, calculated insights, data actions.</li>\n<li>Correlate with changes. Typical culprits:\n<ul><li>a new hourly full refresh</li>\n<li>segments switched to rapid</li>\n<li>a calculated insight changed to 1-hour refresh</li>\n<li>federated objects queried without acceleration</li>\n<li>an LWC making live queries on every page view</li></ul></li>\n<li>Remediate with incremental refresh, appropriate schedules, acceleration and caching.</li>\n<li>Set budgets and alerts, and add cost to the change-approval checklist.</li></ul>",
+  "pitfalls": [
+   "Guessing without data",
+   "Cutting refreshes that break SLAs",
+   "Ignoring LWC query patterns"
+  ],
+  "followups": [
+   "How do you forecast credits for new use cases?",
+   "Who owns cost governance?"
+  ]
+ },
+ {
+  "title": "Requirement: complete investor profile for RMs",
+  "area": "Business analysis",
+  "situation": "The Head of Distribution says: \"We want relationship managers to see a complete investor profile combining investment history, sales opportunities, marketing engagement and service issues.\"",
+  "testing": "Requirements engineering end to end.",
+  "answer": "<ol><li><b>Clarify:</b> which RMs, individuals and institutions, freshness, which metrics, where shown (Sales Cloud page, mobile), consent, regions, success measure.</li>\n<li><b>Requirements:</b> user stories, for example \"As an RM I see total commitment, net invested, funds, opportunity, open cases and maturity on the Contact page\".</li>\n<li><b>NFRs:</b> daily freshness, under 2 seconds load, EU residency, least privilege.</li>\n<li><b>Solution:</b>\n<ul><li>sources: BigQuery, CRM, MCE</li>\n<li>model: Individual/Account plus custom fund DMOs</li>\n<li>identity resolution: ruleset AM36</li>\n<li>10 calculated insights</li>\n<li>surfacing: LWC and enrichments</li>\n<li>agent: phase 3</li></ul></li>\n<li><b>Acceptance:</b> John shows €2,000,000 / €1,300,000 / 3 funds / €500,000 / 1 HIGH case / 104 days.</li>\n<li><b>Test cases:</b> include negatives (Nordlicht contacts not merged).</li></ol>",
+  "pitfalls": [
+   "Jumping straight to configuration",
+   "No measurable acceptance criteria",
+   "Ignoring institutional investors"
+  ],
+  "followups": [
+   "What are your top 5 clarifying questions?",
+   "How do you prioritise?"
+  ]
+ },
+ {
+  "title": "Snowflake question from a data-platform-heavy interviewer",
+  "area": "Snowflake, Databricks & BigQuery",
+  "situation": "The interviewer's company uses Snowflake. They ask how you would deliver AM360 on Snowflake, knowing your lab used BigQuery.",
+  "testing": "Honest framing plus transferable architecture knowledge.",
+  "answer": "<p>Start with the honest framing: \"My hands-on build used BigQuery. The design transfers; here are the Snowflake specifics.\"</p>\n<ul><li>The Snowflake connector is zero copy only: query federation, file federation (Iceberg through Open Catalog/Polaris; V1, no views), and data share out.</li>\n<li>Auth is key-pair or Salesforce IDP/OIDC, with USAGE on warehouse, database and schema plus SELECT.</li>\n<li>Federate transactions and commitments. Consider acceleration for heavily used objects.</li>\n<li>Size the warehouse for Data 360 query load and keep it in the same region.</li>\n<li>Share unified profiles and calculated insights back to Snowflake for analytics.</li>\n<li>Validate connector options in the org.</li></ul>",
+  "pitfalls": [
+   "Claiming Snowflake production experience",
+   "Saying Snowflake has a batch ingestion connector",
+   "Ignoring warehouse cost"
+  ],
+  "followups": [
+   "What is Iceberg file federation?",
+   "How would identity resolution work on federated data?"
+  ]
+ },
+ {
+  "title": "LWC shows different numbers than the agent",
+  "area": "Agentforce",
+  "situation": "For John, the LWC shows a €1,300,000 net invested while the agent says €1,350,000.",
+  "testing": "Single source of truth for metrics across channels.",
+  "answer": "<p>The agent is likely using a different field or a prompt template that computes paid-in (€1,350,000), or a stale data graph.</p>\n<p>Fix: both channels read the same calculated insight measure (Net_Invested__c). The agent action returns named, labelled metrics. Refresh the data graph schedule to align, and add a cross-channel consistency test to UAT.</p>",
+  "pitfalls": [
+   "Letting the LLM calculate metrics",
+   "Different definitions per channel",
+   "No consistency test"
+  ],
+  "followups": [
+   "How do data graph refreshes work?",
+   "Where should business logic live?"
+  ]
+ },
+ {
+  "title": "Opportunity double counting",
+  "area": "Data modelling & harmonization",
+  "situation": "After enabling the Sales Cloud starter bundle, Total Active Opportunity Value for John doubled to €1,000,000.",
+  "testing": "Source-of-record decisions.",
+  "answer": "<p>The Option B BigQuery opportunities stream is still mapped to ssot__Opportunity__dlm alongside the CRM Opportunity stream. Both copies of OPP-7781 are counted.</p>\n<p>Fix: choose Sales Cloud as the system of record, unmap or disable the BigQuery opportunities stream, and re-run the calculated insight. Document the rule \"one source per entity\" in the mapping matrix.</p>",
+  "pitfalls": [
+   "Using DISTINCT on amounts",
+   "Keeping both \"for safety\"",
+   "Not documenting the source of record"
+  ],
+  "followups": [
+   "When would you keep both sources?",
+   "How do you detect duplicates across sources?"
+  ]
+ },
+ {
+  "title": "Consent changes mid-journey",
+  "area": "Security & governance",
+  "situation": "John unsubscribes from fund marketing on Monday. The Maturity Candidates segment published on Sunday, and the MCE journey sends on Tuesday.",
+  "testing": "Consent latency across systems.",
+  "answer": "<p>MCE honours its own unsubscribe and suppression at send time, so the Tuesday email is suppressed if the unsubscribe was captured in MCE.</p>\n<p>If he unsubscribed through the CRM preference centre, it must sync to MCE (Marketing Cloud Connect or Data 360 consent DMOs) before the send. Design: the preference centre writes to the system the sender checks, consent DMOs are refreshed before publish, and journeys use exit criteria based on consent. In MC Next, consent is checked per contact point at send.</p>",
+  "pitfalls": [
+   "Relying only on Data 360 segment refresh",
+   "Ignoring channel-specific suppression",
+   "No audit log"
+  ],
+  "followups": [
+   "How fast must opt-outs apply legally?",
+   "How do you test this?"
+  ]
+ },
+ {
+  "title": "Million-row engagement backfill",
+  "area": "Data streams & ingestion",
+  "situation": "Marketing wants three years of MCE engagement history (80 million events) loaded for scoring.",
+  "testing": "Volume planning and engagement data design.",
+  "answer": "<ul><li>Clarify the need: the engagement score uses 90 days, so is three years necessary? Maybe for trend analysis only.</li>\n<li>Options: bulk-load history through the Ingestion API or cloud storage, or keep history in BigQuery and federate.</li>\n<li>Check that the Event Time is correct, partition the load into batches, and monitor credits.</li>\n<li>Expect calculated insight runtime to grow, so filter calculated insights by date.</li>\n<li>Remember Rapid Publish only uses 7 days of engagement.</li></ul>",
+  "pitfalls": [
+   "Loading everything without a use case",
+   "Wrong event time",
+   "Calculated insights scanning all history"
+  ],
+  "followups": [
+   "How do you estimate credits?",
+   "How would you archive older data?"
+  ]
+ },
+ {
+  "title": "Webhook data action security review",
+  "area": "Data actions",
+  "situation": "Security asks how the webhook data action to MCC's internal alerting service is secured.",
+  "testing": "Integration security knowledge.",
+  "answer": "<ul><li>Data 360 webhook targets use an HMAC secret. The receiver verifies the signature on each request.</li>\n<li>HTTPS only, with an allow-listed endpoint.</li>\n<li>Minimal payload, without unnecessary PII such as date of birth.</li>\n<li>Secret rotation.</li>\n<li>The receiver dedupes by event ID and logs every event.</li>\n<li>Rate limiting.</li>\n<li>Monitoring for failures.</li></ul>\n<p>Alternative: a platform event plus Flow keeps the processing inside Salesforce.</p>",
+  "pitfalls": [
+   "Unsigned endpoints",
+   "Sending full profiles",
+   "No rotation process"
+  ],
+  "followups": [
+   "Webhook vs platform event?",
+   "How do you handle receiver downtime?"
+  ]
+ },
+ {
+  "title": "Performance of segment on related objects",
+  "area": "Segmentation & activation",
+  "situation": "A segment \"investors with a settled capital call in PE funds in the last 12 months and an open opportunity\" times out.",
+  "testing": "Segment design optimisation.",
+  "answer": "<p>Deep related-object criteria across transactions, funds and opportunities are expensive. Move the logic into calculated insights:</p>\n<ul><li>PE_Calls_12M__c: SUM or COUNT of settled CAPITAL_CALL with Asset_Class PRIVATE_EQUITY in the last 365 days</li>\n<li>Active_Opp_Value__c</li></ul>\n<p>Then segment on those two attributes. Validate the members (John: PE call TXN-9002 on 2025-09-10 is more than 12 months before 2026-12-01, so it depends on the window; check the calculated insight).</p>",
+  "pitfalls": [
+   "Increasing timeouts",
+   "Exporting to Excel",
+   "Duplicating logic in many segments"
+  ],
+  "followups": [
+   "When are related-object criteria fine?",
+   "How do calculated insight refreshes affect segment freshness?"
+  ]
+ },
+ {
+  "title": "Data residency challenge for AI",
+  "area": "Agentforce",
+  "situation": "The DPO asks whether investor data sent to the LLM leaves the EU and whether it is retained.",
+  "testing": "Trust Layer knowledge and honest verification.",
+  "answer": "<ul><li>The Einstein Trust Layer provides zero data retention agreements with LLM providers, secure retrieval, toxicity detection and audit.</li>\n<li>Model hosting location and the geo-aware routing options depend on the Salesforce offering and region. Verify with current Salesforce documentation and the account team.</li>\n<li>Minimise the data in prompts (only the needed metrics).</li>\n<li>Document this in the DPIA.</li>\n<li>Configure audit trail retention.</li></ul>",
+  "pitfalls": [
+   "Claiming guaranteed EU processing without checking",
+   "Sending full profiles to the LLM",
+   "No DPIA"
+  ],
+  "followups": [
+   "What does zero data retention mean?",
+   "How is the audit trail stored?"
+  ]
+ },
+ {
+  "title": "Copy field enrichment overwrote CRM data",
+  "area": "Sales & Service Cloud",
+  "situation": "After enabling a copy field enrichment for Total Commitment, the RM-entered field \"Estimated AUM\" on Contacts was overwritten.",
+  "testing": "Enrichment behaviour and change control.",
+  "answer": "<p>Copy field enrichments overwrite the target field when you map to an existing field. Restore the values from backup or field history.</p>\n<p>Then create dedicated fields (Total_Commitment_DC__c), make them read-only to users, and document them. Add an enrichment-mapping review to change control.</p>",
+  "pitfalls": [
+   "Mapping to user-maintained fields",
+   "No backup",
+   "No field naming convention"
+  ],
+  "followups": [
+   "How often do enrichments refresh?",
+   "Related list vs copy field?"
+  ]
+ },
+ {
+  "title": "Multi-currency investors",
+  "area": "Calculated insights",
+  "situation": "MCC launches a USD share class. Some commitments are in USD and the High-Value threshold is €1M.",
+  "testing": "Currency normalisation.",
+  "answer": "<ul><li>Decide the reporting currency (EUR) and the rate source and date (spot at as-of date, or commitment-date rate). Get finance sign-off.</li>\n<li>Implement conversion upstream in BigQuery (FX table join) or in the calculated insight (TRY_CONVERT_CURRENCY in multi-currency orgs; validate).</li>\n<li>Store both the original and the converted amount.</li>\n<li>Show the currency in the LWC and agent.</li>\n<li>Re-validate segment members.</li></ul>",
+  "pitfalls": [
+   "Summing mixed currencies",
+   "Undocumented FX rates",
+   "Converting at different dates in different places"
+  ],
+  "followups": [
+   "Upstream vs calculated insight conversion?",
+   "How do you handle FX revaluation?"
+  ]
+ },
+ {
+  "title": "Production go-live readiness review",
+  "area": "Architecture",
+  "situation": "You are asked to run the go-live readiness review for AM360 tomorrow.",
+  "testing": "Delivery maturity.",
+  "answer": "<p>Checklist:</p>\n<ul><li>Production connections (service account am360-prod, least-privilege roles)</li>\n<li>Streams green with counts reconciled</li>\n<li>Mappings and relationships validated</li>\n<li>Ruleset AM36 tested (positive and negative)</li>\n<li>Calculated insights reconciled (John's numbers)</li>\n<li>Segments published with expected members</li>\n<li>Activation to the correct BU</li>\n<li>Data actions idempotent and monitored</li>\n<li>Permission sets assigned</li>\n<li>Consent verified</li>\n<li>Runbook and monitoring</li>\n<li>Rollback plan (deactivate activations and data actions)</li>\n<li>Hypercare roster</li>\n<li>UAT sign-off</li></ul>",
+  "pitfalls": [
+   "Skipping negative IR tests",
+   "No rollback for automations",
+   "Unclear support ownership"
+  ],
+  "followups": [
+   "What is your rollback plan?",
+   "What do you monitor in week 1?"
+  ]
+ },
+ {
+  "title": "Interviewer challenges your self-rating",
+  "area": "Certification & career",
+  "situation": "You rated Identity Resolution 8/10. The interviewer asks you to explain how you would handle 5% false merges in production.",
+  "testing": "Defending ratings with depth; honesty.",
+  "answer": "<p>Structure: impact assessment (activations, privacy), root cause through the link object and cluster sizes, rule and data fixes, re-run limits, regression tests, monitoring.</p>\n<p>Be honest about the context: \"I did this with a labelled test set in a lab, not at production volume.\" If you can't go deep, adjust the rating openly. Credibility is worth more than the number.</p>",
+  "pitfalls": [
+   "Inflated ratings without examples",
+   "Generic answers",
+   "Defensiveness"
+  ],
+  "followups": [
+   "What rating would you give Snowflake and why?",
+   "Describe your hardest IR issue."
+  ]
+ }
+]

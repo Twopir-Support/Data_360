@@ -1,0 +1,103 @@
+<section class="chapter" id="l12" data-group="Levels" data-num="L12" data-title="Advanced Architecture & Troubleshooting">
+<header class="chapter-head">
+  <div class="eyebrow">Level 12 · Architect and production-support level</div>
+  <h1>Advanced Architecture, Security and Troubleshooting</h1>
+  <p class="lead">This chapter covers what separates a consultant who has configured Data 360 (formerly Data Cloud) from one who can run it in production. It covers data spaces, governance, privacy, data residency, large volumes, performance and freshness, then a systematic troubleshooting method with realistic incidents, monitoring, release management and the trade-offs you should be able to defend.</p>
+</header>
+
+<aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Limits, deployable component types and monitoring screens change between releases, and some features are licence-dependent. Numbers in this chapter come from the current Data 360 Limits and Guidelines page as of December 2026. Re-check that page before you quote a limit to a client. Navigation paths are typical and labels may differ in your org.</p></aside>
+
+<h2 id="l12-data-spaces">Data spaces and multi-source architecture</h2>
+<p>A <b>data space</b> is a logical partition of data, metadata and processes inside one Data 360 instance. Data streams, DMO data, identity resolution, Calculated Insights, segments and activations can be scoped to a data space, and users get access through permissions. Every org has a <b>default</b> data space, which can be renamed but not deleted. The number of additional data spaces depends on your licence (standard includes one; extra spaces are an add-on).</p>
+<div class="grid2">
+<div class="card"><h4>Use a separate data space when</h4><ul><li>Brands or regions must not see each other's customers (for example MCC's retail brand versus its institutional business)</li><li>Legal or contractual separation is required (a distribution partner's data)</li><li>Different identity rules make sense per population</li><li>Marketing teams must not activate each other's audiences</li></ul></div>
+<div class="card"><h4>Stay in one data space when</h4><ul><li>The business wants one view of a customer across brands</li><li>Separation can be met with permission sets and field-level security</li><li>You want to avoid duplicating streams, rulesets and insights</li><li>The licence includes only the default data space</li></ul></div>
+</div>
+<div class="diagram"><p class="diagram-t">Multi-source, multi-data-space pattern (illustrative)</p>
+<div class="flow">
+<div class="node src"><b>BigQuery</b><small>Investment data (all brands)</small></div>
+<div class="node crm"><b>Sales/Service Cloud</b><small>One org, two business units</small></div>
+<div class="node mc"><b>MCE</b><small>Two business units</small></div>
+</div>
+<div class="flow"><span class="arr">↓ streams land once as DLOs; data space filters decide which rows each space can use</span></div>
+<div class="flow">
+<div class="node dc"><b>Data space: Institutional</b><small>Accounts, Unified Account ruleset, institutional segments</small></div>
+<div class="node dc"><b>Data space: Private Wealth</b><small>Individuals, Individual ruleset AM36, retail segments</small></div>
+</div></div>
+<aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p>
+<p>Data spaces are a governance tool, not a performance tool. Each space has its own identity resolution and insights, so the same person can have two unified profiles in two spaces. Decide early: moving objects between spaces later means rework. For Asset Management 360 the MVP uses only the default data space.</p></aside>
+
+<h3>Multi-source design principles</h3>
+<ul>
+<li><b>One system of record per entity.</b> Commitments come from BigQuery; opportunities from Sales Cloud. Never ingest the same business object from two sources into the same DMO without a deduplication rule.</li>
+<li><b>Stable primary keys.</b> If two sources can produce the same key value, prefix it with the source (for example <code>BQ-INV-000123</code>) or use composite keys in a formula field.</li>
+<li><b>Source lineage.</b> Keep a source system field on every DMO record (data source / data source object fields) so you can trace and filter.</li>
+<li><b>Harmonize once.</b> Normalize countries, currencies and statuses at the earliest sensible layer (BigQuery views or batch data transforms) rather than in every CI.</li>
+</ul>
+
+<h2 id="l12-governance">Data governance, access control and permission sets</h2>
+<div class="tbl"><table><thead><tr><th>Control</th><th>What it governs</th><th>Asset Management 360 use</th></tr></thead><tbody>
+<tr><td>Data 360 permission sets</td><td>Who can administer, build, segment or only view Data 360 features. Standard sets include admin, marketing manager/specialist and data-aware user roles; names vary by release.</td><td>3 admins; 2 marketing managers; RMs have no Data 360 app access and see data through CRM</td></tr>
+<tr><td>Data space membership</td><td>Which partition a user can work in</td><td>Default only (MVP)</td></tr>
+<tr><td>CRM sharing and field-level security</td><td>Who sees the Contact/Account and the copied enrichment fields</td><td>RM sees own team's investors; date of birth hidden from marketing</td></tr>
+<tr><td>Apex <code>with sharing</code> / <code>WITH USER_MODE</code></td><td>Enforce user permissions in custom code</td><td>Investor360Controller checks Contact access before querying Data 360</td></tr>
+<tr><td>Data governance policies / tagging (where licensed)</td><td>Classify sensitive fields and restrict their use</td><td>Tag date of birth, KYC status and risk profile as sensitive <span class="tag org">Validate in org</span></td></tr>
+<tr><td>Integration users</td><td>Connector identities</td><td>BigQuery service account limited to dataset read roles; CRM connector integration user with read-only object permissions</td></tr>
+<tr><td>Agent user</td><td>What Agentforce can read and do</td><td>Read metrics, create Tasks; no export, no record deletion</td></tr>
+</tbody></table></div>
+<p><b>Governance operating model</b>: a data owner per source, a metric owner per CI (named in the metric catalogue), a change advisory process for match rules (a rule change can re-merge thousands of profiles), and a quarterly access review of Data 360 admin rights.</p>
+
+<h2 id="l12-privacy">Data privacy, consent and data residency</h2>
+<div class="grid2">
+<div class="card"><h4>Privacy</h4><ul>
+<li>Data minimisation: ingest only fields with a purpose. Date of birth is needed for KYC in BigQuery but not for segmentation, so don't map it.</li>
+<li>Data subject requests: Data 360 supports deletion and access requests for profile data (through the Consent API and data deletion features). Plan propagation to activated destinations, which you must delete from separately.</li>
+<li>Pseudonymise where possible in activations; send only the attributes the journey needs.</li></ul></div>
+<div class="card"><h4>Consent</h4><ul>
+<li>Model consent with the consent DMOs: Contact Point Consent, Data Use Purpose, Data Use Legal Basis, Engagement Channel Type Consent, Communication Subscription Consent, Privacy Consent Log.</li>
+<li>Consent belongs to the <b>contact point</b> (an email address), not to the Unified Individual. John may consent on john.smith@example.com but not on another address.</li>
+<li>Filter activations to opted-in contact points; respect MCE unsubscribes as well.</li></ul></div>
+<div class="card"><h4>Data residency</h4><ul>
+<li>Data 360 data is stored in the region of the org's instance (Hyperforce region). Confirm with Salesforce that it meets EU residency requirements.</li>
+<li>Keep the BigQuery dataset in the EU. Federation means queries execute in BigQuery, but results still flow into Data 360 processing.</li>
+<li>Check where generative AI processing happens for Agentforce (Trust Layer, model region) with compliance.</li></ul></div>
+<div class="card"><h4>Financial services specifics</h4><ul>
+<li>MiFID II: don't let segments or agents imply suitability advice.</li>
+<li>Record keeping: retain agent conversation logs per policy.</li>
+<li>Segregate marketing consent from contractual communications (capital call notices are contractual, not marketing).</li></ul></div>
+</div>
+
+<h2 id="l12-dq">Data quality at scale</h2>
+<div class="tbl"><table><thead><tr><th>Problem</th><th>Detection</th><th>Prevention</th></tr></thead><tbody>
+<tr><td>Duplicate primary keys in source</td><td>DLO count lower than source; <code>GROUP BY pk HAVING COUNT(*) &gt; 1</code> in BigQuery</td><td>Enforce uniqueness in the source view; alert on duplicates before the stream runs</td></tr>
+<tr><td>Inconsistent codes (<code>CANCELLED</code>/<code>CANCELED</code>)</td><td>Distinct-value profiling</td><td>Map codes to a canonical list in a view or batch transform</td></tr>
+<tr><td>Bad emails and phones</td><td>Regex profiling; contact point null rates</td><td>Normalize (E.164 phone format, lower-case email); route invalid records back to the data owner</td></tr>
+<tr><td>Orphan foreign keys</td><td>LEFT JOIN checks</td><td>Load parents before children; referential checks in the BigQuery pipeline</td></tr>
+<tr><td>Generic match values (info@, 000000)</td><td>Frequency profiling of match keys</td><td>Blank them out for identity purposes using a formula field or view</td></tr>
+<tr><td>Stale <code>updated_at</code></td><td>Rows changed but not picked up by incremental refresh</td><td>Pipeline must update <code>updated_at</code> on every change; periodic full refresh for safety</td></tr>
+</tbody></table></div>
+
+<h2 id="l12-ldv">Large data volumes, query performance and freshness</h2>
+<h3>Designing for millions of records</h3>
+<ul>
+<li><b>Incremental over full refresh</b>: full refreshes reprocess everything, cost credits and take longer. Use incremental with a reliable last-modified column.</li>
+<li><b>Pre-aggregate high-volume history</b>: 500M transactions don't need to be ingested row by row if RMs only need monthly totals. Aggregate in BigQuery (or with a batch data transform) and ingest the aggregate. Federate the detail if needed.</li>
+<li><b>Federation with acceleration</b>: for very large external tables, query federation avoids copies; acceleration caches results in a DLO for performance. Remember that every federated query still runs, and is billed, in the source warehouse.</li>
+<li><b>Lean DMOs</b>: map the fields you use. Every mapped field is stored, processed and scanned.</li>
+<li><b>Identity resolution cost</b>: fuzzy rules and many match rules increase processing. Start with deterministic rules and add fuzzy rules only where profiling shows value.</li>
+<li><b>Calculated Insights</b>: filter early (date windows), avoid joins that fan out (join through the link object once, then aggregate), and keep runs well under the 2-hour termination threshold.</li>
+<li><b>Segments</b>: prefer CI attributes over deep related-object traversals when a segment is evaluated often.</li>
+</ul>
+
+<h3>Freshness chain and where latency comes from</h3>
+<div class="tbl"><table><thead><tr><th>Layer</th><th>Typical latency</th><th>Lever</th></tr></thead><tbody>
+<tr><td>Source pipeline (BigQuery load)</td><td>Your schedule</td><td>Move load earlier; micro-batch</td></tr>
+<tr><td>BigQuery ingestion stream</td><td>Hourly to monthly schedule</td><td>Hourly schedule, or federation for live reads</td></tr>
+<tr><td>CRM connector</td><td>~10 min incremental; streaming mode near real time</td><td>Enable streaming for Case</td></tr>
+<tr><td>Ingestion API (streaming)</td><td>Processed about every 3 min</td><td>For event sources that need low latency</td></tr>
+<tr><td>Identity resolution</td><td>Scheduled at most daily; ≤ 4 runs per 24 h</td><td>Real-time identity features with real-time data graphs (licence and feature dependent)</td></tr>
+<tr><td>Calculated Insights</td><td>1, 6, 12 or 24 h schedules</td><td>Streaming insights for engagement windows (but not for segmentation)</td></tr>
+<tr><td>Segments</td><td>Standard 12/24 h; Rapid 1/4 h; Real-time</td><td>Rapid publish for MCE / file storage targets</td></tr>
+</tbody></table></div>
+<aside class="callout interview"><p class="callout-t">How to explain this in an interview</p>
+<p>"Freshness is a chain: the slowest link wins. If the business wants an alert within 15 minutes when a CRITICAL case opens, I wouldn't route it through daily identity resolution and a daily CI. I'd stream the Case object and trigger a data action from the DMO change, and I'd use an investor identifier that already exists on the Case."</p></aside>

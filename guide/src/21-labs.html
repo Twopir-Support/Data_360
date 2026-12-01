@@ -157,3 +157,135 @@ done</code></pre>
   <h4>Troubleshooting</h4><ul><li><b>Wrong category chosen:</b> delete the stream and DLO (after removing mappings) and recreate it. The category can't be edited.</li><li><b>Incremental option missing:</b> the source has no usable last-modified datetime, or the connector doesn't offer incremental for that object. Add <code>updated_at</code> to the view.</li><li><b>Duplicate-key behaviour:</b> if a source has duplicate primary keys, upserts overwrite each other. Fix it with a deduplicated view (<a href="#sqlx-a10">SQL A10</a>).</li></ul>
   <details class="qa"><summary>Interview: what happens after you create a data stream?</summary><div class="qa-body"><p>Data 360 creates a Data Lake Object holding the source schema, connects it to the source through the connection, and runs ingestion on the schedule or refresh mode. Records land in the DLO, upserted by primary key. The stream itself doesn't make the data usable for profiles. I still have to map the DLO to DMOs, set relationships, and include the profile data in identity resolution. I monitor the stream's run history and record counts.</p></div></details>
   <details class="qa"><summary>Interview: Full Refresh versus Incremental?</summary><div class="qa-body"><p>Full Refresh replaces all data in the DLO on each run. It is simple but costly at volume, and deletions in the source disappear automatically. Incremental fetches only rows changed since the last run, using a last-modified datetime. It is cheaper and fresher, but needs a reliable timestamp and a plan for deletes, such as a soft-delete flag or a periodic full refresh.</p></div></details>
+
+  <!-- ============ LAB 4 ============ -->
+  <h2 id="labs-4">Lab 4 · DLO validation</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">Data 360 org</span> · About 30 minutes</p>
+  <dl class="kv"><dt>Objective</dt><dd>Prove that each Data Lake Object holds exactly what BigQuery holds before you start mapping.</dd><dt>Prerequisites</dt><dd>Lab 3 streams have run at least once.</dd></dl>
+  <ol class="steps">
+    <li><b>Open Data Explorer</b><span class="path">Data Cloud app › Data Explorer</span>. Choose object type <i>Data Lake Object</i> and select <code>am360_transactions__dlo</code> (or whatever your DLO is called).</li>
+    <li><b>Filter to John</b>Filter <code>investor_id = INV-000123</code>. You should see nine transactions, including the PENDING one (DLOs hold everything; filtering happens in CIs).</li>
+    <li><b>Reconcile counts in Query Editor</b>Run a count per DLO and compare it with BigQuery.
+<pre class="code" data-lang="data 360 sql" data-note="illustrative — validate object/field names in org"><code>SELECT COUNT(*) AS rows_total,
+       SUM(CASE WHEN transaction_status__c = 'SETTLED' THEN 1 ELSE 0 END) AS settled_rows
+FROM am360_transactions__dlo</code></pre></li>
+    <li><b>Spot-check types</b>Confirm that <code>amount</code> is numeric (sums are correct), dates aren't shifted by time zones, and leading zeros in IDs are intact.</li>
+  </ol>
+  <h4>Expected result</h4><p>Counts match BigQuery exactly. John has 9 transaction rows, 3 commitment rows and 1 investor row in the individuals DLO.</p>
+  <h4>Validation checklist</h4><ul class="check"><li>Row count per DLO equals the BigQuery <code>COUNT(*)</code>.</li><li>John's commitment amounts sum to 2,000,000 in the DLO.</li><li>The <code>engagement_timestamp</code> values match the source (watch for UTC conversion).</li><li>No unexpected NULL columns, which would mean a field wasn't selected in the stream.</li></ul>
+  <h4>Troubleshooting</h4><ul><li><b>Fewer rows than source:</b> look for duplicate primary keys collapsing on upsert, a failed run in the stream history, or filters in the view.</li><li><b>Dates off by one:</b> a time-zone conversion of DATE to DateTime. Keep business dates as Date type.</li><li><b>Columns empty:</b> the field was added to the view after the stream was created. Add the new field to the stream (schema change).</li></ul>
+  <details class="qa"><summary>Interview: what is the difference between a DLO and a DMO?</summary><div class="qa-body"><p>A DLO is the physical storage of ingested data in its source shape: one per data stream, with source column names. A DMO is a logical, harmonized object in the Customer 360 data model (Individual, Contact Point Email, or a custom Fund DMO) that DLO fields are mapped onto. Several DLOs from different sources can map into one DMO. Identity resolution, CIs and segments work on DMOs.</p></div></details>
+  <details class="qa"><summary>Interview: how do you validate ingestion?</summary><div class="qa-body"><p>I compare record counts between source and DLO, check primary-key uniqueness, spot-check known records (our test investor John Smith), check data types and time zones, and review stream run history for errors. Only then do I map to DMOs. Otherwise, mapping problems and ingestion problems get mixed up.</p></div></details>
+
+  <!-- ============ LAB 5 ============ -->
+  <h2 id="labs-5">Lab 5 · DMO creation and mapping</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">Data 360 org</span> · About 90 minutes</p>
+  <dl class="kv"><dt>Objective</dt><dd>Map each DLO to standard or custom DMOs according to the source-to-target matrix in <a href="#l4">Level 4</a>.</dd><dt>Prerequisites</dt><dd>Lab 4 validated. The Level 4 mapping matrix is open.</dd></dl>
+  <ol class="steps">
+    <li><b>Map investors (individuals) to Individual</b>Open the individuals data stream and choose <i>Start / Review mapping</i>. Map <code>investor_id → ssot__Individual__dlm.ssot__Id__c</code>, first name, last name and date of birth.</li>
+    <li><b>Map contact points from the same DLO</b>In the same mapping canvas, map <code>email → Contact Point Email.Email Address</code> and <code>phone → Contact Point Phone.Telephone Number</code>. Set each contact point's ID (for example a formula <code>investor_id + '-EMAIL'</code>) and set <b>Party</b> = <code>investor_id</code> so the contact point links to the Individual.</li>
+    <li><b>Map institutions to Account and Party Identification</b>Map the institutions DLO to <code>ssot__Account__dlm</code> (ID, name, country). Map the LEI to <code>ssot__PartyIdentification__dlm</code> with Identification Number = LEI, Identification Name = "Legal Entity Identifier", Party Identification Type = "LEI" (formula fields), and Party = investor_id.</li>
+    <li><b>Create custom DMOs</b><span class="path">Data Model › New › Custom Data Model Object</span>. Create <code>Fund</code> (category Other, primary key Fund_Id), <code>Investment_Commitment</code> and <code>Investment_Transaction</code>. You can also create a custom DMO directly from a DLO in the mapping screen, which copies its fields.</li>
+    <li><b>Map facts</b>Map commitments → <code>Investment_Commitment__dlm</code> and transactions → <code>Investment_Transaction__dlm</code>, keeping <code>Investor_Id__c</code> and <code>Fund_Id__c</code> as foreign-key fields. Option B: map engagements → <code>Investor_Engagement__dlm</code> (Engagement category).</li>
+    <li><b>Save and check mapping status</b>Required fields (primary keys, and Party on contact points) must be mapped before you can save.</li>
+  </ol>
+  <h4>Configuration details (excerpt)</h4>
+  <div class="tbl"><table><thead><tr><th>DLO field</th><th>DMO.field</th><th>Note</th></tr></thead><tbody>
+    <tr><td>investor_id</td><td>ssot__Individual__dlm.ssot__Id__c</td><td>Primary key</td></tr>
+    <tr><td>first_name / last_name</td><td>ssot__FirstName__c / ssot__LastName__c</td><td>Used by name match rules</td></tr>
+    <tr><td>email</td><td>ssot__ContactPointEmail__dlm.ssot__EmailAddress__c</td><td>Party = investor_id</td></tr>
+    <tr><td>phone</td><td>ssot__ContactPointPhone__dlm (telephone number)</td><td>Store in E.164 if possible</td></tr>
+    <tr><td>legal_entity_identifier</td><td>ssot__PartyIdentification__dlm (identification number)</td><td>Type "LEI"</td></tr>
+    <tr><td>commitment_amount</td><td>Investment_Commitment__dlm.Commitment_Amount__c</td><td>Number</td></tr>
+    <tr><td>transaction_type</td><td>Investment_Transaction__dlm.Transaction_Type__c</td><td>Text</td></tr>
+  </tbody></table></div>
+  <p class="muted">Standard DMO field API names are shown in the guide's naming pattern. Confirm the exact names in the Data Model tab.</p>
+  <h4>Expected result</h4><p>Individual, Contact Point Email, Contact Point Phone, Account, Party Identification, Fund, Investment Commitment and Investment Transaction DMOs all hold records.</p>
+  <h4>Validation checklist</h4><ul class="check"><li>In Data Explorer (DMO view), Individual <code>INV-000123</code> exists with first name John.</li><li>A Contact Point Email row exists with Party = INV-000123.</li><li>Nordlicht exists as an Account, <b>not</b> as an Individual.</li><li>Investment Commitment shows 3 rows for INV-000123 totalling 2,000,000.</li></ul>
+  <h4>Troubleshooting</h4><ul><li><b>Can't save mapping:</b> a required field (primary key, or Party on a contact point) isn't mapped.</li><li><b>Data type mismatch:</b> a DLO Text field mapped to a DMO Number field. Fix the type in the stream, or use a transform.</li><li><b>DMO has no records:</b> the mapping was saved but the stream hasn't run since. Run a refresh, or wait for the next schedule.</li></ul>
+  <details class="qa"><summary>Interview: when do you use a custom DMO instead of a standard one?</summary><div class="qa-body"><p>I use a standard DMO when the business meaning really matches, for example Individual, Contact Point Email, Account, Opportunity or Case, because standard objects work with identity resolution, starter bundles and many features. When there's no semantic equivalent, such as funds, commitments or fund transactions, I create custom DMOs rather than forcing the data into a standard object whose fields mean something else. Forcing a commitment into Opportunity, for example, would confuse anyone reading the model and break pipeline reporting.</p></div></details>
+  <details class="qa"><summary>Interview: why must contact points have a Party field?</summary><div class="qa-body"><p>Party links the contact point to its Individual (or Account). Identity resolution uses contact points to match people, and activation picks the contact point whose Party becomes the subscriber identity. Without Party, the email floats unattached and can't contribute to unification or activation.</p></div></details>
+
+  <!-- ============ LAB 6 ============ -->
+  <h2 id="labs-6">Lab 6 · Relationship configuration</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">Data 360 org</span> · About 30 minutes</p>
+  <dl class="kv"><dt>Objective</dt><dd>Define DMO relationships so segments, data graphs and CIs can navigate from an investor to commitments, funds and transactions.</dd><dt>Prerequisites</dt><dd>Lab 5.</dd></dl>
+  <ol class="steps">
+    <li><b>Open a custom DMO</b><span class="path">Data Model › Investment_Commitment › Relationships › Edit</span>.</li>
+    <li><b>Add relationships</b><code>Investment_Commitment.Investor_Id__c → Individual.Id</code> (many-to-one) and <code>Investment_Commitment.Fund_Id__c → Fund.Fund_Id__c</code> (many-to-one).</li>
+    <li><b>Repeat for transactions</b><code>Investment_Transaction.Commitment_Id__c → Investment_Commitment</code> (N:1), plus Investor and Fund (N:1).</li>
+    <li><b>Engagement (Option B)</b><code>Investor_Engagement.Investor_Id__c → Individual</code> (N:1).</li>
+    <li><b>Check the standard relationships</b>Contact Point Email/Phone → Individual through Party, and Party Identification → Individual/Account through Party.</li>
+  </ol>
+  <div class="diagram"><p class="diagram-t">Relationship map for Lab 6</p>
+    <div class="flow"><div class="node dc"><b>Individual</b><small>INV-000123</small></div><span class="arr">1 ← N</span><div class="node dc"><b>Investment Commitment</b><small>CMT-0451..53</small></div><span class="arr">N → 1</span><div class="node dc"><b>Fund</b><small>FND-PE-01 …</small></div></div>
+    <div class="flow"><div class="node dc"><b>Investment Commitment</b></div><span class="arr">1 ← N</span><div class="node dc"><b>Investment Transaction</b><small>TXN-9001..9009</small></div><span class="arr">·</span><div class="node dc"><b>Contact Point Email/Phone</b><small>Party → Individual</small></div></div></div>
+  <h4>Expected result</h4><p>In the segment builder, starting from Unified Individual, you can drill into Investment Commitment → Fund attributes.</p>
+  <h4>Validation checklist</h4><ul class="check"><li>Every relationship shows the correct cardinality (N:1 from fact to dimension).</li><li>The segment builder attribute library shows Fund fields under the related path.</li><li>Profile Explorer for John shows related commitments, if the profile view is configured to show them.</li></ul>
+  <h4>Troubleshooting</h4><ul><li><b>Related attributes missing in the segment builder:</b> the relationship is missing, or it points the wrong direction or cardinality.</li><li><b>Can't create a relationship:</b> the field types don't match (Text versus Number), or the target field isn't the target's primary key.</li><li><b>Empty related results:</b> the key values don't match, for example <code>INV-000123</code> versus <code>inv-000123</code>, or a trailing space.</li></ul>
+  <details class="qa"><summary>Interview: how do you model a many-to-many relationship in Data 360?</summary><div class="qa-body"><p>The same way as in relational design: with a bridge object. Investors and funds are many-to-many, so Investment Commitment is the bridge, with N:1 relationships to both Individual and Fund. The bridge also carries the facts of the relationship, such as amount, date and status.</p></div></details>
+  <details class="qa"><summary>Interview: a related-object segment returns nobody. What do you check?</summary><div class="qa-body"><p>I check, in order: whether the relationship exists with the right cardinality; whether the key values really match (case, padding, prefixes); whether the related DMO has data and the stream has run; whether the source IDs link through identity resolution to the unified profile I'm segmenting on; and whether the segment's data space matches.</p></div></details>
+
+  <!-- ============ LAB 7 ============ -->
+  <h2 id="labs-7">Lab 7 · Identity resolution</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">Data 360 org (Developer orgs: manual runs only)</span> · About 60 minutes plus processing time</p>
+  <dl class="kv"><dt>Objective</dt><dd>Unify John Smith's BigQuery, Sales Cloud and Marketing Cloud records into one Unified Individual without merging Nordlicht with Anna Weber.</dd><dt>Prerequisites</dt><dd>Labs 5–6. For the full cross-source test, Lab 13's CRM ingestion plus a Marketing Cloud (or simulated CSV) source containing Subscriber Key <code>MC-SK-104577</code>, email <code>john.smith@example.com</code> and first name "Jon".</dd></dl>
+  <ol class="steps">
+    <li><b>Create the ruleset</b><span class="path">Identity Resolutions › New › Individual</span>. Set the ruleset ID to <code>AM36</code>. It can't be changed later and becomes part of object names, so confirm the resulting names in the Data Model tab.</li>
+    <li><b>Add match rule 1: email</b>Contact Point Email address, method <b>Exact Normalized</b>. Optionally combine it with last name (Exact) to reduce shared-mailbox false positives.</li>
+    <li><b>Add match rule 2: name + phone</b>First name <b>Fuzzy</b> (medium precision) + last name Exact + phone <b>Exact Normalized</b>. This catches "Jon" versus "John".</li>
+    <li><b>Add match rule 3: Party Identification</b>(Optional) For external IDs such as a CRM cross-reference: number, name and type must all match exactly.</li>
+    <li><b>Set reconciliation rules</b>Default: <b>Last Updated</b> (map last-modified dates). Override first name with <b>Source Priority</b> (Sales Cloud &gt; BigQuery &gt; Marketing Cloud), so "Jon" from Marketing Cloud never wins.</li>
+    <li><b>Protect institutions</b>Don't add the institutions' generic emails (<code>info@…</code>) or switchboard numbers as Individual contact points. Nordlicht is an Account, and Individual rulesets never consider Accounts. Optionally create a separate <b>Account</b> ruleset matching on Party Identification (LEI). Fuzzy matching isn't available on Account fields.</li>
+    <li><b>Run</b>Save and run the ruleset. Remember the limit of up to 4 runs in 24 hours. Developer orgs are manual only.</li>
+  </ol>
+  <h4>Expected result</h4>
+  <div class="tbl"><table><thead><tr><th>Source record</th><th>ID</th><th>Matched by</th><th>Unified Individual</th></tr></thead><tbody>
+    <tr><td>BigQuery investor</td><td>INV-000123</td><td>Email (normalized)</td><td rowspan="3">One unified ID, for example <code>UI-…</code></td></tr>
+    <tr><td>Sales Cloud Contact</td><td>003Wx000004JsMiAAK</td><td>Email (normalized) + phone</td></tr>
+    <tr><td>MC subscriber</td><td>MC-SK-104577</td><td>Email (normalized)</td></tr>
+    <tr><td>Anna Weber (Nordlicht CIO)</td><td>Individual</td><td>Own email</td><td>Separate unified individual</td></tr>
+    <tr><td>Nordlicht Pensionskasse AG</td><td>Account</td><td>— (Account ruleset only)</td><td>Unified Account</td></tr>
+  </tbody></table></div>
+  <h4>Validation checklist</h4><ul class="check"><li>The ruleset summary shows a consolidation rate (source profiles ÷ unified profiles) greater than 1.</li><li>In Profile Explorer, searching "John Smith" returns <b>one</b> profile with three linked source records.</li><li>The unified first name is "John", not "Jon".</li><li>Anna Weber is not linked to the Nordlicht Account or to any other person.</li><li>The link object (<code>UnifiedLinkssotIndividualAm36__dlm</code>) has 3 rows pointing to John's unified ID.</li></ul>
+  <h4>Troubleshooting</h4><ul><li><b>John is still three profiles:</b> the emails aren't mapped to Contact Point Email with Party set, the rule uses Exact instead of Exact Normalized, or the ruleset hasn't run since ingestion.</li><li><b>Unrelated people merged:</b> a shared value such as <code>info@</code> or a family phone matches on its own. Make the rule stricter (email + last name) or remove generic values upstream.</li><li><b>Run button greyed out:</b> the daily run limit has been reached or a run is in progress.</li></ul>
+  <details class="qa"><summary>Interview: explain match rules versus reconciliation rules.</summary><div class="qa-body"><p>Match rules decide <i>which</i> source profiles are the same person. Each rule is a set of conditions that must all be true, for example normalized email, or fuzzy first name plus exact last name plus normalized phone. If any rule matches, the records join. Reconciliation rules decide <i>which value wins</i> on the unified profile when sources disagree: Last Updated, Most Frequent or Source Priority, set per object and overridable per field. Source data is never changed.</p></div></details>
+  <details class="qa"><summary>Interview: how do you avoid merging a company with its employee?</summary><div class="qa-body"><p>Model them as different entities: the company as an Account with its LEI in Party Identification, and the employee as an Individual related to the Account. Individual rulesets only unify Individuals, so they can't merge the two. I also keep shared identifiers, such as generic mailboxes and switchboard numbers, out of Individual contact points, and I test with known pairs such as Nordlicht and Anna Weber.</p></div></details>
+
+  <!-- ============ LAB 8 ============ -->
+  <h2 id="labs-8">Lab 8 · Calculated Insights</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">Data 360 org</span> · About 90 minutes</p>
+  <dl class="kv"><dt>Objective</dt><dd>Build and validate the core project CIs: Total Commitment, Net Invested, Number of Funds, Active Opportunity Value, Engagement Score, Open Case Count and Nearest Maturity.</dd><dt>Prerequisites</dt><dd>Lab 7 (unified objects exist). The SQL is in <a href="#l6">Level 6</a> and <a href="#sqlx">SQL Exercises</a>.</dd></dl>
+  <ol class="steps">
+    <li><b>Prototype in Query Editor</b>Paste the CI SQL (for example from <a href="#sqlx-i03">I3</a>), replace object names with those in your org, and run it. Check John's row.</li>
+    <li><b>Create the CI</b><span class="path">Calculated Insights › New › Create with SQL</span>. Paste the query. Data 360 detects dimensions and measures from the aliases.</li>
+    <li><b>Review dimensions and measures</b>Dimension: <code>unified_individual_id__c</code>. Measures: for example <code>net_invested__c</code> and <code>total_distributions__c</code>. Set the data types and display names.</li>
+    <li><b>Schedule</b>Choose a refresh of 1, 6, 12 or 24 hours. Use 24 hours for the lab to save credits. Remember that runs over 2 hours may be terminated.</li>
+    <li><b>Activate and run</b>Save and activate, then wait for the first successful run.</li>
+    <li><b>Validate</b>Query the <code>__cio</code> object for John and compare it with BigQuery (<a href="#sqlx-a05">A5</a>).</li>
+  </ol>
+  <h4>Expected result for John</h4>
+  <div class="tbl"><table><thead><tr><th>CI measure</th><th class="num">Expected</th></tr></thead><tbody>
+    <tr><td>total_commitment__c</td><td class="num">2,000,000</td></tr><tr><td>net_invested__c</td><td class="num">1,300,000</td></tr><tr><td>total_distributions__c</td><td class="num">80,000</td></tr><tr><td>fund_count__c</td><td class="num">3</td></tr><tr><td>active_opportunity_value__c</td><td class="num">500,000</td></tr><tr><td>engagement_score_90d__c</td><td class="num">33 (on 2026-12-01)</td></tr><tr><td>open_case_count__c</td><td class="num">1</td></tr><tr><td>nearest_maturity_date__c</td><td class="num">2027-03-15</td></tr>
+  </tbody></table></div>
+  <h4>Validation checklist</h4><ul class="check"><li>Each CI's last run status is Success.</li><li>John's values match BigQuery exactly.</li><li>The number of rows in each CI equals the number of unified profiles that have source rows.</li><li>The PENDING TXN-9007 is not included (net invested is not 1,450,000).</li></ul>
+  <h4>Troubleshooting</h4><ul><li><b>Values doubled or tripled:</b> fan-out from joining two fact DMOs, or joining the link object without restricting to the right source. Aggregate separately.</li><li><b>CI won't save:</b> a non-aggregated column isn't in GROUP BY, an alias is missing the <code>__c</code> suffix, or the query uses an unsupported function (for example a BigQuery-only function).</li><li><b>John missing from the CI:</b> his source IDs aren't linked through the unified link object (check IR), or the join uses the wrong ID field.</li><li><b>Engagement score differs from BigQuery:</b> the CI uses today's date while BigQuery uses the fixed 2026-12-01.</li></ul>
+  <details class="qa"><summary>Interview: Calculated Insight versus Data Transform?</summary><div class="qa-body"><p>A Calculated Insight produces aggregated metrics (measures) by dimensions, usually per unified profile. It is used in segments, enrichments, data actions and APIs. A Data Transform reshapes or cleans data and writes the result to DLOs: batch transforms are visual joins, aggregates and filters on a schedule, and streaming transforms are one SQL statement running continuously. I use a transform to prepare data, for example splitting or standardizing records, and a CI to measure behaviour, such as net invested or engagement score.</p></div></details>
+  <details class="qa"><summary>Interview: how did you validate your CIs?</summary><div class="qa-body"><p>For each CI I wrote an independent BigQuery query that calculated the expected value. I compared results for test personas such as John Smith (€2M committed, €1.3M net invested, 3 funds), checked edge cases like pending transactions and reversals, and compared row counts with unified profile counts.</p></div></details>
+
+  <!-- ============ LAB 9 ============ -->
+  <h2 id="labs-9">Lab 9 · SQL practice</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">BigQuery (free tier) + optional Data 360 Query Editor</span> · 3–5 hours across the week</p>
+  <dl class="kv"><dt>Objective</dt><dd>Become fluent in the SQL you'll be tested on and learn where BigQuery and Data 360 SQL differ.</dd><dt>Prerequisites</dt><dd>Lab 2 dataset loaded.</dd></dl>
+  <ol class="steps">
+    <li><b>Beginner block</b>Complete <a href="#sqlx-b01">B1–B11</a> without opening the solutions. Time yourself (target: under 5 minutes each).</li>
+    <li><b>Intermediate block</b>Complete <a href="#sqlx-i01">I1–I12</a>. For each one, write down one thing that changes when it becomes a CI.</li>
+    <li><b>Advanced block</b>Complete <a href="#sqlx-a01">A1–A12</a>. Explain fan-out and the LEFT JOIN/WHERE trap out loud.</li>
+    <li><b>Port four queries</b>Convert I3, I4, I7 and I10 to Data 360 SQL and run them in Query Editor. Record every syntax change you had to make.</li>
+    <li><b>Whiteboard drill</b>Ask a colleague for a random exercise and write it on paper, without autocomplete, in under 10 minutes.</li>
+  </ol>
+  <h4>Expected result</h4><p>All cast values match the expected outputs. You have a personal list of dialect differences.</p>
+  <h4>Validation checklist</h4><ul class="check"><li>Net invested for John = 1,300,000 on your first attempt.</li><li>You can explain WHERE versus HAVING, INNER versus LEFT JOIN, and RANK versus DENSE_RANK.</li><li>Four queries run in Query Editor (if you have an org).</li></ul>
+  <h4>Troubleshooting</h4><ul><li><b>Different numbers:</b> you used <code>CURRENT_DATE()</code> instead of 2026-12-01, or forgot the status filter.</li><li><b>Query Editor errors on BigQuery functions:</b> expected. Rewrite them using the dialect table.</li></ul>
+  <details class="qa"><summary>Interview: write a query for investors in three or more funds.</summary><div class="qa-body"><p>Group commitments by investor, filter to ACTIVE, and use <code>HAVING COUNT(DISTINCT fund_id) &gt;= 3</code>. I'd mention using DISTINCT so two commitments to the same fund aren't counted twice. See <a href="#sqlx-i04">I4</a>.</p></div></details>
+  <details class="qa"><summary>Interview: is Data 360 SQL the same as BigQuery SQL?</summary><div class="qa-body"><p>No. BigQuery uses GoogleSQL. Data 360 SQL runs on the Hyper engine with a PostgreSQL-like dialect. Function names, date arithmetic and supported features differ, and Calculated Insights add rules: aggregated measures, dimensions in GROUP BY and <code>__c</code> aliases. I prototype in Query Editor and check the SQL reference.</p></div></details>
