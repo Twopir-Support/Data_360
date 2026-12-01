@@ -1,0 +1,203 @@
+<section class="chapter" id="d5" data-group="Live Demo" data-num="D5" data-title="Demo: CRM, Agentforce &amp; LWC">
+  <header class="chapter-head">
+    <div class="eyebrow">Live demo 5 · Data 360 insights in front of the relationship manager</div>
+    <h1>Demo: CRM Enrichments, the Investor 360 Component and the Investor Intelligence Agent</h1>
+    <p class="lead">This demo starts once John Smith is unified and his Calculated Insights are computed. It walks through the screens that put those numbers in front of Priya Nair, his relationship manager: enrichments on the Contact record, the Investor 360 Lightning Web Component, and an Agentforce agent that answers questions about John from governed Data 360 data and refuses to give investment advice.</p>
+  </header>
+
+  <h2 id="d5-intro">What you will watch</h2>
+  <div class="grid3">
+    <div class="card"><h4>1–2 · Enrichments</h4><p>Copy field enrichment writes Total Commitment, Net Invested, Engagement Score and Open Cases onto John's Contact. A related list enrichment shows his Investment Commitments from Data 360.</p></div>
+    <div class="card"><h4>3 · Investor 360 LWC</h4><p>Place <code>investor360Dashboard</code> on the Contact page in Lightning App Builder, then see the rendered component for John, with all eight KPIs.</p></div>
+    <div class="card"><h4>4–6 · Agentforce</h4><p>Build the internal Investor Intelligence Agent, test it in the preview panel with six real questions and one refused advice request, then review permissions, the Trust Layer and audit.</p></div>
+  </div>
+  <dl class="kv">
+    <dt>Theory first</dt><dd><a href="#l9">Level 9</a> sections A, B and D (Sales/Service Cloud and Agentforce), <a href="#l6">Level 6</a> (the Calculated Insights shown here), <a href="#l11">Level 11</a> steps 17, 19 and 20 (runbook and LWC code).</dd>
+    <dt>Prerequisites</dt><dd>Unified profiles exist (<a href="#d2">Demo 2</a>). Calculated Insights have run (<a href="#d3">Demo 3</a>). The CRM org is connected to Data 360. The four custom Contact fields <code>DC_Total_Commitment__c</code>, <code>DC_Net_Invested__c</code>, <code>DC_Engagement_Score__c</code> and <code>DC_Open_Case_Count__c</code> exist (Currency, Currency, Number, Number). For walkthroughs 4–6: Einstein generative AI and Agentforce are enabled.</dd>
+    <dt>Licensing</dt><dd><span class="tag lic">Licence-dependent</span> Enrichments need Data 360 provisioned on the same org as the CRM (or a supported multi-org setup). Agentforce needs Agentforce / Einstein generative AI entitlements and consumes credits or conversations according to your contract. Check <span class="path">Setup › Company Information</span> and your Salesforce account team before promising either.</dd>
+  </dl>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>These screens are schematic recreations built for teaching. Menu paths, button labels and wizard steps change between releases. Agentforce Builder in particular has been redesigned several times. Treat every path below as typical navigation, and confirm labels against the linked official pages and your own org.</p></aside>
+
+  <!-- ===================== 1. COPY FIELD ENRICHMENT ===================== -->
+  <h2 id="d5-copy-field">1 · Copy field enrichment on Contact</h2>
+  <p>Copy field enrichment copies values from the Unified Individual or from single-dimension Calculated Insights into ordinary CRM fields. It runs as a batch. Once the values are on the Contact, they work in reports, list views, Flow, validation rules and the mobile app with no Apex. That makes it the best way to surface John's headline metrics.</p>
+
+  <div class="demo" id="demo-d5-copyfield">
+    <div class="demo-head"><b>Walkthrough · Copy Data 360 metrics onto John's Contact</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Setup › Object Manager › Contact › Data Cloud Copy Field" data-caption="<b>Open the Contact object's enrichment settings.</b> In Object Manager, open <b>Contact</b> and select the Data Cloud copy-field section (1). The four <code>DC_*</code> fields were created beforehand as normal custom fields (2). Enrichment only fills fields that already exist.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Contact</div><span>Details</span><span>Fields &amp; Relationships</span><span>Page Layouts</span><span>Lightning Record Pages</span><span class="on hl" data-n="1">Data Cloud Copy Field</span><span>Data Cloud Related List</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Data Cloud Copy Field Enrichments <span class="ui-btn primary">New</span></div>
+          <div class="ui-sub">No enrichments yet for Contact.</div>
+          <div class="ui-card hl" data-n="2"><b>Target fields ready on Contact</b>
+            <table class="ui-table"><thead><tr><th>Field label</th><th>API name</th><th>Type</th></tr></thead><tbody>
+              <tr><td>DC Total Commitment</td><td>DC_Total_Commitment__c</td><td>Currency(16,2)</td></tr>
+              <tr><td>DC Net Invested</td><td>DC_Net_Invested__c</td><td>Currency(16,2)</td></tr>
+              <tr><td>DC Engagement Score</td><td>DC_Engagement_Score__c</td><td>Number(5,0)</td></tr>
+              <tr><td>DC Open Case Count</td><td>DC_Open_Case_Count__c</td><td>Number(3,0)</td></tr>
+            </tbody></table></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Data Cloud Copy Field › New › Select source" data-caption="<b>Choose the data space and source object.</b> Select the data space (1). Use <i>default</i> unless AM360 runs in its own space. Then pick the source (2): the Unified Individual for profile attributes, or a Calculated Insight for metrics. Here we pick the <b>Investor Metrics</b> insight, which has one dimension (the unified individual ID) and several measures.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-wizard"><span class="on">1 Source</span><span>2 Fields</span><span>3 Review</span></div>
+        <div class="ui-h">New copy field enrichment</div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Enrichment name <span class="req">*</span></label><div class="ui-input">AM360 Investor Metrics to Contact</div></div>
+          <div class="ui-field"><label>Data space <span class="req">*</span></label><div class="ui-select hl" data-n="1">default</div></div>
+        </div>
+        <div class="ui-field"><label>Source object</label></div>
+        <div class="ui-tiles">
+          <div class="ui-tile">Unified Individual<small>UnifiedssotIndividualAm36__dlm</small></div>
+          <div class="ui-tile on hl" data-n="2">Investor Metrics<small>Calculated insight (__cio)</small></div>
+          <div class="ui-tile">Engagement Score 90d<small>Calculated insight</small></div>
+          <div class="ui-tile">Open Service Cases<small>Calculated insight</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Data Cloud Copy Field › New › Map fields" data-caption="<b>Map source fields to Contact fields.</b> Each measure maps to one Contact field (1). Only single-dimension insights keyed on the unified individual qualify, because Data 360 must resolve one value per Contact (2). Leave unneeded measures unmapped (3). Mapping to a field that already holds data <b>overwrites it</b>, so always use dedicated <code>DC_*</code> fields.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-wizard"><span class="done">1 Source ✓</span><span class="on">2 Fields</span><span>3 Review</span></div>
+        <div class="ui-h">Map fields · Investor Metrics → Contact</div>
+        <div class="ui-map hl" data-n="1">
+          <div class="hd">Source measure</div><div></div><div class="hd">Contact field</div>
+          <div class="l">total_commitment__c</div><div class="a">→</div><div class="r">DC_Total_Commitment__c</div>
+          <div class="l">net_invested__c</div><div class="a">→</div><div class="r">DC_Net_Invested__c</div>
+          <div class="l">engagement_score__c</div><div class="a">→</div><div class="r">DC_Engagement_Score__c</div>
+          <div class="l">open_case_count__c</div><div class="a">→</div><div class="r">DC_Open_Case_Count__c</div>
+          <div class="l">fund_count__c</div><div class="a">→</div><div class="r none hl" data-n="3">Not mapped</div>
+        </div>
+        <div class="ui-card hl" data-n="2"><b>Dimension</b><span class="ui-pill info">unified_individual_id__c</span> resolved to Contact through the unified link. A Contact with no linked Unified Individual stays blank.</div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Data Cloud Copy Field › New › Review" data-caption="<b>Review and activate.</b> Check the mapping summary (1), then click <b>Save &amp; Activate</b> (2). The first sync is a full batch, and later syncs follow the insight's refresh. A field updated by enrichment is still a normal field: field-level security decides who sees it.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-wizard"><span class="done">1 Source ✓</span><span class="done">2 Fields ✓</span><span class="on">3 Review</span></div>
+        <div class="ui-h">Review enrichment</div>
+        <dl class="ui-card hl" data-n="1" style="margin:0"><b>AM360 Investor Metrics to Contact</b>Data space: default · Source: Investor Metrics (calculated insight) · Target: Contact · Fields mapped: 4 of 5 · Overwrite existing values: Yes</dl>
+        <div class="ui-row"><span class="ui-check on">I confirm the target fields are dedicated to this enrichment</span></div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn">Save</span><span class="ui-btn primary hl" data-n="2">Save &amp; Activate</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Data Cloud Copy Field › AM360 Investor Metrics to Contact" data-caption="<b>Monitor the sync.</b> The status moves from <i>Processing</i> to <i>Active</i> (1). The last sync shows how many Contacts were updated (2). Not every Contact updates: only those linked to a Unified Individual with insight values.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Contact</div><span>Fields &amp; Relationships</span><span class="on">Data Cloud Copy Field</span><span>Data Cloud Related List</span></div>
+        <div class="ui-main">
+          <div class="ui-h">AM360 Investor Metrics to Contact <span class="ui-pill ok hl" data-n="1">Active</span></div>
+          <table class="ui-table hl" data-n="2"><thead><tr><th>Sync run</th><th>Started (UTC)</th><th>Status</th><th class="num">Records updated</th><th class="num">Errors</th></tr></thead><tbody>
+            <tr class="on"><td>Scheduled</td><td>2026-12-01 06:20</td><td><span class="ui-pill ok">Succeeded</span></td><td class="num">1,184</td><td class="num">0</td></tr>
+            <tr><td>Initial (full)</td><td>2026-11-30 16:02</td><td><span class="ui-pill ok">Succeeded</span></td><td class="num">1,203</td><td class="num">0</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Sales › Contacts › John Smith" data-caption="<b>Verify on the record.</b> Open John's Contact. The four fields show <b>€2,000,000</b>, <b>€1,300,000</b>, <b>33</b> and <b>1</b>, matching the Level 6 results (1). These are now plain fields, so Priya can build a list view of her contacts with DC Total Commitment ≥ €1M (2).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">John Smith <span class="ui-pill">Contact</span></div>
+        <div class="ui-sub">Account: John Smith (Household) · Owner: Priya Nair · Dublin, IE</div>
+        <div class="ui-tabs"><span class="on">Details</span><span>Related</span><span>Investor 360</span></div>
+        <div class="ui-grid2 hl" data-n="1">
+          <div class="ui-field"><label>DC Total Commitment</label><div class="ui-input">€2,000,000.00</div></div>
+          <div class="ui-field"><label>DC Net Invested</label><div class="ui-input">€1,300,000.00</div></div>
+          <div class="ui-field"><label>DC Engagement Score</label><div class="ui-input">33</div></div>
+          <div class="ui-field"><label>DC Open Case Count</label><div class="ui-input">1</div></div>
+        </div>
+        <div class="ui-card hl" data-n="2"><b>List view · My High-Value Investors</b>Filter: Owner = Me AND DC Total Commitment ≥ 1,000,000 → John Smith, Lukas Becker</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5">Enrich your org with Data 360 data and insights (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"In my lab I used copy field enrichment to put four Calculated Insight measures on the Contact: total commitment, net invested, engagement score and open cases. It's declarative, reportable and works in Flow. I mapped only to dedicated fields, because enrichment overwrites values. I kept the source insight single-dimension on the unified individual ID so each Contact resolves to one value. Anything that has to be live or detailed goes in a related list or the LWC instead."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails · symptom</th><th>Likely cause → fix</th></tr></thead><tbody>
+    <tr><td>Insight not offered as a source</td><td>It has more than one dimension, or the dimension is not the unified individual. Create a single-dimension insight keyed on the unified ID.</td></tr>
+    <tr><td>Contact field stays blank</td><td>The Contact is not linked to a Unified Individual (check the unified link object for its Contact ID), or the insight has no row for that person yet. Re-run the insight, then the sync.</td></tr>
+    <tr><td>Values look a day old</td><td>Enrichment follows the batch insight schedule (1/6/12/24 h). Align schedules, or show live values in the LWC.</td></tr>
+    <tr><td>Field values overwritten unexpectedly</td><td>An existing business field was mapped. Remap to dedicated <code>DC_*</code> fields and restore the data from backup or field history.</td></tr>
+    <tr><td>RM can't see the fields</td><td>Field-level security or the page layout. Grant read access in a permission set and add the fields to the layout.</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== 2. RELATED LIST ENRICHMENT ===================== -->
+  <h2 id="d5-related-list">2 · Related list enrichment: Investment Commitments on Contact</h2>
+  <p>A related list enrichment shows Data 360 records (DMO rows) on an Account, Contact or Lead page without copying them into CRM objects. Use it to show John's three commitments, which live only in BigQuery and the custom <code>Investment_Commitment__dlm</code>.</p>
+
+  <div class="demo" id="demo-d5-relatedlist">
+    <div class="demo-head"><b>Walkthrough · Show John's commitments as a related list</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Setup › Object Manager › Contact › Data Cloud Related List" data-caption="<b>Start a new related list enrichment.</b> In the Contact object, open the Data Cloud related-list section (1) and click <b>New</b> (2).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Contact</div><span>Fields &amp; Relationships</span><span>Page Layouts</span><span>Data Cloud Copy Field</span><span class="on hl" data-n="1">Data Cloud Related List</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Data Cloud Related Lists <span class="ui-btn primary hl" data-n="2">New</span></div>
+          <table class="ui-table"><thead><tr><th>Related list</th><th>Data model object</th><th>Status</th></tr></thead><tbody><tr><td colspan="3">No related lists yet.</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Data Cloud Related List › New" data-caption="<b>Pick the DMO and the relationship path.</b> Choose <code>Investment_Commitment__dlm</code> (1). Data 360 offers DMOs that are related, through the data model, to the DMO the Contact maps to (Individual). If no path is offered, the relationship from commitment to Individual was never defined in Level 4 (2).">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">New related list</div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Data space</label><div class="ui-select">default</div></div>
+          <div class="ui-field"><label>Data model object <span class="req">*</span></label><div class="ui-select hl" data-n="1">Investment Commitment (Investment_Commitment__dlm)</div></div>
+        </div>
+        <div class="ui-card hl" data-n="2"><b>Relationship path</b>Contact → ssot__Individual__dlm (via CRM Contact Id) → Investment_Commitment__dlm.Investor_Id__c (N:1 to Individual)</div>
+        <div class="ui-field"><label>Related list label</label><div class="ui-input">Investment Commitments (Data 360)</div></div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Contact › Data Cloud Related List › New › Columns" data-caption="<b>Choose columns and sort.</b> Select the fields an RM needs (1): commitment, fund, amount, status and maturity. Sort by maturity date ascending so the Meridian Real Estate commitment (maturing 2027-03-15) comes first (2).">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Columns</div>
+        <div class="ui-grid2 hl" data-n="1">
+          <span class="ui-check on">Commitment_Id__c</span><span class="ui-check on">Fund_Name__c</span>
+          <span class="ui-check on">Commitment_Amount__c</span><span class="ui-check on">Commitment_Status__c</span>
+          <span class="ui-check on">Maturity_Date__c</span><span class="ui-check">Commitment_Date__c</span>
+        </div>
+        <div class="ui-row"><div class="ui-field hl" data-n="2"><label>Sort by</label><div class="ui-select">Maturity_Date__c · Ascending</div></div><div class="ui-field"><label>Rows shown</label><div class="ui-select">6</div></div></div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Save</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Setup › Lightning App Builder › Contact Record Page" data-caption="<b>Add it to the page.</b> In Lightning App Builder, drag the <b>Related List – Single</b> component (or use the Related Lists component) onto the Contact page and pick the new list (1). Then save and activate the page (2).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Components</div><span>Highlights Panel</span><span class="on hl" data-n="1">Related List – Single</span><span>Related Lists</span><span>Tabs</span><div class="grp">Custom</div><span>investor360Dashboard</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Contact Record Page <span class="ui-btn primary hl" data-n="2">Save</span></div>
+          <div class="ui-card"><b>Related List – Single · properties</b>Parent record: Contact · Related list: Investment Commitments (Data 360) · Display: Enhanced list</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Sales › Contacts › John Smith › Related" data-caption="<b>Verify for John.</b> Three rows, total €2,000,000 (1). The data is read from Data 360 when the page loads, not copied into CRM, so these rows don't count against CRM storage and can't be edited here.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">John Smith <span class="ui-pill">Contact</span></div>
+        <div class="ui-tabs"><span>Details</span><span class="on">Related</span><span>Investor 360</span></div>
+        <div class="ui-card hl" data-n="1"><b>Investment Commitments (Data 360) (3)</b>
+          <table class="ui-table"><thead><tr><th>Commitment</th><th>Fund</th><th class="num">Amount</th><th>Status</th><th>Maturity</th></tr></thead><tbody>
+            <tr><td>CMT-0453</td><td>Meridian Real Estate Income Fund</td><td class="num">€400,000</td><td>ACTIVE</td><td>2027-03-15</td></tr>
+            <tr><td>CMT-0451</td><td>Aurora Private Equity Fund III</td><td class="num">€1,000,000</td><td>ACTIVE</td><td>2031-06-30</td></tr>
+            <tr><td>CMT-0452</td><td>Northbridge Infrastructure Fund II</td><td class="num">€600,000</td><td>ACTIVE</td><td>2033-12-31</td></tr>
+          </tbody></table></div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5">Enrich your org with Data 360 data and insights (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"Commitments live only in BigQuery and a custom DMO, so I didn't replicate them into a custom CRM object. A related list enrichment shows them on the Contact straight from Data 360. That works only because I modelled the relationship from commitment to Individual in the data model. I use copy fields for numbers people filter and report on, and related lists for detail rows."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails · symptom</th><th>Likely cause → fix</th></tr></thead><tbody>
+    <tr><td>DMO missing from the picker</td><td>There is no relationship path from the DMO to the Individual or Contact mapping. Add the relationship in the data model (Level 4) and wait for the mapping to process.</td></tr>
+    <tr><td>Related list is empty for John</td><td>The Contact isn't linked to the unified profile, or the commitment rows carry a different investor key. Query the unified link object for John's Contact ID and the BigQuery ID.</td></tr>
+    <tr><td>Some users see nothing</td><td>They lack Data 360 data access permissions or data space access. Assign the right permission set and data space membership.</td></tr>
+  </tbody></table></div>

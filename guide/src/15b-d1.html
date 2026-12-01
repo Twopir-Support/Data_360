@@ -1,0 +1,133 @@
+<section class="chapter" id="d1" data-group="Live Demo" data-num="D1" data-title="Demo: Connect &amp; Ingest">
+  <header class="chapter-head">
+    <div class="eyebrow">Live demo 1 · Connect and ingest</div>
+    <h1>Demo: Connect BigQuery and Salesforce, then Ingest the Data</h1>
+    <p class="lead">Watch the Asset Management 360 data reach Data 360 (formerly Data Cloud). The demo prepares BigQuery, creates a least-privilege service account, connects it, builds Profile and Engagement data streams, adds the Salesforce CRM starter bundles, monitors the refreshes, and confirms John Smith's row has landed. Each walkthrough has numbered highlights and captions; use <b>Next step</b>, the step numbers, or the arrow keys.</p>
+  </header>
+
+  <aside class="callout verify">
+    <p class="callout-t">These are schematic recreations, not screenshots</p>
+    <p>Each screen is redrawn to show the fields that matter and the values you should expect. Labels, menu names and layouts change between Salesforce releases and differ by edition and licence. Every walkthrough links to the official page that has the real screens. Before a client demo or an interview, compare these recreations with your own org.</p>
+  </aside>
+
+  <h2 id="d1-plan">What you will watch</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Walkthrough</th><th>Where it happens</th><th>Theory</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Prepare the BigQuery dataset and the two investor views</td><td>Google Cloud (BigQuery)</td><td><a href="#l3">L3</a>, <a href="#l4">L4</a></td></tr>
+      <tr><td>2</td><td>Create the service account and grant four IAM roles</td><td>Google Cloud (IAM)</td><td><a href="#l3">L3</a></td></tr>
+      <tr><td>3</td><td>Create the Google BigQuery connection</td><td>Data Cloud Setup</td><td><a href="#l3">L3</a></td></tr>
+      <tr><td>4</td><td>Create the investors data stream (Profile)</td><td>Data Cloud app</td><td><a href="#l3">L3</a></td></tr>
+      <tr><td>5</td><td>Create the engagements data stream (Engagement)</td><td>Data Cloud app</td><td><a href="#l3">L3</a></td></tr>
+      <tr><td>6</td><td>Connect Salesforce CRM and deploy the Sales and Service starter bundles</td><td>Data Cloud Setup and app</td><td><a href="#l9">L9</a></td></tr>
+      <tr><td>7</td><td>Monitor refreshes and fix a failed run</td><td>Data stream record page</td><td><a href="#l12">L12</a></td></tr>
+      <tr><td>8</td><td>Verify the DLO in Data Explorer and reconcile counts</td><td>Data Explorer, BigQuery</td><td><a href="#l4">L4</a></td></tr>
+      <tr><td>9</td><td>Optional: zero-copy federation instead of ingestion</td><td>Data Cloud app</td><td><a href="#l3">L3</a></td></tr>
+    </tbody>
+  </table></div>
+  <dl class="kv">
+    <dt>Prerequisites</dt><dd>A Data 360 org with the Data Cloud Admin (or equivalent) permission set; a Google Cloud project you can administer (<code>am360-demo</code>); the synthetic CSV files from <a href="#l11">Level 11</a>.</dd>
+    <dt>Expected end state</dt><dd>Two investor DLOs, six other BigQuery DLOs (or four in Option A), CRM DLOs for Account, Contact, Opportunity and Case, all refreshing on schedule with a green last-run status. John Smith appears in <code>am360_investors__dlo</code> with <code>investor_id = INV-000123</code>.</dd>
+    <dt>Time</dt><dd>About 60–90 minutes in a lab org, plus the first full refresh.</dd>
+  </dl>
+
+  <!-- ===================== 1. Prepare BigQuery ===================== -->
+  <h2 id="d1-bq-prep">1 · Prepare the BigQuery dataset</h2>
+  <p>Data 360 reads whatever BigQuery exposes, so the source should already have the right shape: a primary key on every table, an <code>updated_at</code> column for incremental refresh, and two views that split individual investors from institutional ones. A data stream mapping cannot filter rows, so the split has to happen at the source.</p>
+
+  <div class="demo" id="demo-bq-prep">
+    <div class="demo-head"><b>Walkthrough · Prepare dataset am360_raw</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Cloud console › BigQuery › Explorer › am360-demo" data-caption="<b>Create the dataset in the EU multi-region.</b> The dataset location (1) is fixed at creation and decides where your data is stored and processed. Choose EU to keep European investor data in Europe; you cannot move a dataset later without copying it.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Explorer</div><span class="on">am360-demo</span><span>└ (no datasets yet)</span></div>
+        <div class="ui-main"><div class="ui-modal">
+          <div class="ui-h">Create dataset</div>
+          <div class="ui-grid2">
+            <div class="ui-field"><label>Project ID</label><div class="ui-input">am360-demo</div></div>
+            <div class="ui-field"><label>Dataset ID <span class="req">*</span></label><div class="ui-input">am360_raw</div></div>
+            <div class="ui-field"><label>Location type</label><div class="ui-select hl" data-n="1">Multi-region · EU</div></div>
+            <div class="ui-field"><label>Default table expiration</label><div class="ui-input ph">Never</div></div>
+          </div>
+          <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Create dataset</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Cloud console › BigQuery › am360_raw" data-caption="<b>Load the eight tables.</b> After running the Level 11 load script, the dataset lists eight tables (2). Explicit schemas are better than autodetect in real projects, because autodetect can guess STRING for IDs that look numeric or TIMESTAMP for text.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Explorer</div><span>am360-demo</span><span class="on">└ am360_raw</span><span>&nbsp;&nbsp;investors</span><span>&nbsp;&nbsp;funds</span><span>&nbsp;&nbsp;commitments</span><span>&nbsp;&nbsp;transactions</span><span>&nbsp;&nbsp;…4 more</span></div>
+        <div class="ui-main">
+          <div class="ui-h">am360_raw <span class="ui-pill info">EU</span></div>
+          <table class="ui-table hl" data-n="2"><thead><tr><th>Table</th><th>Primary key</th><th class="num">Rows</th><th>Has updated_at</th></tr></thead>
+          <tbody>
+            <tr><td>investors</td><td>investor_id</td><td class="num">5,005</td><td>Yes</td></tr>
+            <tr><td>funds</td><td>fund_id</td><td class="num">12</td><td>Yes</td></tr>
+            <tr><td>commitments</td><td>commitment_id</td><td class="num">≈10,000</td><td>Yes</td></tr>
+            <tr><td>transactions</td><td>transaction_id</td><td class="num">≈10,000</td><td>Yes</td></tr>
+            <tr><td>opportunities · campaigns · engagements · investor_service_history</td><td>*_id</td><td class="num">varies</td><td>Yes / event time</td></tr>
+          </tbody></table>
+          <div class="ui-sub">Row counts for random filler data are approximate; the five cast investors are fixed.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Cloud console › BigQuery › am360_raw › investors › Preview" data-caption="<b>Preview John's source row.</b> Note the mixed-case email (3) and E.164 phone (4). Leave them as they are in the raw table; the views and identity resolution's normalized matching handle formatting. You will compare against this row again in walkthrough 8.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Schema</span><span>Details</span><span class="on">Preview</span></div>
+        <table class="ui-table"><thead><tr><th>investor_id</th><th>investor_type</th><th>first_name</th><th>last_name</th><th>email</th><th>phone</th><th>country_code</th><th>updated_at</th></tr></thead>
+        <tbody>
+          <tr class="on"><td>INV-000123</td><td>INDIVIDUAL</td><td>John</td><td>Smith</td><td><span class="hl" data-n="3">John.Smith@Example.com</span></td><td><span class="hl" data-n="4">+353 1 555 0123</span></td><td>IE</td><td>2026-11-30 01:00 UTC</td></tr>
+          <tr><td>INV-000207</td><td>INDIVIDUAL</td><td>Maria</td><td>Rossi</td><td>maria.rossi@example.eu</td><td>+39 02 5550 1207</td><td>IT</td><td>2026-11-30 01:00 UTC</td></tr>
+          <tr><td>INV-000452</td><td>INSTITUTIONAL</td><td></td><td></td><td>investments@nordlicht-pk.example</td><td>+49 40 5550 0452</td><td>DE</td><td>2026-11-30 01:00 UTC</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Cloud console › BigQuery › SQL workspace" data-caption="<b>Create the individuals view.</b> The view (5) keeps only INDIVIDUAL rows and lower-cases and trims email. Each view becomes its own data stream and DLO, so individuals map to Individual and institutions map to Account.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span class="on">Untitled query</span></div>
+        <div class="ui-code hl" data-n="5">CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_investor_individuals` AS
+SELECT investor_id, first_name, last_name,
+       LOWER(TRIM(email)) AS email, phone, country_code, city,
+       date_of_birth, kyc_status, risk_profile,
+       relationship_manager_email, created_at, updated_at
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INDIVIDUAL';</div>
+        <div class="ui-btns"><span class="ui-btn primary">Run</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Cloud console › BigQuery › SQL workspace" data-caption="<b>Create the institutions view.</b> This view keeps the legal entity identifier (LEI) (6), which becomes a Party Identification record for Account matching. Don't use the shared mailbox <code>investments@nordlicht-pk.example</code> as an individual match key.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-code hl" data-n="6">CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_investor_institutions` AS
+SELECT investor_id, organization_name, legal_entity_identifier,
+       email AS general_email, phone AS switchboard_phone,
+       country_code, city, kyc_status, relationship_manager_email,
+       created_at, updated_at
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INSTITUTIONAL';</div>
+        <div class="ui-toast">This statement created a new view named v_investor_institutions.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Cloud console › BigQuery › SQL workspace › Results" data-caption="<b>Sanity-check the split.</b> The two views must add up to the base table (7). If they don't, some rows have an unexpected <code>investor_type</code> (null or lower case) and would silently never reach Data 360.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-code">SELECT 'individuals' AS v, COUNT(*) AS n FROM `am360-demo.am360_raw.v_investor_individuals`
+UNION ALL SELECT 'institutions', COUNT(*) FROM `am360-demo.am360_raw.v_investor_institutions`
+UNION ALL SELECT 'base table',  COUNT(*) FROM `am360-demo.am360_raw.investors`;</div>
+        <table class="ui-table hl" data-n="7"><thead><tr><th>v</th><th class="num">n</th></tr></thead>
+          <tbody><tr><td>individuals</td><td class="num">≈4,600</td></tr><tr><td>institutions</td><td class="num">≈400</td></tr><tr><td>base table</td><td class="num">5,005</td></tr></tbody></table>
+        <div class="ui-sub">Exact split depends on the generator seed; individuals + institutions must equal 5,005.</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://cloud.google.com/bigquery/docs">Google BigQuery documentation</a> and <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-bigquery-data-stream.html">Create a Google BigQuery data stream (Salesforce Developers)</a>. Verify field labels in your console and org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+  <p>"Before connecting anything, I shape the source. In my BigQuery lab I put the dataset in the EU region and made sure every table had a stable primary key and an <code>updated_at</code> column. I also created two views to split individual and institutional investors, because a data stream mapping can't filter rows. That decision drove the whole data model: individuals map to Individual, institutions to Account."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>View query error "Not found: Dataset"</td><td>Project or dataset name typo, or the dataset is in another location</td><td>Use the fully qualified name <code>`am360-demo.am360_raw.investors`</code> and run the query in the EU location</td></tr>
+    <tr><td>Views don't add up to the base table</td><td>Null or lower-case <code>investor_type</code></td><td>Profile with <code>SELECT investor_type, COUNT(*) … GROUP BY 1</code>; standardise with <code>UPPER(TRIM())</code> in the views</td></tr>
+    <tr><td>IDs loaded as INTEGER, leading zeros lost</td><td>Schema autodetect</td><td>Reload with an explicit schema declaring IDs as STRING</td></tr>
+  </tbody></table></div>

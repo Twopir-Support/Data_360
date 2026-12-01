@@ -1,0 +1,119 @@
+<section class="chapter" id="sprint" data-group="Start" data-num="S1" data-title="2–3 Day Interview Sprint">
+  <header class="chapter-head">
+    <div class="eyebrow">Fast track · Interview in 2–3 days</div>
+    <h1>2–3 Day Interview Sprint</h1>
+    <p class="lead">A focused plan for when the interview is close. It gives you hour-by-hour blocks: what to read, which walkthroughs to watch, which questions to drill and which SQL to type out. You also get 20 spoken answers to rehearse until they sound natural, plus a two-minute project pitch.</p>
+  </header>
+
+  <h2 id="sprint-honest">Be honest about what three days can do</h2>
+  <div class="grid2">
+    <div class="card">
+      <h4>What three focused days can give you</h4>
+      <ul>
+        <li>A clear mental model of the Data 360 (formerly Data Cloud) pipeline: source, stream, DLO, DMO, identity resolution, insights, segments, then activation and actions.</li>
+        <li>Correct vocabulary, so you never confuse DLO and DMO, ingestion and zero copy, or activation and Data Action.</li>
+        <li>One worked example you can explain end to end: John Smith in Asset Management 360.</li>
+        <li>Confident, structured answers to the most common intermediate questions.</li>
+        <li>Enough SQL fluency to write aggregations, joins and CASE logic live.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>What three days cannot give you</h4>
+      <ul>
+        <li>Lab or production experience. Watching walkthroughs is not the same as configuring an org.</li>
+        <li>Expert-level judgement on scale, performance tuning and production incidents.</li>
+        <li>Certification. The Data 360 Consultant exam needs weeks, not days.</li>
+        <li>Snowflake or Databricks hands-on skill. Learn the patterns only.</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="callout warn">
+    <p class="callout-t">Rate yourself accordingly</p>
+    <p>After this sprint, an honest Data 360 rating is usually <b>3–5 out of 10</b>: solid concepts with no hands-on work yet. If you also complete Labs 1–8 in a trial or developer org, it can rise to <b>5–6</b>. Ratings of 7 and above should rest on real delivery you can describe in detail. Say what your knowledge comes from, using one of these sentences:</p>
+    <ul>
+      <li>"I studied this in depth."</li>
+      <li>"I built this in a lab on synthetic data."</li>
+      <li>"I delivered this in production."</li>
+    </ul>
+    <p>Interviewers respect accurate self-assessment and probe high ratings first. The <a href="#sprint-ratings">rating script</a> below gives wording for each area.</p>
+  </aside>
+  <aside class="callout note">
+    <p class="callout-t">How to use this page</p>
+    <p>Tick each block as you finish it; your browser remembers the ticks. Read the linked section, watch the linked walkthrough in the <b>Live Demo</b> chapters (<a href="#d0">D0</a>–<a href="#d5">D5</a>), then open the listed questions in the <a href="#qbank">Question Bank</a>. Say each answer aloud <i>before</i> you expand it. Speaking matters more than reading.</p>
+  </aside>
+
+  <h2 id="sprint-3day">The 3-day plan</h2>
+  <p class="muted">Each day is about 7.5 focused hours plus breaks. Times are a suggestion; keep the order.</p>
+
+  <div class="week" id="sprint-day1">
+    <h3>Day 1 · Foundations, ingestion and the data model</h3>
+    <p><b>Goal:</b> explain the architecture on a whiteboard, and describe how BigQuery data becomes DMOs.</p>
+    <div class="track">
+      <label><input type="checkbox" id="sp1" data-track="sp1"> <span><b>09:00–10:30 · The big picture.</b> Read <a href="#l1-what">L1 · What Data 360 is</a>, <a href="#l1-compare">L1 · How it differs</a> and <a href="#l1-pipeline">L1 · The pipeline in eight words</a>. Study the master diagram in <a href="#d0">D0 · Architecture diagrams</a> and <a href="#l2-master">L2 · Master architecture</a>. Drill <a href="#q-B01">B01</a>, <a href="#q-B02">B02</a>, <a href="#q-B03">B03</a>, <a href="#q-B04">B04</a>, <a href="#q-B05">B05</a>, <a href="#q-B06">B06</a>, <a href="#q-B07">B07</a>, <a href="#q-B40">B40</a>, <a href="#q-E02">E02</a>, <a href="#q-E24">E24</a>.</span></label>
+      <label><input type="checkbox" id="sp2" data-track="sp2"> <span><b>10:45–12:15 · Data streams and ingestion.</b> Read <a href="#l3-what">L3 · What a data stream is</a>, <a href="#l3-refresh">L3 · Refresh modes</a> and <a href="#l3-compare">L3 · Key distinctions</a>. Watch the connection, data stream and DLO walkthroughs in <a href="#d1">D1 · Connect &amp; Ingest</a>. Drill <a href="#q-B08">B08</a>, <a href="#q-B09">B09</a>, <a href="#q-B10">B10</a>, <a href="#q-B11">B11</a>, <a href="#q-I01">I01</a>, <a href="#q-I02">I02</a>, <a href="#q-I03">I03</a>, <a href="#q-I04">I04</a>, <a href="#q-I06">I06</a>, <a href="#q-A07">A07</a>, <a href="#q-A21">A21</a>, <a href="#q-T03">T03</a>.</span></label>
+      <label><input type="checkbox" id="sp3" data-track="sp3"> <span><b>13:00–14:00 · Zero copy versus ingestion.</b> Read <a href="#l3-zerocopy">L3 · Zero Copy deep dive</a> and <a href="#l9-external">L9 E · External platforms</a>. Drill <a href="#q-B12">B12</a>, <a href="#q-B13">B13</a>, <a href="#q-I07">I07</a>, <a href="#q-I08">I08</a>, <a href="#q-I40">I40</a>, <a href="#q-A06">A06</a>, <a href="#q-A14">A14</a>, <a href="#q-E05">E05</a>, <a href="#q-E17">E17</a>, <a href="#q-T12">T12</a>.</span></label>
+      <label><input type="checkbox" id="sp4" data-track="sp4"> <span><b>14:15–15:45 · Data modelling and harmonization.</b> Read <a href="#l4-c360">L4 · Customer 360 model</a>, <a href="#l4-schema">L4 · The eight source tables</a>, <a href="#l4-mapping">L4 · Mapping matrix</a> and <a href="#l4-institutional">L4 · Institutional investors</a>. Watch the DMO and field-mapping walkthroughs in <a href="#d2">D2 · Model &amp; Unify</a>. Drill <a href="#q-B14">B14</a>, <a href="#q-B15">B15</a>, <a href="#q-B16">B16</a>, <a href="#q-B17">B17</a>, <a href="#q-I09">I09</a>, <a href="#q-I10">I10</a>, <a href="#q-I11">I11</a>, <a href="#q-I12">I12</a>, <a href="#q-I13">I13</a>, <a href="#q-A01">A01</a>, <a href="#q-A08">A08</a>, <a href="#q-T10">T10</a>.</span></label>
+      <label><input type="checkbox" id="sp5" data-track="sp5"> <span><b>16:00–17:00 · SQL warm-up.</b> In BigQuery or any SQL editor, type out (don't copy) <a href="#sqlx-b01">B1</a>, <a href="#sqlx-b05">B5</a>, <a href="#sqlx-b06">B6</a>, <a href="#sqlx-b09">B9</a>, <a href="#sqlx-b11">B11</a>, <a href="#sqlx-i01">I1</a> and <a href="#sqlx-i03">I3</a>. Then drill <a href="#q-B23">B23</a>, <a href="#q-B24">B24</a>, <a href="#q-B25">B25</a>, <a href="#q-I24">I24</a>, <a href="#q-I25">I25</a>.</span></label>
+      <label><input type="checkbox" id="sp6" data-track="sp6"> <span><b>17:00–17:30 · Speak it.</b> Record yourself giving must-know answers 1–6 below. Play it back, cut the filler and record again.</span></label>
+    </div>
+    <h4>End-of-day self-check</h4>
+    <details class="qa"><summary>Name the stages of the Data 360 pipeline in order, using John Smith.</summary><div class="qa-body"><p>BigQuery, CRM and MCE are the sources. Connections and data streams land the data in DLOs (<code>__dlo</code>). Mapping turns DLOs into DMOs (<code>__dlm</code>). Identity resolution builds <code>UnifiedssotIndividualAm36__dlm</code> plus link rows. Calculated insights (<code>__cio</code>) compute €2,000,000 committed and €1,300,000 net invested. Segments, activations, data actions, enrichments and Agentforce then consume the results.</p></div></details>
+    <details class="qa"><summary>Why must the engagements stream use the Engagement category, and what field does it need?</summary><div class="qa-body"><p>Engagement data is time-series event data, and segmentation over time windows relies on it. The stream needs an immutable <b>Event Time</b> field (<code>engagement_timestamp</code>). The category can't be changed after creation, so a wrong choice means rebuilding the stream.</p></div></details>
+    <details class="qa"><summary>Ingestion or zero copy for the transactions table, and why?</summary><div class="qa-body"><p>Ingestion is the safer default. Transactions feed calculated insights and identity-linked metrics, and they refresh comfortably on an hourly or daily incremental schedule using <code>updated_at</code>. Federation fits large, rarely used or must-stay-in-place data, but it depends on licence and region, pushes compute to BigQuery and consumes credits. Acceleration can cache federated results in a DLO.</p></div></details>
+    <details class="qa"><summary>How do you model Nordlicht Pensionskasse AG versus Anna Weber?</summary><div class="qa-body"><p>Nordlicht maps to the Account DMO, with a Party Identification row for its LEI, through the <code>v_investor_institutions</code> view. Anna Weber is an Individual with her own contact points, related to the Account. They are two different party types and must never be matched to each other.</p></div></details>
+    <details class="qa"><summary>Which refresh mode needs a last-modified field?</summary><div class="qa-body"><p><b>Incremental.</b> It needs a reliable record-modified datetime such as <code>updated_at</code>. Full Refresh replaces everything. Upsert merges on the primary key. Partial is used for Ingestion API partial updates.</p></div></details>
+  </div>
+
+  <div class="week" id="sprint-day2">
+    <h3>Day 2 · Identity, insights, SQL and segments</h3>
+    <p><b>Goal:</b> unify John Smith on paper, compute his metrics in SQL, and build the six segments in your head.</p>
+    <div class="track">
+      <label><input type="checkbox" id="sp7" data-track="sp7"> <span><b>09:00–10:45 · Identity resolution.</b> Read <a href="#l5-matching">L5 · Matching methods</a>, <a href="#l5-reconciliation">L5 · Reconciliation</a>, <a href="#l5-john">L5 · Unifying John Smith</a> and <a href="#l5-institutional">L5 · Never merge a company with its employee</a>. Watch the ruleset and Profile Explorer walkthroughs in <a href="#d2">D2</a>. Drill <a href="#q-B18">B18</a>, <a href="#q-B19">B19</a>, <a href="#q-B20">B20</a>, <a href="#q-I14">I14</a>, <a href="#q-I15">I15</a>, <a href="#q-I16">I16</a>, <a href="#q-I17">I17</a>, <a href="#q-A02">A02</a>, <a href="#q-A03">A03</a>, <a href="#q-A09">A09</a>, <a href="#q-E06">E06</a>, <a href="#q-T01">T01</a>, <a href="#q-T02">T02</a>.</span></label>
+      <label><input type="checkbox" id="sp8" data-track="sp8"> <span><b>11:00–12:30 · Calculated insights.</b> Read <a href="#l6-b">L6 Part B · Calculated Insights</a>, then skim <a href="#l6-c">L6 Part C · The ten metrics</a>. Learn the net invested definition by heart. Watch the CI walkthrough in <a href="#d3">D3 · Insights &amp; Segments</a>. Drill <a href="#q-B21">B21</a>, <a href="#q-B22">B22</a>, <a href="#q-I18">I18</a>, <a href="#q-I19">I19</a>, <a href="#q-I20">I20</a>, <a href="#q-I21">I21</a>, <a href="#q-I22">I22</a>, <a href="#q-A04">A04</a>, <a href="#q-A05">A05</a>, <a href="#q-A17">A17</a>, <a href="#q-T04">T04</a>, <a href="#q-T05">T05</a>, <a href="#q-T21">T21</a>.</span></label>
+      <label><input type="checkbox" id="sp9" data-track="sp9"> <span><b>13:15–14:45 · SQL that interviewers ask for.</b> Read <a href="#sqlx-dialects">BigQuery SQL versus Data 360 SQL</a>. Type out <a href="#sqlx-i02">I2</a>, <a href="#sqlx-i04">I4</a>, <a href="#sqlx-i05">I5</a>, <a href="#sqlx-i07">I7</a>, <a href="#sqlx-i08">I8</a>, <a href="#sqlx-i10">I10</a>, <a href="#sqlx-a01">A1</a> and <a href="#sqlx-a04">A4</a>. Drill <a href="#q-I23">I23</a>, <a href="#q-I26">I26</a>, <a href="#q-A23">A23</a>, <a href="#q-T15">T15</a>, <a href="#q-T22">T22</a>.</span></label>
+      <label><input type="checkbox" id="sp10" data-track="sp10"> <span><b>15:00–16:30 · Segmentation and activation.</b> Read <a href="#l7-segments">L7 · The six segments</a>, <a href="#l7-mce">L7 · Activating to MCE</a> and <a href="#l7-vs-actions">L7 · Activation vs Data Actions</a>. Watch the segment builder and publish walkthroughs in <a href="#d3">D3</a>, and the activation walkthrough in <a href="#d4">D4</a>. Drill <a href="#q-B26">B26</a>, <a href="#q-B27">B27</a>, <a href="#q-B28">B28</a>, <a href="#q-I27">I27</a>, <a href="#q-I28">I28</a>, <a href="#q-I29">I29</a>, <a href="#q-I30">I30</a>, <a href="#q-I31">I31</a>, <a href="#q-A10">A10</a>, <a href="#q-A18">A18</a>, <a href="#q-T06">T06</a>, <a href="#q-T07">T07</a>.</span></label>
+      <label><input type="checkbox" id="sp11" data-track="sp11"> <span><b>16:45–17:30 · Speak it.</b> Record must-know answers 7–14 below. Then draw John's identity graph from memory: three source records, three link rows, one unified profile.</span></label>
+    </div>
+    <h4>End-of-day self-check</h4>
+    <details class="qa"><summary>What is John Smith's net invested amount, and how do you get there?</summary><div class="qa-body"><p><b>€1,300,000.</b> Settled capital calls and subscriptions total €1,450,000. Subtract the €100,000 reversal (TXN-9006 reverses TXN-9005) and the €50,000 redemption. The pending €150,000 capital call is excluded. The €80,000 distribution is reported separately and not subtracted. Total commitment is a different measure: €2,000,000.</p></div></details>
+    <details class="qa"><summary>Match rule or reconciliation rule: "which email wins on the unified profile"?</summary><div class="qa-body"><p>A <b>reconciliation</b> rule, for example Last Updated for email. Match rules decide <i>whether</i> records belong to the same person. Reconciliation decides <i>which value</i> the unified profile shows. Source data is never changed.</p></div></details>
+    <details class="qa"><summary>Why does "Jon" in Marketing Cloud still unify with "John"?</summary><div class="qa-body"><p>The rule pairs <b>Exact Normalized</b> email (<code>John.Smith@Example.com</code> normalizes to match <code>john.smith@example.com</code>) with <b>Fuzzy</b> first name at medium precision and exact last name. Fuzzy matching tolerates the typo. Real-time matching supports only Exact and Exact Normalized.</p></div></details>
+    <details class="qa"><summary>Which segments does John belong to?</summary><div class="qa-body"><p>High-Value (€2M ≥ €1M), High-Potential (score 33 ≥ 30, plus a €500,000 active opportunity), Diversified (3 funds), Service-Risk (unresolved HIGH case) and Maturity Candidates (104 days ≤ 120). He is <b>not</b> Dormant: his last engagement was on 2026-11-27.</p></div></details>
+    <details class="qa"><summary>Standard publish versus Rapid Publish?</summary><div class="qa-body"><p>Standard publishes every 12 or 24 hours to all target types. Rapid Publish runs every 1 or 4 hours, considers only the last 7 days of engagement data, and goes only to Marketing Cloud Engagement and cloud file storage.</p></div></details>
+  </div>
+
+  <div class="week" id="sprint-day3">
+    <h3>Day 3 · Actions, integrations, Agentforce, business analysis and a mock interview</h3>
+    <p><b>Goal:</b> explain the event-driven pattern, the Salesforce integrations and Agentforce grounding. Then turn a business requirement into a design, and finish a full mock interview.</p>
+    <div class="track">
+      <label><input type="checkbox" id="sp12" data-track="sp12"> <span><b>09:00–10:15 · Data Actions and events.</b> Read <a href="#l8-what">L8 · What Data Actions are</a>, <a href="#l8-arch">L8 · AM360 event architecture</a> and <a href="#l8-reliability">L8 · Idempotency</a>. Watch the data action and Flow walkthroughs in <a href="#d4">D4 · Activate &amp; Act</a>. Drill <a href="#q-B29">B29</a>, <a href="#q-I32">I32</a>, <a href="#q-I33">I33</a>, <a href="#q-A11">A11</a>, <a href="#q-A12">A12</a>, <a href="#q-E12">E12</a>, <a href="#q-T08">T08</a>, <a href="#q-T09">T09</a>.</span></label>
+      <label><input type="checkbox" id="sp13" data-track="sp13"> <span><b>10:30–11:45 · Sales, Service and Marketing Cloud.</b> Read <a href="#l9-sales">L9 A</a>, <a href="#l9-service">L9 B</a> and <a href="#l9-mc">L9 C · Engagement vs Next</a>. Watch the enrichment and LWC walkthroughs in <a href="#d5">D5</a>. Drill <a href="#q-B30">B30</a>, <a href="#q-B31">B31</a>, <a href="#q-I34">I34</a>, <a href="#q-I35">I35</a>, <a href="#q-I36">I36</a>, <a href="#q-I37">I37</a>, <a href="#q-A19">A19</a>, <a href="#q-A20">A20</a>, <a href="#q-E13">E13</a>, <a href="#q-T14">T14</a>, <a href="#q-T17">T17</a>.</span></label>
+      <label><input type="checkbox" id="sp14" data-track="sp14"> <span><b>12:00–13:00 · Agentforce.</b> Read <a href="#l9-agentforce">L9 D · Agentforce</a>. Watch the agent builder and preview walkthroughs in <a href="#d5">D5 · CRM, Agentforce &amp; LWC</a>. Drill <a href="#q-B32">B32</a>, <a href="#q-I38">I38</a>, <a href="#q-I39">I39</a>, <a href="#q-A13">A13</a>, <a href="#q-A29">A29</a>, <a href="#q-E14">E14</a>, <a href="#q-T16">T16</a>.</span></label>
+      <label><input type="checkbox" id="sp15" data-track="sp15"> <span><b>13:45–15:00 · Business analysis.</b> Read <a href="#l10-exercise">L10 · From one sentence to a complete solution</a> and skim <a href="#l10-brd">the sample BRD</a>. Drill <a href="#q-B34">B34</a>, <a href="#q-B35">B35</a>, <a href="#q-I42">I42</a>, <a href="#q-A24">A24</a>, <a href="#q-E09">E09</a>, <a href="#q-E18">E18</a>, <a href="#q-E25">E25</a>.</span></label>
+      <label><input type="checkbox" id="sp16" data-track="sp16"> <span><b>15:15–16:00 · Security, governance and troubleshooting.</b> Read <a href="#l12-method">L12 · Troubleshooting method</a> and <a href="#l12-privacy">L12 · Privacy and consent</a>. Drill <a href="#q-B36">B36</a>, <a href="#q-B37">B37</a>, <a href="#q-I43">I43</a>, <a href="#q-A15">A15</a>, <a href="#q-A16">A16</a>, <a href="#q-E03">E03</a>, <a href="#q-E10">E10</a>, <a href="#q-T19">T19</a>, <a href="#q-T20">T20</a>.</span></label>
+      <label><input type="checkbox" id="sp17" data-track="sp17"> <span><b>16:15–17:45 · Mock interview.</b> Have a friend run the <a href="#mock">Mock Interview</a> rounds on fundamentals, technical implementation, SQL and architecture, or record yourself answering them. Answer three random <a href="#scenarios">scenarios</a> using the five-step structure. Finish with your <a href="#sprint-pitch">project pitch</a> and your <a href="#sprint-ratings">self-rating script</a>.</span></label>
+    </div>
+    <h4>End-of-day self-check</h4>
+    <details class="qa"><summary>Does a Data Action create the RM's follow-up Task?</summary><div class="qa-body"><p>No. The Data Action publishes an event, such as the Platform Event <code>DataObjectDataChgEvent</code>, a webhook, an MCE event or Kinesis. A platform-event-triggered Flow or Apex reads the payload and creates the Task, after checking that no open Task already exists for that investor, which keeps it idempotent.</p></div></details>
+    <details class="qa"><summary>Why doesn't John's case trigger the service escalation action?</summary><div class="qa-body"><p>The escalation condition is high-value <b>and</b> an unresolved <b>CRITICAL</b> case. John's case CS-00001234 is HIGH. Only Nordlicht (CS-00001302, CRITICAL) fires it. In testing, raising John's case to CRITICAL should make it fire.</p></div></details>
+    <details class="qa"><summary>What must the Investor Intelligence Agent refuse?</summary><div class="qa-body"><p>Investment recommendations and judgements about financial suitability. It states the facts (commitments, funds, opportunity, cases, engagement), suggests relationship actions only, and routes advice requests to the RM or compliance. It runs with the user's permissions, behind the Einstein Trust Layer.</p></div></details>
+    <details class="qa"><summary>Marketing Cloud Engagement or Next: what is the one-line difference?</summary><div class="qa-body"><p>Engagement is a separate platform (Data Extensions, Journey Builder) that receives Data 360 audiences as Shared Data Extensions. Next is built natively on the Salesforce Platform, with Data 360 as its data layer and Agentforce built in.</p></div></details>
+    <details class="qa"><summary>Your first three clarifying questions for "RMs want a complete investor profile"?</summary><div class="qa-body"><p>Which systems of record hold each data domain, and who owns them? How fresh must each element be (daily, hourly or near real time)? Which users may see what, given consent, regional rules and institutional versus individual investors? Also define the key measures, for example: "Is total investment commitment or net invested?"</p></div></details>
+  </div>
+
+  <h2 id="sprint-2day">The compressed 2-day variant</h2>
+  <p>With only two days, skip deep reading and lean on the walkthroughs, the <a href="#cheat">Cheat Sheet</a> and spoken practice. Cover everything once rather than some topics perfectly.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Block</th><th>Day 1 · Data in</th><th>Day 2 · Data out and delivery</th></tr></thead>
+    <tbody>
+      <tr><td>09:00–10:30</td><td><a href="#cheat">Cheat Sheet</a>, then <a href="#d0">D0 diagrams</a> and <a href="#l2-master">L2 master architecture</a>. Drill B01, B06, B14, E02.</td><td><a href="#l7-segments">L7 segments</a> and <a href="#d3">D3</a>. Drill B26, B28, I27, I28, A18.</td></tr>
+      <tr><td>10:45–12:15</td><td><a href="#d1">D1 Connect &amp; Ingest</a> and <a href="#l3-compare">L3 key distinctions</a>. Drill B08, B09, B13, I01, I02, I03, A06.</td><td><a href="#l7-mce">L7 MCE activation</a>, <a href="#d4">D4</a> and <a href="#l8-arch">L8 architecture</a>. Drill I30, I31, I32, A12, T08.</td></tr>
+      <tr><td>13:00–14:30</td><td><a href="#d2">D2 Model &amp; Unify</a>, <a href="#l4-mapping">L4 mapping</a> and <a href="#l5-john">L5 John</a>. Drill B15, B20, I09, I10, I14, I15, A02, A09.</td><td><a href="#l9-mc">L9 MC</a>, <a href="#l9-agentforce">L9 Agentforce</a> and <a href="#d5">D5</a>. Drill B31, I34, I38, I39, A13, A14.</td></tr>
+      <tr><td>14:45–16:15</td><td><a href="#l6-b">L6 Part B</a> and the net invested definition. Type SQL <a href="#sqlx-b06">B6</a>, <a href="#sqlx-i03">I3</a>, <a href="#sqlx-i04">I4</a>, <a href="#sqlx-i07">I7</a>, <a href="#sqlx-i08">I8</a>. Drill I18, I19, I22, A04.</td><td><a href="#l10-exercise">L10 exercise</a> and <a href="#l12-method">L12 troubleshooting method</a>. Drill A24, T01, T03, T06.</td></tr>
+      <tr><td>16:30–17:30</td><td>Record must-know answers 1–10.</td><td>Record answers 11–20, the pitch and the ratings, then three <a href="#scenarios">scenarios</a>.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="track">
+    <label><input type="checkbox" id="sp18" data-track="sp18"> <span>2-day plan · Day 1 complete</span></label>
+    <label><input type="checkbox" id="sp19" data-track="sp19"> <span>2-day plan · Day 2 complete</span></label>
+  </div>

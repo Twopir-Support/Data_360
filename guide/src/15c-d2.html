@@ -1,0 +1,263 @@
+<section class="chapter" id="d2" data-group="Live Demo" data-num="D2" data-title="Demo: Model &amp; Unify">
+  <header class="chapter-head">
+    <div class="eyebrow">Live demo 2 · Harmonize and unify</div>
+    <h1>Demo: Model &amp; Unify</h1>
+    <p class="lead">Watch the Asset Management 360 data turn from raw lake objects into one investor profile. You will create a custom Fund DMO and map the BigQuery investor views to the Customer 360 model. Then you will relate commitments and transactions, configure identity resolution ruleset <code>AM36</code>, and confirm that John Smith's three source records resolve to one Unified Individual.</p>
+  </header>
+
+  <h2 id="d2-intro">What you will watch</h2>
+  <div class="grid3">
+    <div class="card"><h4>Prerequisites</h4><ul>
+      <li>Data streams from <a href="#d1">Demo 1</a> are active, and their DLOs hold rows (for example 9 transactions for John in <code>am360_transactions__dlo</code>).</li>
+      <li>Your user has a Data 360 admin-level permission set (exact name: <span class="tag org">Validate in org</span>).</li>
+      <li>You are working in the <b>default</b> data space.</li>
+    </ul></div>
+    <div class="card"><h4>Theory behind it</h4><ul>
+      <li><a href="#l4">Level 4</a>: the data model, standard vs custom DMOs, the mapping matrix.</li>
+      <li><a href="#l5">Level 5</a>: matching, reconciliation, unified and link objects.</li>
+      <li><a href="#l2">Level 2</a>: where DMOs and identity resolution sit in the architecture.</li>
+    </ul></div>
+    <div class="card"><h4>Expected end state</h4><ul>
+      <li>8 source tables mapped (Option B lab) to standard and custom DMOs.</li>
+      <li>Ruleset <code>AM36</code> published and run.</li>
+      <li>John Smith: <b>1</b> Unified Individual linked to <b>3</b> source records (BigQuery, Sales Cloud, Marketing Cloud).</li>
+    </ul></div>
+  </div>
+
+  <div class="diagram">
+    <p class="diagram-t">The path this demo follows</p>
+    <div class="flow nowrap">
+      <div class="node dc"><b>DLOs</b><small>am360_investor_individuals__dlo …</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Custom DMOs</b><small>Fund, Commitment, Transaction</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Field mapping</b><small>DLO fields → DMO fields</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Relationships</b><small>N:1 to Fund and Individual</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Ruleset AM36</b><small>match + reconciliation</small></div><span class="arr">→</span>
+      <div class="node ok"><b>Unified Individual</b><small>John Smith · 3 links</small></div>
+    </div>
+  </div>
+
+  <aside class="callout verify">
+    <p class="callout-t">Validate in your org</p>
+    <p>Every screen in this chapter is a <b>schematic recreation</b>, not a Salesforce screenshot. Menu paths are typical navigation; labels move between releases. The unified and link object API names (<code>UnifiedssotIndividualAm36__dlm</code>, <code>UnifiedLinkssotIndividualAm36__dlm</code>) follow the documented pattern for a ruleset with ID <code>AM36</code>. Confirm the exact names in your org's Data Model tab before writing SQL against them.</p>
+  </aside>
+
+  <!-- ===================== Walkthrough 1 ===================== -->
+  <h2 id="d2-dmo">1 · Browse the data model and create the Fund DMO</h2>
+  <p>Funds have no semantically equivalent standard DMO. Product is the closest candidate, but a fund carries a vintage, a maturity date and a target size that Product does not model. So we create a custom DMO, as decided in <a href="#l4">Level 4</a>. The same steps create <code>Investment_Commitment__dlm</code> and <code>Investment_Transaction__dlm</code>.</p>
+
+  <div class="demo" id="demo-d2-fund-dmo">
+    <div class="demo-head"><b>Walkthrough · Create the custom Fund DMO</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Model" data-caption="<b>Open the Data Model tab.</b> It lists every DMO in the current data space. (1) Filter to <i>Standard</i> to see the Customer 360 objects you will reuse, such as Individual, Contact Point Email and Account. (2) The data space picker matters: DMOs, mappings and rulesets are scoped to a data space.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Data Streams</span><span class="on">Data Model</span><span>Identity Resolutions</span><span>Calculated Insights</span><span>Segments</span><span>Data Explorer</span><span>Profile Explorer</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Data Model <span class="ui-btn primary">New</span></div>
+          <div class="ui-row">
+            <div class="ui-field" style="flex:0 1 180px"><label>Data space</label><div class="ui-select hl" data-n="2">default</div></div>
+            <div class="ui-field" style="flex:0 1 180px"><label>Type</label><div class="ui-select hl" data-n="1">Standard</div></div>
+            <div class="ui-field"><label>Search</label><div class="ui-input ph">Search objects…</div></div>
+          </div>
+          <table class="ui-table"><thead><tr><th>Object label</th><th>API name</th><th>Category</th><th>Mapped streams</th></tr></thead>
+            <tbody>
+              <tr><td>Individual</td><td>ssot__Individual__dlm</td><td>Profile</td><td class="num">0</td></tr>
+              <tr><td>Contact Point Email</td><td>ssot__ContactPointEmail__dlm</td><td>Profile</td><td class="num">0</td></tr>
+              <tr><td>Contact Point Phone</td><td>ssot__ContactPointPhone__dlm</td><td>Profile</td><td class="num">0</td></tr>
+              <tr><td>Party Identification</td><td>ssot__PartyIdentification__dlm</td><td>Profile</td><td class="num">0</td></tr>
+              <tr><td>Account</td><td>ssot__Account__dlm</td><td>Profile</td><td class="num">0</td></tr>
+              <tr><td>Opportunity</td><td>ssot__Opportunity__dlm</td><td>Other</td><td class="num">0</td></tr>
+            </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Model › New" data-caption="<b>Choose how to create the object.</b> (3) <i>From existing object</i> can seed fields from a DLO. <i>New custom object</i> starts empty. We seed from <code>am360_funds__dlo</code> so the field types come over from BigQuery.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">New data model object</div>
+        <div class="ui-radio">Start from scratch (empty object)</div>
+        <div class="ui-radio on hl" data-n="3">Create from an existing data lake object</div>
+        <div class="ui-field"><label>Data lake object</label><div class="ui-select">am360_funds__dlo</div></div>
+        <div class="ui-sub" style="margin-top:0">Fields and data types are copied from the DLO. You can rename or remove them before saving.</div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Model › New › Details" data-caption="<b>Name it and pick the category.</b> (4) The label <i>Fund</i> produces the API name <code>Fund__dlm</code>, with no <code>ssot__</code> prefix because it is custom. (5) Category <b>Other</b>: a fund is reference data, neither a person (Profile) nor a timestamped event (Engagement). The category cannot be changed later.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-wizard"><span class="done">Source</span><span class="on">Details</span><span>Fields</span><span>Review</span></div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Object label <span class="req">*</span></label><div class="ui-input hl" data-n="4">Fund</div></div>
+          <div class="ui-field"><label>Object API name</label><div class="ui-input">Fund__dlm</div></div>
+          <div class="ui-field"><label>Plural label</label><div class="ui-input">Funds</div></div>
+          <div class="ui-field"><label>Category <span class="req">*</span></label><div class="ui-select hl" data-n="5">Other</div></div>
+        </div>
+        <div class="ui-field"><label>Description</label><div class="ui-input">Investment fund managed by Meridian Crest Capital (AM360)</div></div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Model › New › Fields" data-caption="<b>Review fields and set the primary key.</b> (6) <code>Fund_Id__c</code> is the primary key, matching the BigQuery PK <code>fund_id</code>. (7) Check the data types: <code>Maturity_Date__c</code> must be a <b>Date</b>, not Text, or the maturity insight in Level 6 cannot do date arithmetic.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Source</span><span class="done">Details</span><span class="on">Fields</span><span>Review</span></div>
+        <table class="ui-table"><thead><tr><th>Field label</th><th>API name</th><th>Data type</th><th>Primary key</th></tr></thead>
+          <tbody>
+            <tr class="on"><td>Fund Id</td><td>Fund_Id__c</td><td>Text</td><td><span class="ui-radio on hl" data-n="6">PK</span></td></tr>
+            <tr><td>Fund Name</td><td>Fund_Name__c</td><td>Text</td><td><span class="ui-radio"></span></td></tr>
+            <tr><td>Asset Class</td><td>Asset_Class__c</td><td>Text</td><td><span class="ui-radio"></span></td></tr>
+            <tr><td>Currency</td><td>Currency__c</td><td>Text</td><td><span class="ui-radio"></span></td></tr>
+            <tr><td>Vintage Year</td><td>Vintage_Year__c</td><td>Number</td><td><span class="ui-radio"></span></td></tr>
+            <tr><td>Maturity Date</td><td>Maturity_Date__c</td><td><span class="hl" data-n="7">Date</span></td><td><span class="ui-radio"></span></td></tr>
+            <tr><td>Target Size</td><td>Target_Size__c</td><td>Number</td><td><span class="ui-radio"></span></td></tr>
+            <tr><td>Fund Status</td><td>Fund_Status__c</td><td>Text</td><td><span class="ui-radio"></span></td></tr>
+          </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Model › Fund" data-caption="<b>Save and confirm.</b> (8) The new DMO appears with type <i>Custom</i> and no mapped streams yet. Mapping comes in walkthrough 4. Repeat these steps for <code>Investment_Commitment__dlm</code> (PK <code>Commitment_Id__c</code>) and <code>Investment_Transaction__dlm</code> (PK <code>Transaction_Id__c</code>).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Data Streams</span><span class="on">Data Model</span><span>Identity Resolutions</span><span>Calculated Insights</span></div>
+        <div class="ui-main">
+          <div class="ui-toast">Data model object "Fund" created</div>
+          <table class="ui-table"><thead><tr><th>Object label</th><th>API name</th><th>Type</th><th>Category</th><th>Mapped streams</th></tr></thead>
+            <tbody>
+              <tr class="on"><td>Fund</td><td>Fund__dlm</td><td><span class="ui-pill info hl" data-n="8">Custom</span></td><td>Other</td><td class="num">0</td></tr>
+              <tr><td>Investment Commitment</td><td>Investment_Commitment__dlm</td><td><span class="ui-pill info">Custom</span></td><td>Other</td><td class="num">0</td></tr>
+              <tr><td>Investment Transaction</td><td>Investment_Transaction__dlm</td><td><span class="ui-pill info">Custom</span></td><td>Other</td><td class="num">0</td></tr>
+            </tbody></table>
+        </div>
+      </div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Data 360 object model (Salesforce Developers)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"I only create a custom DMO when no standard object means the same thing. In my lab, funds, commitments and transactions had no semantic equivalent, so I built <code>Fund__dlm</code>, <code>Investment_Commitment__dlm</code> and <code>Investment_Transaction__dlm</code> with category Other and the source primary keys. I checked data types at creation, especially dates, because a Text maturity date breaks every downstream insight."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Cannot choose category Engagement for Fund</td><td>Engagement objects need an event-time field</td><td>Funds are not events. Use Other.</td></tr>
+    <tr><td>Maturity date arrives as Text</td><td>The DLO field was typed as Text at stream creation</td><td>Fix the type on the data stream, or cast in BigQuery (<code>DATE</code>) and re-create the field before mapping.</td></tr>
+    <tr><td>DMO not visible to a colleague</td><td>Created in a different data space, or permission missing</td><td>Check the data space picker and the colleague's permission set.</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 2 ===================== -->
+  <h2 id="d2-map-individual">2 · Map individual investors to the Customer 360 model</h2>
+  <p>One DLO row from <code>v_investor_individuals</code> feeds <b>four</b> DMOs: Individual (the person), Contact Point Email and Contact Point Phone (how to reach them), and Party Identification (the BigQuery investor ID as a formal identifier). Identity resolution later reads all four.</p>
+
+  <div class="demo" id="demo-d2-map-individual">
+    <div class="demo-head"><b>Walkthrough · Map am360_investor_individuals__dlo</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Streams › AM360 Investor Individuals" data-caption="<b>Open the data stream and start mapping.</b> (1) The stream shows the DLO <code>am360_investor_individuals__dlo</code> and its row count: 4 individuals in our cast (John, Maria, Lukas, Sophie) plus the synthetic Faker population. (2) <i>Start</i> under Data Mapping opens the mapping canvas.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span class="on">Data Streams</span><span>Data Model</span><span>Identity Resolutions</span></div>
+        <div class="ui-main">
+          <div class="ui-h">AM360 Investor Individuals <span class="ui-pill ok">Active</span></div>
+          <div class="ui-grid2">
+            <div class="ui-card"><b>Data lake object</b><span class="hl" data-n="1">am360_investor_individuals__dlo</span><br><span class="ui-sub">Category Profile · Primary key investor_id · Last refresh 2026-12-01 02:00 UTC · 1,204 rows</span></div>
+            <div class="ui-card"><b>Data mapping</b><span class="ui-pill warn">Not mapped</span><br><span class="ui-btn primary hl" data-n="2" style="margin-top:6px">Start</span></div>
+          </div>
+          <div class="ui-card"><b>Source</b>Google BigQuery · AM360 BigQuery EU · am360-demo.am360_raw.v_investor_individuals</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Streams › AM360 Investor Individuals › Data Mapping › Select objects" data-caption="<b>Select the target DMOs.</b> (3) Add Individual, Contact Point Email, Contact Point Phone and Party Identification. One DLO can map to several DMOs, and that is how one wide source row becomes the normalized party model.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Select data model objects</div>
+        <div class="ui-input ph">Search standard and custom objects…</div>
+        <div class="hl" data-n="3" style="display:flex;flex-direction:column;gap:6px">
+          <span class="ui-check on">Individual (ssot__Individual__dlm)</span>
+          <span class="ui-check on">Contact Point Email (ssot__ContactPointEmail__dlm)</span>
+          <span class="ui-check on">Contact Point Phone (ssot__ContactPointPhone__dlm)</span>
+          <span class="ui-check on">Party Identification (ssot__PartyIdentification__dlm)</span>
+        </div>
+        <span class="ui-check">Contact Point Address (not mapped in this lab)</span>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Done</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › Individual" data-caption="<b>Map the Individual fields.</b> (4) <code>investor_id</code> → <code>ssot__Id__c</code>, the Individual's primary key, which identity resolution links on. (5) <code>updated_at</code> → Last Modified Date: without it, the <i>Last Updated</i> reconciliation rule has nothing to compare. (6) Leftover source columns stay unmapped. That is fine, as long as you chose it.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span class="on">Individual</span><span>Contact Point Email</span><span>Contact Point Phone</span><span>Party Identification</span></div>
+        <div class="ui-map">
+          <div class="hd">am360_investor_individuals__dlo</div><div></div><div class="hd">ssot__Individual__dlm</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r hl" data-n="4">ssot__Id__c (Individual Id) · PK</div>
+          <div class="l">first_name</div><div class="a">→</div><div class="r">ssot__FirstName__c</div>
+          <div class="l">last_name</div><div class="a">→</div><div class="r">ssot__LastName__c</div>
+          <div class="l">date_of_birth</div><div class="a">→</div><div class="r">ssot__BirthDate__c</div>
+          <div class="l">updated_at</div><div class="a">→</div><div class="r hl" data-n="5">ssot__LastModifiedDate__c</div>
+          <div class="l">kyc_status</div><div class="a">→</div><div class="r">KYC_Status__c (custom field on Individual)</div>
+          <div class="l">risk_profile</div><div class="a">→</div><div class="r none hl" data-n="6">Not mapped</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › Contact Point Email" data-caption="<b>Map Contact Point Email.</b> (7) The contact point needs its <b>own ID</b>. Here a formula field on the DLO builds <code>investor_id || '-EMAIL'</code>, so <code>INV-000123-EMAIL</code> is unique. (8) <code>Party</code> points back to the Individual through <code>investor_id</code>. This link is what lets identity resolution attach John's email to John. (9) The raw value <code>John.Smith@Example.com</code> is mapped unchanged; Exact Normalized matching handles the case.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Individual</span><span class="on">Contact Point Email</span><span>Contact Point Phone</span><span>Party Identification</span></div>
+        <div class="ui-map">
+          <div class="hd">am360_investor_individuals__dlo</div><div></div><div class="hd">ssot__ContactPointEmail__dlm</div>
+          <div class="l">email_cp_id (formula: investor_id || '-EMAIL')</div><div class="a">→</div><div class="r hl" data-n="7">ssot__Id__c · PK</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r hl" data-n="8">ssot__PartyId__c (Party)</div>
+          <div class="l">email</div><div class="a">→</div><div class="r hl" data-n="9">ssot__EmailAddress__c</div>
+          <div class="l">updated_at</div><div class="a">→</div><div class="r">ssot__LastModifiedDate__c</div>
+        </div>
+        <div class="ui-card"><b>Sample row (John Smith)</b><span class="ui-code">Id: INV-000123-EMAIL   PartyId: INV-000123   EmailAddress: John.Smith@Example.com</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › Contact Point Phone" data-caption="<b>Map Contact Point Phone.</b> (10) Same pattern: its own ID, plus Party → <code>investor_id</code>. BigQuery stores <code>+353 1 555 0123</code>, while Sales Cloud stores <code>01 555 0123</code>. Exact Normalized phone matching standardizes both before comparing. Normalization outcomes for local formats depend on country data, so test them.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Individual</span><span>Contact Point Email</span><span class="on">Contact Point Phone</span><span>Party Identification</span></div>
+        <div class="ui-map">
+          <div class="hd">am360_investor_individuals__dlo</div><div></div><div class="hd">ssot__ContactPointPhone__dlm</div>
+          <div class="l">phone_cp_id (formula: investor_id || '-PHONE')</div><div class="a">→</div><div class="r">ssot__Id__c · PK</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r hl" data-n="10">ssot__PartyId__c (Party)</div>
+          <div class="l">phone</div><div class="a">→</div><div class="r">ssot__TelephoneNumber__c</div>
+          <div class="l">country_code</div><div class="a">→</div><div class="r">Country code field (helps normalization) <span class="tag org">Validate in org</span></div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › Party Identification" data-caption="<b>Map Party Identification.</b> (11) Party Identification matching needs <b>Number + Name + Type</b> to match exactly, and blanks never match. Two DLO formula fields supply constant values: Name <code>InvestorId</code> and Type <code>AM360</code>. (12) Number is the investor ID itself. Sales Cloud contacts carry the same ID in a custom field, so this rule can link them deterministically.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Individual</span><span>Contact Point Email</span><span>Contact Point Phone</span><span class="on">Party Identification</span></div>
+        <div class="ui-map">
+          <div class="hd">am360_investor_individuals__dlo</div><div></div><div class="hd">ssot__PartyIdentification__dlm</div>
+          <div class="l">partyid_id (formula: investor_id || '-PID')</div><div class="a">→</div><div class="r">ssot__Id__c · PK</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r">ssot__PartyId__c (Party)</div>
+          <div class="l">pid_name (formula: 'InvestorId')</div><div class="a">→</div><div class="r hl" data-n="11">Identification Name</div>
+          <div class="l">pid_type (formula: 'AM360')</div><div class="a">→</div><div class="r">Party Identification Type</div>
+          <div class="l">investor_id</div><div class="a">→</div><div class="r hl" data-n="12">Identification Number</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Mapping › Review" data-caption="<b>Review warnings, then save.</b> (13) The canvas flags required DMO fields that are still unmapped. Here it is <i>Party</i> on Contact Point Address, which we removed. (14) A yellow warning about unmapped <i>source</i> fields is informational. Save, and the stream's mapping status turns to <i>Mapped</i>.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Mapping summary</div>
+        <table class="ui-table"><thead><tr><th>Target DMO</th><th>Mapped fields</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Individual</td><td class="num">6</td><td><span class="ui-pill ok">Complete</span></td></tr>
+          <tr><td>Contact Point Email</td><td class="num">4</td><td><span class="ui-pill ok">Complete</span></td></tr>
+          <tr><td>Contact Point Phone</td><td class="num">4</td><td><span class="ui-pill ok">Complete</span></td></tr>
+          <tr><td>Party Identification</td><td class="num">5</td><td><span class="ui-pill ok">Complete</span></td></tr>
+          <tr><td>Contact Point Address</td><td class="num">0</td><td><span class="ui-pill bad hl" data-n="13">Required field Party unmapped · removed</span></td></tr>
+        </tbody></table>
+        <div class="ui-toast hl" data-n="14" style="border-color:var(--warn);background:var(--warn-soft);color:var(--warn)">3 source fields are not mapped: risk_profile, relationship_manager_email, city</div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Save &amp; close</span></div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=005317085&amp;language=en_US&amp;type=1">Identity resolution using Party Identification (Salesforce Help)</a> and <a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Data 360 object model</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"Mapping a person is never one-to-one. I map one investor row to Individual, Contact Point Email, Contact Point Phone and Party Identification. Each contact point gets its own ID and a Party reference back to the Individual. I always map a last-modified date, because the Last Updated reconciliation rule depends on it. For Party Identification I use formula fields to supply a constant name and type, because all three parts must match exactly."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Profile shows no email even though the source has one</td><td>Contact Point Email Party not mapped, or mapped to the wrong field</td><td>Map Party → <code>investor_id</code>, the same value as the Individual Id.</td></tr>
+    <tr><td>Only one contact point survives per investor</td><td>Contact point Id reused the investor ID, so email and phone collide</td><td>Give each contact point a distinct ID through a formula suffix.</td></tr>
+    <tr><td>Party Identification rule never matches</td><td>Name or Type blank, or differs by spelling between sources</td><td>Use the same constant formulas on every source DLO, and check in Data Explorer.</td></tr>
+    <tr><td>Reconciliation "Last Updated" picks oddly</td><td>Last modified date not mapped on one source</td><td>Map <code>updated_at</code> / <code>LastModifiedDate</code> everywhere.</td></tr>
+  </tbody></table></div>

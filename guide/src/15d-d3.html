@@ -1,0 +1,214 @@
+<section class="chapter" id="d3" data-group="Live Demo" data-num="D3" data-title="Demo: Insights &amp; Segments">
+  <header class="chapter-head">
+    <div class="eyebrow">Live demo 3 · Calculated Insights and Segmentation</div>
+    <h1>Demo: Insights &amp; Segments</h1>
+    <p class="lead">Follow along as we turn John Smith's unified profile into numbers a relationship manager can act on: Net Invested Amount, Total Commitment, Number of Funds and Engagement Score. Then we use those numbers to build, publish and inspect audiences. Each screen is a step-by-step recreation showing the values you should expect in your own lab.</p>
+  </header>
+
+  <h2 id="d3-intro">What you will watch</h2>
+  <div class="grid2">
+    <div class="card"><h4>Part A · Calculated Insights</h4>
+      <ul>
+        <li>A SQL-builder insight: Net Invested Amount</li>
+        <li>A visual Insight Builder insight: Total Commitment + Number of Funds</li>
+        <li>Engagement Score (90 days) versus a streaming insight</li>
+        <li>Checking results in Data Explorer</li>
+      </ul></div>
+    <div class="card"><h4>Part B · Segments</h4>
+      <ul>
+        <li>High-Potential Investors (insight attribute + related object)</li>
+        <li>Dormant Investors (an absence condition with exclusion)</li>
+        <li>Publish settings: Standard vs Rapid, Publish Now, membership</li>
+        <li>Einstein Segment Creation from plain English</li>
+        <li>A Unified Account segment for institutions (Nordlicht)</li>
+      </ul></div>
+  </div>
+  <dl class="kv">
+    <dt>Prerequisites</dt><dd>Data streams and mappings done (<a href="#d1">Demo 1</a>, <a href="#d2">Demo 2</a>), identity resolution ruleset <code>AM36</code> has run, and John is one Unified Individual linked to 3 source records.</dd>
+    <dt>Theory</dt><dd><a href="#l6">Level 6 · SQL &amp; Calculated Insights</a> (definitions and SQL for all ten metrics) and <a href="#l7">Level 7 · Segmentation &amp; Activation</a> (all six segments).</dd>
+    <dt>As-of date</dt><dd>All expected values are calculated as of <b>2026-12-01</b> on the synthetic dataset.</dd>
+    <dt>Permissions</dt><dd>A user with the Data Cloud admin or marketing manager permission set. Segment creation needs marketing permissions. Exact permission set names vary by release, so check them in your org.</dd>
+  </dl>
+  <aside class="callout verify"><p class="callout-t">These are recreations, not screenshots</p><p>Each screen is a schematic recreation built for this guide. The steps, fields and expected values follow current documentation and the Asset Management 360 dataset. Menu labels and the exact position of controls change between releases. Use the "Real screens" link under each walkthrough to compare with Salesforce's official pages, and confirm labels in your own org.</p></aside>
+
+  <!-- ============ W1 ============ -->
+  <h2 id="d3-ci-sql">Walkthrough 1 · Net Invested Amount with the SQL builder</h2>
+  <p>Net Invested Amount is the metric interviewers probe hardest, because it must handle transaction status, reversals and redemptions correctly. Here we build it as a SQL-based Calculated Insight called <b>Investor Cash Flows</b> (<code>Investor_Cash_Flows__cio</code>), using the same SQL as <a href="#l6">Level 6, Metric 2</a>.</p>
+
+  <div class="demo" id="demo-d3-ci-sql">
+    <div class="demo-head"><b>Walkthrough · Create the "Investor Cash Flows" Calculated Insight (SQL)</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights" data-caption="<b>Open Calculated Insights.</b> In the Data Cloud app, open the <i>Calculated Insights</i> tab and click <b>New</b> (1). Check the data space selector (2) first: an insight only sees the DMOs in its own data space. We use <i>default</i>.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Data Streams</span><span>Data Model</span><span>Identity Resolutions</span><span class="on">Calculated Insights</span><span>Segments</span><span>Activations</span><span>Data Explorer</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Calculated Insights <span class="ui-btn primary hl" data-n="1">New</span></div>
+          <div class="ui-row"><div class="ui-field" style="max-width:220px"><label>Data space</label><div class="ui-select hl" data-n="2">default</div></div></div>
+          <table class="ui-table"><thead><tr><th>Insight name</th><th>Type</th><th>Status</th><th>Last run</th></tr></thead>
+            <tbody><tr><td colspan="4" class="ph" style="color:var(--muted)">No calculated insights yet</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › New" data-caption="<b>Choose how to build it.</b> Pick <b>Create with SQL</b> (3). The visual Insight Builder (Walkthrough 2) suits simple aggregations. SQL is easier for CASE logic like signed transaction amounts. Streaming insights are a separate option, covered in Walkthrough 3.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">New Calculated Insight</div>
+        <div class="ui-tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div class="ui-tile">Insight Builder<small>Visual, drag and drop</small></div>
+          <div class="ui-tile on hl" data-n="3">Create with SQL<small>Write a SQL query</small></div>
+          <div class="ui-tile">Streaming Insight<small>Engagement data, time windows</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › New › SQL" data-caption="<b>Paste the SQL.</b> Join the transaction DMO to the <b>Unified Link</b> object, then to the <b>Unified Individual</b> (4), so all of John's source IDs roll up to one row. Filter on <code>SETTLED</code> (5) so that the €150,000 pending capital call is excluded. Every measure is an aggregate, and GROUP BY lists the dimension.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Cash Flows <span class="ui-pill">Draft</span></div>
+        <div class="ui-tabs"><span class="on">SQL editor</span><span>Fields</span><span>Settings</span></div>
+<div class="ui-code">SELECT
+  ui.ssot__Id__c AS unified_investor_id__c,
+  SUM(CASE WHEN t.Transaction_Type__c IN ('CAPITAL_CALL','SUBSCRIPTION') THEN t.Amount__c
+           WHEN t.Transaction_Type__c IN ('REVERSAL','REDEMPTION') THEN -t.Amount__c
+           ELSE 0 END) AS net_invested__c,
+  SUM(CASE WHEN t.Transaction_Type__c = 'DISTRIBUTION' THEN t.Amount__c ELSE 0 END)
+                       AS total_distributions__c
+FROM Investment_Transaction__dlm t
+<span class="hl" data-n="4">JOIN UnifiedLinkssotIndividualAm36__dlm l ON l.SourceRecordId__c = t.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui ON ui.ssot__Id__c = l.UnifiedRecordId__c</span>
+<span class="hl" data-n="5">WHERE t.Transaction_Status__c = 'SETTLED'</span>
+GROUP BY ui.ssot__Id__c</div>
+        <div class="ui-btns"><span class="ui-btn">Check Syntax</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › New › SQL" data-caption="<b>Check syntax.</b> Click <b>Check Syntax</b> (6). A typical first error is shown (7): a measure without an aggregate. Every non-dimension column must be wrapped in SUM, COUNT, MIN, MAX or AVG. The fixed query validates.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Cash Flows <span class="ui-pill">Draft</span></div>
+        <div class="ui-toast err hl" data-n="7">Syntax error: column t.Amount__c must appear in GROUP BY or be used in an aggregate function (first attempt)</div>
+        <div class="ui-toast">Syntax is valid · 1 dimension and 2 measures detected</div>
+        <div class="ui-btns"><span class="ui-btn hl" data-n="6">Check Syntax</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › New › Fields" data-caption="<b>Review detected dimensions and measures.</b> The builder reads the SELECT aliases. <code>unified_investor_id__c</code> is the dimension (8) and links the insight to the Unified Individual, which makes it usable in segments. Set display names and data types for the measures (9). Use Number with EUR shown in the label, or Currency if your org is set up for it.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Fields</div>
+        <table class="ui-table"><thead><tr><th>API name</th><th>Role</th><th>Display name</th><th>Data type</th></tr></thead>
+          <tbody>
+            <tr class="on"><td>unified_investor_id__c</td><td><span class="ui-pill info hl" data-n="8">Dimension</span></td><td>Unified Investor Id</td><td>Text</td></tr>
+            <tr><td>net_invested__c</td><td><span class="ui-pill ok">Measure</span></td><td class="hl" data-n="9">Net Invested Amount (EUR)</td><td>Number</td></tr>
+            <tr><td>total_distributions__c</td><td><span class="ui-pill ok">Measure</span></td><td>Total Distributions (EUR)</td><td>Number</td></tr>
+          </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › New › Settings" data-caption="<b>Name, schedule, save and activate.</b> Enter the name and API name (10). Set the schedule to <b>every 24 hours</b> (11), timed after the identity resolution run, so the insight reads the latest unified links. Choices are 1, 6, 12 or 24 hours. Then <b>Save and Activate</b>.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Insight settings</div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Insight name <span class="req">*</span></label><div class="ui-input hl" data-n="10">Investor Cash Flows</div></div>
+          <div class="ui-field"><label>API name</label><div class="ui-input">Investor_Cash_Flows__cio</div></div>
+          <div class="ui-field"><label>Schedule</label><div class="ui-select hl" data-n="11">Every 24 hours</div></div>
+          <div class="ui-field"><label>Description</label><div class="ui-input">Settled contributions − reversals − redemptions per unified investor</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Save as Draft</span><span class="ui-btn primary">Save and Activate</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › Investor Cash Flows" data-caption="<b>Watch the first run.</b> The status moves from <i>Processing</i> to <i>Success</i> (12). Check the processed row count against expectations: 5 cast investors produce 5 rows (13). A missing investor usually means their transactions did not join through the Unified Link.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Cash Flows <span class="ui-pill ok hl" data-n="12">Active · Last run Success</span></div>
+        <table class="ui-table"><thead><tr><th>Run</th><th>Started (UTC)</th><th>Status</th><th class="num">Rows</th></tr></thead>
+          <tbody><tr><td>#1</td><td>2026-12-01 04:10</td><td><span class="ui-pill ok">Success</span></td><td class="num hl" data-n="13">5</td></tr></tbody></table>
+        <div class="ui-card"><b>Next scheduled run</b>2026-12-02 04:10 UTC (every 24 hours)</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html">Data 360 SQL reference (Salesforce Developers)</a> and <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Data 360 limits and guidelines</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"In my lab I built Net Invested Amount as a SQL Calculated Insight. It joins the transaction DMO through the Unified Link object to the Unified Individual, so all three of John's source IDs roll up to one row. It counts only settled transactions, adds capital calls and subscriptions, and subtracts reversals and redemptions. That gives €1,300,000 for John. Distributions are a separate measure, so commitment, paid-in and net invested are never mixed up."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>"Must appear in GROUP BY or aggregate"</td><td>A measure column without an aggregate, or a dimension missing from GROUP BY</td><td>Wrap measures in SUM/COUNT; GROUP BY every dimension</td></tr>
+    <tr><td>John shows €2,700,000 or a multiple</td><td>Join fan-out: joined to Individual and the link, or to several link rows per transaction</td><td>Join transactions to the link on the source party key only; check row counts per transaction</td></tr>
+    <tr><td>John missing from results</td><td><code>Investor_Id__c</code> doesn't match the link's <code>SourceRecordId__c</code> (prefix or case)</td><td>Compare values in Data Explorer; fix the mapping so the commitment and transaction party key equals the Individual ID</td></tr>
+    <tr><td>John shows €1,450,000</td><td>Reversals and redemptions not subtracted, or the status filter is missing</td><td>Use signed CASE logic; filter <code>SETTLED</code></td></tr>
+    <tr><td>Run status "Failed" after a schema change</td><td>A referenced DMO field was renamed or removed</td><td>Edit the SQL, re-check syntax and re-activate (insights that depend on it may also need updating)</td></tr>
+  </tbody></table></div>
+
+  <!-- ============ W2 ============ -->
+  <h2 id="d3-ci-visual">Walkthrough 2 · Total Commitment and Number of Funds with the Insight Builder</h2>
+  <p>Simple aggregations don't need SQL. The visual <b>Insight Builder</b> produces the same kind of insight object, here <b>Investor Portfolio Metrics</b> (<code>Investor_Portfolio_Metrics__cio</code>), with <code>total_commitment__c</code> and <code>fund_count__c</code>.</p>
+
+  <div class="demo" id="demo-d3-ci-visual">
+    <div class="demo-head"><b>Walkthrough · Build "Investor Portfolio Metrics" visually</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › New › Insight Builder" data-caption="<b>Start from the commitment data.</b> In the Insight Builder canvas, add <code>Investment Commitment</code> as the input object (1). It is related to the Individual through <code>Investor_Id__c</code>, and the builder follows the relationships set up in <a href='#d2'>Demo 2</a>.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Investor Portfolio Metrics <span class="ui-pill">Draft</span></div>
+        <div class="ui-flowcanvas">
+          <div class="fn start hl" data-n="1"><b>Input: Investment Commitment</b><small>Investment_Commitment__dlm · related to Unified Individual (AM36)</small></div>
+          <div class="fl"></div>
+          <div class="fn" style="border-style:dashed;color:var(--muted)">+ Add a step (Filter · Aggregate · Transform)</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › Insight Builder › Filter" data-caption="<b>Filter to active commitments.</b> Add a Filter node: <code>Commitment Status equals ACTIVE</code> (2). Cancelled commitments must not count towards Total Commitment.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-flowcanvas">
+          <div class="fn start"><b>Input: Investment Commitment</b></div><div class="fl"></div>
+          <div class="fn dec hl" data-n="2"><b>Filter</b><small>Commitment_Status__c = 'ACTIVE'</small></div><div class="fl"></div>
+          <div class="fn" style="border-style:dashed;color:var(--muted)">+ Add a step</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › Insight Builder › Aggregate" data-caption="<b>Aggregate per unified investor.</b> In the Aggregate node, group by <b>Unified Individual Id</b> (3), which becomes the dimension. Add measures: <code>SUM(Commitment Amount)</code> as Total Commitment and <code>COUNT DISTINCT(Fund Id)</code> as Number of Funds (4). Use a distinct count, because an investor can have two commitments to the same fund.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Aggregate</div>
+        <div class="ui-grid2">
+          <div class="ui-card hl" data-n="3"><b>Group by (dimensions)</b>Unified Individual Id → <code>unified_investor_id__c</code></div>
+          <div class="ui-card hl" data-n="4"><b>Measures</b>SUM(Commitment_Amount__c) → <code>total_commitment__c</code><br>COUNT DISTINCT(Fund_Id__c) → <code>fund_count__c</code></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Apply</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights › Insight Builder › Output" data-caption="<b>Review the output and preview.</b> The output node lists 1 dimension and 2 measures (5). The preview shows John's row: <b>2,000,000</b> and <b>3</b> (6). Compare it with the BigQuery check query from <a href='#sqlx'>the SQL exercises</a> before you activate.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Output · Investor_Portfolio_Metrics__cio <span class="ui-pill info hl" data-n="5">1 dimension · 2 measures</span></div>
+        <table class="ui-table"><thead><tr><th>unified_investor_id__c</th><th class="num">total_commitment__c</th><th class="num">fund_count__c</th></tr></thead>
+          <tbody>
+            <tr class="on hl" data-n="6"><td>UI-…7f3a (John Smith)</td><td class="num">2,000,000</td><td class="num">3</td></tr>
+            <tr><td>UI-…21c9 (Lukas Becker)</td><td class="num">1,200,000</td><td class="num">4</td></tr>
+            <tr><td>UI-…9b04 (Maria Rossi)</td><td class="num">750,000</td><td class="num">1</td></tr>
+            <tr><td>UI-…c5e2 (Sophie Martin)</td><td class="num">300,000</td><td class="num">1</td></tr>
+          </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Save as Draft</span><span class="ui-btn primary">Save and Activate</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Calculated Insights" data-caption="<b>Both insights are active.</b> The list now shows the two insights with their schedules (7). Nordlicht has no row here: its €25,000,000 lives on the Account side and needs an insight grouped by Unified Account (Walkthrough 9).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Data Streams</span><span>Data Model</span><span>Identity Resolutions</span><span class="on">Calculated Insights</span><span>Segments</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Calculated Insights <span class="ui-btn primary">New</span></div>
+          <table class="ui-table hl" data-n="7"><thead><tr><th>Insight name</th><th>Type</th><th>Schedule</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Investor Cash Flows</td><td>SQL</td><td>24 h</td><td><span class="ui-pill ok">Active</span></td></tr>
+              <tr><td>Investor Portfolio Metrics</td><td>Insight Builder</td><td>24 h</td><td><span class="ui-pill ok">Active</span></td></tr>
+            </tbody></table>
+        </div>
+      </div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://trailhead.salesforce.com/content/learn/trails/prepare-for-your-salesforce-data-360-consultant-exam">Prepare for your Data 360 Consultant exam (Trailhead)</a>, which includes calculated insight modules. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"I use the visual builder for straightforward aggregations like Total Commitment and Number of Funds, and SQL when I need CASE logic. Either way the result is a calculated insight object with dimensions and measures. The dimension is the Unified Individual ID, which is what makes it usable in segments. I count funds with a distinct count, so two commitments to the same fund don't inflate diversification."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Insight not offered in the segment builder</td><td>Dimension isn't the Unified Individual ID (for example grouped by the source Individual)</td><td>Group by the unified ID from the ruleset in use</td></tr>
+    <tr><td>Fund count 4 for John</td><td>COUNT instead of COUNT DISTINCT, or a cancelled commitment included</td><td>Distinct count; filter <code>ACTIVE</code></td></tr>
+    <tr><td>Input object not listed</td><td>Commitment DMO has no relationship to Individual, or it is in another data space</td><td>Add the relationship (Demo 2); check the data space</td></tr>
+  </tbody></table></div>

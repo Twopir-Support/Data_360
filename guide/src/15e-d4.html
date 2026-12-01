@@ -1,0 +1,183 @@
+<section class="chapter" id="d4" data-group="Live Demo" data-num="D4" data-title="Demo: Activate &amp; Act">
+  <header class="chapter-head">
+    <div class="eyebrow">Live demo 4 · Activation and data actions</div>
+    <h1>Demo: Activate &amp; Act</h1>
+    <p class="lead">Click through eight screen-by-screen walkthroughs. They take the High-Potential Investors segment into Marketing Cloud Engagement, then turn a critical service case into a CRM escalation through a Data Action, a Platform Event and a Flow. Every screen shows the state you should expect for John Smith and the rest of the cast.</p>
+  </header>
+
+  <h2 id="d4-intro">What you will watch</h2>
+  <div class="grid2">
+    <div class="card"><h4>Part 1 · Activation (walkthroughs 1–4)</h4><p>You connect Marketing Cloud Engagement (MCE), create an activation target for one business unit, and activate <code>AM360_HighPotential</code> (John and Sophie). You then confirm that the Shared Data Extension in MCE holds exactly two rows and can feed a journey.</p></div>
+    <div class="card"><h4>Part 2 · Data actions (walkthroughs 5–8)</h4><p>You create a Platform Event data action target and the <code>AM360_Critical_Case_HighValue</code> data action. You then build the platform event-triggered Flow that escalates the case, and test it end to end, including a duplicate event.</p></div>
+  </div>
+  <dl class="kv">
+    <dt>Theory first</dt><dd><a href="#l7">Level 7 · Segmentation &amp; Activation</a> and <a href="#l8">Level 8 · Data Actions &amp; Events</a>. This chapter shows the screens. Those chapters explain why each setting matters.</dd>
+    <dt>Prerequisites</dt><dd>Segments from <a href="#d3">Demo 3</a> are published. Calculated Insights for Total Investor Commitment, Engagement Score (90d) and Active Opportunity Value are processed. Identity resolution ruleset <code>AM360_IND</code> (ID <code>AM36</code>) has run. You have an MCE account with one business unit "MCC Ireland" (Option A full stack), or you watch Part 1 only as a demo (Option B).</dd>
+    <dt>Licences</dt><dd><span class="tag lic">Licence-dependent</span> Activation to MCE needs the Marketing Cloud connector and an activation entitlement. Data actions consume credits. Developer or trial orgs may not offer every target. Check before you plan the lab.</dd>
+  </dl>
+  <aside class="callout verify">
+    <p class="callout-t">These are recreations, not screenshots</p>
+    <p>Each screen is a schematic recreation of the real Data 360 or MCE screen, built from the documented fields. Menu labels, button names and wizard order change between releases, and paths shown in the address bar are typical navigation, not guaranteed. Each walkthrough links to the official page with the real screens. Check every label in your own org before you quote it in an interview.</p>
+  </aside>
+
+  <!-- ===================== Walkthrough 1 ===================== -->
+  <h2 id="d4-w1">Walkthrough 1 · Connect Marketing Cloud Engagement and choose the business unit</h2>
+  <div class="demo" id="demo-d4-mce-connect">
+    <div class="demo-head"><b>Walkthrough · Connect MCE to Data 360</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Configuration › Marketing Cloud" data-caption="<b>Open the Marketing Cloud connector page.</b> The MCE connection is set up once per Data 360 org in Data Cloud Setup <b>(1)</b>. Nothing is connected yet, so the page offers <b>Connect</b> <b>(2)</b>.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Configuration</div><span>Salesforce CRM</span><span class="on hl" data-n="1">Marketing Cloud</span><span>Other Connectors</span><span>Ingestion API</span><div class="grp">Data Management</div><span>Data Spaces</span><span>Data Action Targets</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Marketing Cloud <span class="ui-btn primary hl" data-n="2">Connect</span></div>
+          <div class="ui-sub">Connect a Marketing Cloud Engagement account to ingest engagement data and activate segments.</div>
+          <div class="ui-card"><b>No account connected</b><span class="ui-pill">Not connected</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Marketing Cloud › Connect" data-caption="<b>Sign in as an MCE administrator.</b> Use an MCE user with admin rights on the enterprise account <b>(3)</b>. The connection is authorised against the <b>Enterprise ID (EID)</b>, the parent account. Business units are chosen later.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Connect Marketing Cloud account</div>
+        <div class="ui-field hl" data-n="3"><label>Marketing Cloud username <span class="req">*</span></label><div class="ui-input">mce.integration@meridiancrest.example</div></div>
+        <div class="ui-field"><label>Password</label><div class="ui-input">••••••••••••</div></div>
+        <div class="ui-sub">You will be redirected to authorise Data 360 for this account.</div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Sign in</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Marketing Cloud › Business Units" data-caption="<b>Select business units for data ingestion.</b> Choose which BUs Data 360 can ingest engagement data from <b>(4)</b>. For AM360 we select only <i>MCC Ireland</i> (MID 7281001). Ingesting from unused BUs adds volume and credit cost with no benefit.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Account</span><span class="on">Business units</span><span>Starter data bundles</span><span>Review</span></div>
+        <div class="ui-h">Select business units</div>
+        <table class="ui-table hl" data-n="4"><thead><tr><th></th><th>Business unit</th><th>MID</th><th>Role</th></tr></thead><tbody>
+          <tr><td><span class="ui-check"></span></td><td>Meridian Crest Capital (Enterprise)</td><td>7281000</td><td>Parent (EID)</td></tr>
+          <tr class="on"><td><span class="ui-check on"></span></td><td>MCC Ireland</td><td>7281001</td><td>Child</td></tr>
+          <tr><td><span class="ui-check"></span></td><td>MCC Germany</td><td>7281002</td><td>Child</td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Marketing Cloud › Starter Data Bundles" data-caption="<b>Choose starter data bundles.</b> The <b>Email</b> bundle <b>(5)</b> creates data streams for sends, opens, clicks and subscribers, already mapped to standard DMOs such as Email Engagement. It feeds the Engagement Score insight. Mobile bundles stay off because MCC doesn't use SMS or push.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Account</span><span class="done">Business units</span><span class="on">Starter data bundles</span><span>Review</span></div>
+        <div class="ui-h">Starter data bundles</div>
+        <div class="ui-tiles">
+          <div class="ui-tile on hl" data-n="5">Email<small>Sends, opens, clicks, bounces, subscribers</small></div>
+          <div class="ui-tile">MobileConnect<small>SMS engagement</small></div>
+          <div class="ui-tile">MobilePush<small>Push engagement</small></div>
+          <div class="ui-tile">WhatsApp<small>If available</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Marketing Cloud" data-caption="<b>Confirm the connection.</b> The account shows as connected <b>(6)</b>, with one BU and the Email bundle deployed. The email data streams start their first refresh, and the email engagement DLOs fill over the next cycle. This connection also makes MCE available as an <b>activation target</b> type (walkthrough 2).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Configuration</div><span>Salesforce CRM</span><span class="on">Marketing Cloud</span><span>Other Connectors</span><span>Ingestion API</span></div>
+        <div class="ui-main">
+          <div class="ui-toast">Marketing Cloud account connected</div>
+          <div class="ui-card hl" data-n="6"><b>Meridian Crest Capital · EID 7281000</b>Business units: MCC Ireland (7281001) · Bundles: Email · <span class="ui-pill ok">Connected</span></div>
+          <table class="ui-table"><thead><tr><th>Data stream</th><th>Category</th><th>Last refresh</th></tr></thead><tbody>
+            <tr><td>MC Email Sends</td><td>Engagement</td><td><span class="ui-pill info">In progress</span></td></tr>
+            <tr><td>MC Email Opens</td><td>Engagement</td><td><span class="ui-pill info">In progress</span></td></tr>
+            <tr><td>MC Email Clicks</td><td>Engagement</td><td><span class="ui-pill info">In progress</span></td></tr>
+            <tr><td>MC Subscribers</td><td>Profile</td><td><span class="ui-pill info">In progress</span></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=000396882&amp;language=en_US&amp;type=1">Marketing Cloud Engagement activation and Subscriber Key (Salesforce Help)</a> and <a href="https://trailhead.salesforce.com/content/learn/trails/prepare-for-your-salesforce-data-360-consultant-exam">Data 360 Consultant exam trail</a>. Verify field labels in your org.</p>
+  </div>
+  <aside class="callout interview">
+    <p class="callout-t">What to say in the interview</p>
+    <p>"In my lab I connected Marketing Cloud Engagement at the enterprise level with an admin user. I limited ingestion to the one business unit we actually used and deployed only the Email starter bundle. That bundle gave me the sends, opens and clicks behind the engagement score. Ingestion and activation are separate decisions: which BUs feed data in, and which BU each activation target pushes to."</p>
+  </aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Authorisation fails on sign-in</td><td>User isn't an MCE admin, or is restricted to one BU</td><td>Use an integration user with Administrator role at the enterprise level</td></tr>
+    <tr><td>Expected BU missing from the list</td><td>User has no access to that BU</td><td>Grant BU access in MCE Setup › Users, then reconnect</td></tr>
+    <tr><td>Email streams stay empty</td><td>No sends in the lookback window, or the bundle wasn't deployed</td><td>Send a test email, check the stream's refresh history and bundle status</td></tr>
+    <tr><td>Connect button not shown</td><td>Missing Data 360 admin permission or connector entitlement</td><td>Check the permission set and the licence with your Salesforce account team</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 2 ===================== -->
+  <h2 id="d4-w2">Walkthrough 2 · Create the MCE activation target (one business unit)</h2>
+  <div class="demo" id="demo-d4-target">
+    <div class="demo-head"><b>Walkthrough · Activation target "MCE – MCC Ireland"</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Activation Targets" data-caption="<b>Open Activation Targets.</b> Targets live in the Data 360 app, in the Activation Targets tab <b>(1)</b>. The list already holds an S3 target used by Finance. Click <b>New</b> <b>(2)</b>.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data 360</div><span>Data Streams</span><span>Data Model</span><span>Identity Resolutions</span><span>Calculated Insights</span><span>Segments</span><span class="on hl" data-n="1">Activation Targets</span><span>Activations</span><span>Data Actions</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Activation Targets <span class="ui-btn primary hl" data-n="2">New</span></div>
+          <table class="ui-table"><thead><tr><th>Name</th><th>Type</th><th>Data space</th><th>Status</th></tr></thead><tbody>
+            <tr><td>S3 Finance Extract</td><td>Amazon S3</td><td>default</td><td><span class="ui-pill ok">Active</span></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activation Targets › New" data-caption="<b>Choose Marketing Cloud.</b> The MCE tile <b>(3)</b> appears only after walkthrough 1. Other target types include cloud file storage, ad platforms and Marketing Cloud Personalization. Availability depends on your licences.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">New activation target · select a type</div>
+        <div class="ui-tiles">
+          <div class="ui-tile on hl" data-n="3">Marketing Cloud<small>Engagement</small></div>
+          <div class="ui-tile">Amazon S3<small>File storage</small></div>
+          <div class="ui-tile">Google Cloud Storage<small>File storage</small></div>
+          <div class="ui-tile">SFTP<small>File storage</small></div>
+          <div class="ui-tile">Marketing Cloud Personalization<small>Web personalization</small></div>
+          <div class="ui-tile">Google Ads<small>Advertising</small></div>
+          <div class="ui-tile">Meta<small>Advertising</small></div>
+          <div class="ui-tile">Data 360<small>Internal / org</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activation Targets › New › Marketing Cloud" data-caption="<b>Name the target and choose its data space.</b> Use a name that says where data lands <b>(4)</b>. The target belongs to a data space <b>(5)</b>. Only segments in the <i>default</i> data space, where AM360 lives, can use it.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-wizard"><span class="on">Details</span><span>Business units</span><span>Review</span></div>
+        <div class="ui-h">Activation target details</div>
+        <div class="ui-grid2">
+          <div class="ui-field hl" data-n="4"><label>Target name <span class="req">*</span></label><div class="ui-input">MCE – MCC Ireland</div></div>
+          <div class="ui-field"><label>API name</label><div class="ui-input">MCE_MCC_Ireland</div></div>
+          <div class="ui-field hl" data-n="5"><label>Data space</label><div class="ui-select">default</div></div>
+          <div class="ui-field"><label>Marketing Cloud account</label><div class="ui-input">Meridian Crest Capital · 7281000</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activation Targets › New › Business Units" data-caption="<b>Select exactly one business unit.</b> Salesforce recommends one BU per target <b>(6)</b>. With several BUs, a Shared Data Extension is created that you then filter per BU through the Affiliation data. That is harder to reason about and easy to get wrong. A second BU would get its own target, for example &quot;MCE – MCC Germany&quot;.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-wizard"><span class="done">Details</span><span class="on">Business units</span><span>Review</span></div>
+        <div class="ui-h">Business units for activation</div>
+        <div class="hl" data-n="6">
+          <div class="ui-radio on">MCC Ireland (MID 7281001)</div>
+          <div class="ui-radio">MCC Germany (MID 7281002)</div>
+          <div class="ui-radio">Meridian Crest Capital (EID 7281000)</div>
+        </div>
+        <div class="ui-sub">Segments activated to this target are written to a Shared Data Extension visible to this BU and its parent.</div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Activation Targets › MCE – MCC Ireland" data-caption="<b>Save and confirm the target is active.</b> The target record shows type, BU and data space <b>(7)</b>. It can now be picked when you create an activation. One target can serve many activations.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-toast">Activation target "MCE – MCC Ireland" was created</div>
+        <div class="ui-card hl" data-n="7"><b>MCE – MCC Ireland</b>Type Marketing Cloud · BU MCC Ireland (7281001) · Data space default · <span class="ui-pill ok">Active</span></div>
+        <div class="ui-tabs"><span class="on">Details</span><span>Activations (0)</span></div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_activation_targets.htm&amp;type=5">Activation targets (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+  <aside class="callout interview">
+    <p class="callout-t">What to say in the interview</p>
+    <p>"I create one MCE activation target per business unit, following Salesforce's recommendation. That keeps each Shared Data Extension scoped to one BU, so I avoid relying on Affiliation-based filtering. The target is tied to a data space, which in a multi-brand org stops one brand's segments being pushed into another brand's MCE BU."</p>
+  </aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>No Marketing Cloud tile</td><td>MCE not connected, or no activation entitlement</td><td>Finish walkthrough 1, then check licences</td></tr>
+    <tr><td>BU not listed</td><td>BU not authorised for the connection</td><td>Re-run the connector BU selection, check MCE user access</td></tr>
+    <tr><td>Target not selectable later</td><td>Target is in a different data space from the segment</td><td>Create the target in the segment's data space</td></tr>
+  </tbody></table></div>
