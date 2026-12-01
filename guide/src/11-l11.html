@@ -572,3 +572,209 @@ WHERE investor_type = 'INSTITUTIONAL';</code></pre>
 <dt>Troubleshooting</dt><dd>Engagement not unified: subscriber identity doesn't match a contact point. See <a href="#l9">L9</a>.</dd>
 <dt>Interview explanation</dt><dd>"Data 360 builds the audience; MCE executes the journey. This is Marketing Cloud Engagement, not Marketing Cloud Next, which runs natively on the Data 360 platform."</dd>
 </dl>
+
+<h3 id="l11-s19">Step 19 · Build the Investor 360 LWC</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Show the unified profile and 10 metrics on the Contact page.</dd>
+<dt>Prerequisites</dt><dd>CIs active; Salesforce DX project; the RM permission set grants access to the Apex class.</dd>
+<dt>Navigation</dt><dd>VS Code + Salesforce CLI to deploy; <span class="path">Lightning App Builder › Contact Record Page › drag investor360Dashboard</span>.</dd>
+<dt>Configuration</dt><dd>Code below. Option 1 (simplest): read copy-field enrichment fields with Lightning Data Service, no Apex. Option 2: Apex queries Data 360 through <code>ConnectApi.CdpQuery</code>.</dd>
+<dt>Example</dt><dd>John's page shows: Commitment €2.0M · Net invested €1.3M · 3 funds · Opportunity €500k · Score 33 · 1 open case (HIGH) · Risk MEDIUM · Next maturity in 104 days.</dd>
+<dt>Expected output</dt><dd>Component renders in under 3 s.</dd>
+<dt>Validation</dt><dd>Values equal the CI values; an RM without access can't see them.</dd>
+<dt>Troubleshooting</dt><dd>Empty component: the Contact has no link record yet (IR not run) or the user lacks Data 360 query permission. Apex error: API name mismatch; check the Data Model tab.</dd>
+<dt>Interview explanation</dt><dd>"I prefer copy field enrichments for headline metrics because they're declarative and reportable. I use Apex and the Query API only for detail that must be live from Data 360."</dd>
+</dl>
+
+<h4>Option 1: enrichment-based (declarative, recommended for headline metrics)</h4>
+<pre class="code" data-lang="js" data-note="LWC · reads copied fields; field API names are examples"><code>// investor360Summary.js
+import { LightningElement, api, wire } from 'lwc';
+import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
+import COMMIT from '@salesforce/schema/Contact.DC_Total_Commitment__c';
+import NETINV from '@salesforce/schema/Contact.DC_Net_Invested__c';
+import SCORE  from '@salesforce/schema/Contact.DC_Engagement_Score__c';
+import CASES  from '@salesforce/schema/Contact.DC_Open_Case_Count__c';
+
+export default class Investor360Summary extends LightningElement {
+  @api recordId;
+  @wire(getRecord, { recordId: '$recordId', fields: [COMMIT, NETINV, SCORE, CASES] }) contact;
+  get commitment() { return getFieldValue(this.contact.data, COMMIT); }
+  get netInvested() { return getFieldValue(this.contact.data, NETINV); }
+  get score() { return getFieldValue(this.contact.data, SCORE); }
+  get openCases() { return getFieldValue(this.contact.data, CASES); }
+}</code></pre>
+<p>The <code>DC_*</code> fields are custom Contact fields that copy field enrichments populate from the CIs. Field-level security controls who sees them, and they work in reports and Flow.</p>
+
+<h4>Option 2: live query through Apex <span class="tag illus">Illustrative</span> <span class="tag org">Validate in org</span></h4>
+<pre class="code" data-lang="apex" data-note="Illustrative — validate ConnectApi signatures and object names in your org"><code>public with sharing class Investor360Controller {
+    // Returns the unified investor metrics for a CRM Contact as JSON rows.
+    @AuraEnabled(cacheable=true)
+    public static String getInvestorMetrics(Id contactId) {
+        // Respect CRM sharing: the user must be able to read the Contact.
+        List&lt;Contact&gt; visible = [SELECT Id FROM Contact WHERE Id = :contactId WITH USER_MODE LIMIT 1];
+        if (visible.isEmpty()) {
+            throw new AuraHandledException('You do not have access to this investor.');
+        }
+        String sql =
+            'SELECT ci.total_commitment__c, ci.net_invested__c, ci.fund_count__c, ' +
+            '       ci.active_opp_value__c, ci.engagement_score__c, ci.open_case_count__c ' +
+            'FROM UnifiedLinkssotIndividualAm36__dlm link ' +
+            'JOIN Investor_Profile_Metrics__cio ci ' +
+            '  ON ci.unified_individual_id__c = link.UnifiedRecordId__c ' +
+            'WHERE link.SourceRecordId__c = \'' + String.escapeSingleQuotes(contactId) + '\'';
+        ConnectApi.CdpQueryInput input = new ConnectApi.CdpQueryInput();
+        input.sql = sql;
+        ConnectApi.CdpQueryOutput output = ConnectApi.CdpQuery.queryANSISql(input);
+        return JSON.serialize(output.data);
+    }
+}</code></pre>
+<pre class="code" data-lang="js" data-note="LWC controller"><code>// investor360Dashboard.js
+import { LightningElement, api, wire } from 'lwc';
+import getInvestorMetrics from '@salesforce/apex/Investor360Controller.getInvestorMetrics';
+
+const EUR = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+export default class Investor360Dashboard extends LightningElement {
+  @api recordId;
+  metrics;
+  error;
+
+  @wire(getInvestorMetrics, { contactId: '$recordId' })
+  wired({ data, error }) {
+    if (data) {
+      const rows = JSON.parse(data);
+      this.metrics = rows.length ? rows[0] : null;
+      this.error = undefined;
+    } else if (error) {
+      this.error = error.body ? error.body.message : 'Could not load investor metrics.';
+      this.metrics = undefined;
+    }
+  }
+  get hasOpenCases() { return this.metrics &amp;&amp; this.metrics.open_case_count__c &gt; 0; }
+  get commitment() { return this.metrics ? EUR.format(this.metrics.total_commitment__c) : '–'; }
+  get netInvested() { return this.metrics ? EUR.format(this.metrics.net_invested__c) : '–'; }
+  get opportunity() { return this.metrics ? EUR.format(this.metrics.active_opp_value__c) : '–'; }
+}</code></pre>
+<pre class="code" data-lang="html" data-note="LWC template"><code>&lt;!-- investor360Dashboard.html --&gt;
+&lt;template&gt;
+  &lt;lightning-card title="Investor 360" icon-name="standard:individual"&gt;
+    &lt;template lwc:if={error}&gt;
+      &lt;p class="slds-p-around_small slds-text-color_error"&gt;{error}&lt;/p&gt;
+    &lt;/template&gt;
+    &lt;template lwc:if={hasOpenCases}&gt;
+      &lt;div class="slds-notify slds-notify_alert slds-alert_warning" role="alert"&gt;
+        Unresolved service case. Review it before discussing new investments.
+      &lt;/div&gt;
+    &lt;/template&gt;
+    &lt;template lwc:if={metrics}&gt;
+      &lt;div class="slds-grid slds-wrap slds-p-around_small"&gt;
+        &lt;div class="slds-col slds-size_1-of-2"&gt;&lt;p class="slds-text-title"&gt;Total commitment&lt;/p&gt;&lt;p class="slds-text-heading_medium"&gt;{commitment}&lt;/p&gt;&lt;/div&gt;
+        &lt;div class="slds-col slds-size_1-of-2"&gt;&lt;p class="slds-text-title"&gt;Net invested&lt;/p&gt;&lt;p class="slds-text-heading_medium"&gt;{netInvested}&lt;/p&gt;&lt;/div&gt;
+        &lt;div class="slds-col slds-size_1-of-2"&gt;&lt;p class="slds-text-title"&gt;Funds&lt;/p&gt;&lt;p class="slds-text-heading_medium"&gt;{metrics.fund_count__c}&lt;/p&gt;&lt;/div&gt;
+        &lt;div class="slds-col slds-size_1-of-2"&gt;&lt;p class="slds-text-title"&gt;Active opportunity&lt;/p&gt;&lt;p class="slds-text-heading_medium"&gt;{opportunity}&lt;/p&gt;&lt;/div&gt;
+        &lt;div class="slds-col slds-size_1-of-2"&gt;&lt;p class="slds-text-title"&gt;Engagement score (90 d)&lt;/p&gt;&lt;p class="slds-text-heading_medium"&gt;{metrics.engagement_score__c}&lt;/p&gt;&lt;/div&gt;
+        &lt;div class="slds-col slds-size_1-of-2"&gt;&lt;p class="slds-text-title"&gt;Open cases&lt;/p&gt;&lt;p class="slds-text-heading_medium"&gt;{metrics.open_case_count__c}&lt;/p&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/template&gt;
+  &lt;/lightning-card&gt;
+&lt;/template&gt;</code></pre>
+<pre class="code" data-lang="text" data-note="investor360Dashboard.js-meta.xml (key part)"><code>&lt;isExposed&gt;true&lt;/isExposed&gt;
+&lt;targets&gt;
+  &lt;target&gt;lightning__RecordPage&lt;/target&gt;
+&lt;/targets&gt;
+&lt;targetConfigs&gt;
+  &lt;targetConfig targets="lightning__RecordPage"&gt;
+    &lt;objects&gt;&lt;object&gt;Contact&lt;/object&gt;&lt;object&gt;Account&lt;/object&gt;&lt;/objects&gt;
+  &lt;/targetConfig&gt;
+&lt;/targetConfigs&gt;</code></pre>
+<aside class="callout verify"><p class="callout-t">About the Apex sample</p><p>The Apex sample assumes a combined CI named <code>Investor_Profile_Metrics__cio</code> with snake_case measure names. That's a design choice; the L6 metrics can be built as one CI or several. <code>ConnectApi.CdpQuery</code> methods and output shapes have changed across releases (for example ANSI SQL v1/v2 variants). Check the current Apex reference, keep the SQL parameter-safe, and add Apex tests that use mocked responses.</p></aside>
+
+<h3 id="l11-s20">Step 20 · Configure the Agentforce Investor Intelligence Agent</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Give RMs a grounded assistant for the six standard questions.</dd>
+<dt>Prerequisites</dt><dd>Agentforce and Einstein generative AI enabled; agent user with least privilege; CIs and data graph ready.</dd>
+<dt>Navigation</dt><dd><span class="path">Setup › Agentforce Agents › New Agent</span> (Agent Builder); <span class="path">Setup › Einstein Trust Layer</span>; data graphs in the Data Cloud app.</dd>
+<dt>Configuration</dt><dd>Topics: <b>Investor Profile Lookup</b> (commitment, funds, opportunity), <b>Service Status</b> (open cases), <b>Follow-up Suggestions</b> (tasks only), and <b>Out of Scope / Advice</b> (decline and route). Actions: Flow "Get Investor Metrics" (reads copy fields or calls the Apex above), Flow "Create RM Task", prompt template "Investor Briefing" grounded on the investor data graph. Instruction: "Never recommend, rank or assess the suitability of investments."</dd>
+<dt>Example</dt><dd>"What is John Smith's total commitment?" → "€2,000,000 across three funds: Aurora PE III €1.0M, Northbridge Infrastructure II €0.6M, Meridian Real Estate Income €0.4M."</dd>
+<dt>Expected output</dt><dd>Correct, sourced answers; refusals for advice requests.</dd>
+<dt>Validation</dt><dd>Test cases TC-11 and TC-12; batch tests in the testing tool, including adversarial prompts.</dd>
+<dt>Troubleshooting</dt><dd>Agent picks the wrong topic: sharpen topic descriptions and classification. Empty data: the agent user lacks access.</dd>
+<dt>Interview explanation</dt><dd>"The agent reasons over topics and calls actions that read unified data. The Trust Layer and topic instructions enforce the no-advice rule. Depth is in <a href="#l9">L9</a>."</dd>
+</dl>
+
+<h3 id="l11-s21">Step 21 · Test the complete solution</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Prove end to end that the numbers, audiences, actions and security are right.</dd>
+<dt>Prerequisites</dt><dd>All previous steps in a UAT sandbox or test org.</dd>
+<dt>Navigation</dt><dd>Data Explorer, Profile Explorer, segment and activation history, Flow debug logs, MCE Shared Data Extensions, agent testing tool.</dd>
+<dt>Configuration</dt><dd>Run test cases TC-01…TC-12 (<a href="#l10-ex-14">L10</a>) plus the end-to-end regression below.</dd>
+<dt>Example</dt><dd>Settle TXN-9007 in BigQuery → after the nightly chain, Net Invested shows €1,450,000 in the LWC and the agent.</dd>
+<dt>Expected output</dt><dd>All tests pass; reconciliation sheet signed.</dd>
+<dt>Validation</dt><dd>Independent BigQuery reference queries match Data 360 values.</dd>
+<dt>Troubleshooting</dt><dd>Work backwards through the chain: consumer → CI → unified link → DMO → DLO → source.</dd>
+<dt>Interview explanation</dt><dd>"I test with known personas and independent reference queries, and I trace failures backwards through the pipeline."</dd>
+</dl>
+<div class="tbl"><table><thead><tr><th>End-to-end check</th><th>Expected (cast)</th></tr></thead><tbody>
+<tr><td>Total commitment / Net invested</td><td>John €2,000,000 / €1,300,000; Lukas €1,200,000 / €980,000; Nordlicht €25,000,000 / €17,500,000</td></tr>
+<tr><td>Engagement score</td><td>John 33, Maria 0, Lukas 12, Nordlicht 18, Sophie 41</td></tr>
+<tr><td>High-Value segment</td><td>John, Lukas (+ Nordlicht in the Unified Account segment)</td></tr>
+<tr><td>Dormant segment</td><td>Maria</td></tr>
+<tr><td>Service escalation data action</td><td>Fires for Nordlicht only</td></tr>
+<tr><td>Sales follow-up data action</td><td>Fires for John (€500k) and Sophie (€900k)</td></tr>
+<tr><td>MCE activation (Maturity Candidates)</td><td>John and Lukas, if both have opted-in email contact points</td></tr>
+<tr><td>Agent guardrail</td><td>Declines "Which fund should John buy?"</td></tr>
+</tbody></table></div>
+
+<h3 id="l11-s22">Step 22 · Document and prepare for deployment</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Hand over a supportable solution and release it safely.</dd>
+<dt>Prerequisites</dt><dd>UAT sign-off.</dd>
+<dt>Navigation</dt><dd>Release tooling (data kits, packages, change sets or DevOps Center, depending on what your release supports for each Data 360 component; see <a href="#l12-devops">L12</a>).</dd>
+<dt>Configuration</dt><dd>As-built TSD, mapping document, IR rules and test evidence, CI SQL in version control, runbook with run order, monitoring and on-call ownership.</dd>
+<dt>Example</dt><dd>Runbook: deploy metadata → create prod connections with prod credentials → run streams → run IR → run CIs → publish segments → activate → enable data actions last.</dd>
+<dt>Expected output</dt><dd>Production go-live and two weeks of hypercare.</dd>
+<dt>Validation</dt><dd>Post-deploy smoke test with production personas (agreed with compliance).</dd>
+<dt>Troubleshooting</dt><dd>Component not deployable: recreate it manually in production from the documented configuration, then raise it as tech debt.</dd>
+<dt>Interview explanation</dt><dd>"Data 360 deployment is part metadata, part ordered runtime steps. I document the order and switch on outbound automation last."</dd>
+</dl>
+
+<aside class="callout interview"><p class="callout-t">How to explain the whole project in two minutes</p>
+<p>"Asset Management 360 unifies investor data from BigQuery, Sales Cloud, Service Cloud and Marketing Cloud Engagement in Data 360. I generated synthetic data with Faker, including test personas with known expected values. I connected BigQuery with a least-privilege service account and ingested five objects daily, splitting individuals and institutions with views. I mapped to standard DMOs where the semantics fit (Individual, contact points, Party Identification, Account, Opportunity, Case) and to custom DMOs for funds, commitments and transactions. Identity resolution used exact normalized email and phone, a fuzzy first name and a Party Identification rule, with a separate Account ruleset so a pension fund never merges with its CIO. I built ten Calculated Insights, separating commitment (€2M for John) from net invested (€1.3M after a reversal and a redemption). Six segments drive Marketing Cloud journeys and three data actions drive Flows. RMs see everything in an LWC and can ask an Agentforce agent that's explicitly barred from investment advice. This was a lab implementation. I can explain where production would differ: environments, volumes, consent and release management."</p></aside>
+
+<aside class="callout mistake"><p class="callout-t">Common mistakes</p>
+<ul>
+<li>Running identity resolution or CIs before streams finish, so values lag a day.</li>
+<li>Ingesting opportunities from both BigQuery and Sales Cloud, which double-counts pipeline.</li>
+<li>Choosing the wrong stream category (category can't be changed).</li>
+<li>Skipping DLO reconciliation and then debugging mapping issues that are really ingestion issues.</li>
+<li>Enabling data actions before UAT data is cleaned, which floods RMs with tasks.</li>
+<li>Presenting the lab as production experience in an interview.</li>
+</ul></aside>
+
+<aside class="callout revise"><p class="callout-t">Quick revision notes</p>
+<ul>
+<li>Order: requirements → design → data → connections → streams → DLO check → DMOs → relationships → IR → validate → CIs → segments → activation → data actions → CRM → MCE → LWC → agent → test → deploy.</li>
+<li>Configured where: BigQuery (data, views, service account), Data 360 (everything from connection to data action), CRM (Flows, enrichment fields, LWC), MCE (BU, journeys), Agentforce (topics, actions, Trust Layer).</li>
+<li>Nightly chain: load → streams → IR → CIs → segments → activation.</li>
+<li>Validate every layer against an independent reference.</li>
+</ul></aside>
+
+<h2 id="l11-assignment">Practical assignment</h2>
+<ol>
+<li>Run the generator and load BigQuery. Record row counts.</li>
+<li>Build steps 5–12 in a trial or Developer Edition org with Data 360 (feature availability varies; note anything you can't enable).</li>
+<li>Implement two CIs and one segment, and reconcile them to BigQuery.</li>
+<li>Write a one-page as-built document and a runbook for your build.</li>
+</ol>
+
+<h3>Official references</h3>
+<ul>
+<li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-bigquery-data-stream.html" target="_blank" rel="noopener">Create a Google BigQuery data stream</a></li>
+<li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-bigquery-connection.html" target="_blank" rel="noopener">Set up the BigQuery connection</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Unified and link objects</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5" target="_blank" rel="noopener">Enrichments</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Data action targets</a></li>
+<li><a href="https://trailhead.salesforce.com/content/learn/modules/data-cloud-powered-agentforce/enable-trusted-agents-with-data-cloud" target="_blank" rel="noopener">Agentforce with Data 360 (Trailhead)</a></li>
+<li><a href="https://cloud.google.com/bigquery/docs" target="_blank" rel="noopener">Google BigQuery documentation</a></li>
+</ul>
+</section>

@@ -185,3 +185,100 @@
     <li><b>Testing</b>: Agentforce testing tools (batch test utterances with expected topics and actions) before release; monitor conversations after go-live.</li>
   </ul>
   <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"The agent never calculates or remembers numbers itself. Each factual question maps to a topic whose action queries Data 360 for John's unified ID: CIs for commitments and net invested, DMOs for funds, cases and opportunities. The Trust Layer wraps every LLM call, the agent runs with the RM's permissions, and a dedicated guardrail topic declines investment or suitability advice and routes it to a human."</p></aside>
+
+  <h2 id="l9-external">E. External data platforms: BigQuery, Snowflake and Databricks</h2>
+  <aside class="callout note"><p class="callout-t">Implemented in our lab vs taught conceptually</p>
+    <div class="grid2">
+      <div class="card"><h4><span class="tag lab">Lab</span> Implemented: Google BigQuery</h4><ul>
+        <li>Synthetic datasets (Python Faker) loaded into <code>am360-demo.am360_raw</code>.</li>
+        <li>Service account with least-privilege roles, BigQuery connection in Data 360.</li>
+        <li>Ingestion data streams for all eight tables (and views for individual/institutional investors).</li>
+        <li>Zero copy query federation discussed and tested only if the org has the entitlement.</li>
+      </ul></div>
+      <div class="card"><h4><span class="tag concept">Conceptual</span> Snowflake and Databricks</h4><ul>
+        <li>Connection methods, authentication, prerequisites and trade-offs studied from official docs.</li>
+        <li>No hands-on implementation in this project.</li>
+        <li>You can design the integration and list the prerequisites. You cannot claim delivery experience.</li>
+      </ul></div>
+    </div>
+  </aside>
+
+  <h3>Integration patterns explained</h3>
+  <div class="tbl"><table><thead><tr><th>Pattern</th><th>Direction</th><th>What happens</th><th>Data stored in Data 360?</th></tr></thead><tbody>
+    <tr><td><b>Ingestion (batch data stream)</b></td><td>Platform → Data 360</td><td>Data copied into DLOs on a schedule</td><td>Yes</td></tr>
+    <tr><td><b>Query federation</b> (zero copy)</td><td>Platform → Data 360</td><td>Data 360 sends SQL to the platform at query time; results used without permanent copy (optional acceleration caches results)</td><td>No (unless accelerated)</td></tr>
+    <tr><td><b>File federation</b> (zero copy)</td><td>Platform → Data 360</td><td>Data 360 reads open table format files (Apache Iceberg) directly from cloud storage via a catalog</td><td>No</td></tr>
+    <tr><td><b>Data share</b> (zero copy out)</td><td>Data 360 → Platform</td><td>DLOs, DMOs and CIs exposed to the platform as live, queryable objects</td><td>Data stays in Data 360</td></tr>
+  </tbody></table></div>
+
+  <h3>Comparison</h3>
+  <div class="tbl"><table><thead><tr><th>Dimension</th><th>Google BigQuery</th><th>Snowflake</th><th>Databricks</th></tr></thead><tbody>
+    <tr><td>Batch ingestion into Data 360</td><td>Yes, BigQuery data streams (primary key; record-modified field for incremental). Some docs differ on options, so validate in org.</td><td><b>No</b> batch ingestion connector; the Snowflake connector is zero copy only</td><td>Federation and sharing are the documented paths; use federation (with acceleration if needed) rather than assuming an ingestion connector. Validate in org.</td></tr>
+    <tr><td>Query federation</td><td>Yes (GA, commercial). Optional Large Result Set mode needs extra permissions, a GCS bucket and <code>sf_temp_dataset</code> in the same region</td><td>Yes</td><td>Yes, via SQL warehouse host + HTTP path</td></tr>
+    <tr><td>File federation</td><td>Not the documented primary path. Validate in org.</td><td>Yes, Iceberg via Open Catalog (Polaris); Iceberg V1, no views, no merge-on-read deletes; catalog and bucket publicly reachable</td><td>Yes, Unity Catalog Iceberg REST endpoint (S3 / ADLS Gen2); Hive Metastore not supported</td></tr>
+    <tr><td>Data share out of Data 360</td><td>Yes, Data Share Target via BigQuery sharing (Analytics Hub); objects appear as views</td><td>Yes (OAuth security integration; region considerations for legacy share targets)</td><td>Yes, UC connection type "Salesforce Data 360 File Sharing"; DBR 16.3+ or Pro/Serverless SQL warehouse</td></tr>
+    <tr><td>Authentication</td><td>Service account JSON private key, or Workload Identity Federation (Salesforce IDP)</td><td>Key-pair (private key) or Salesforce IDP / OIDC; password auth deprecated by Snowflake</td><td>Service principal client ID/secret (Databricks-managed), personal access token, or Salesforce IDP federation policy</td></tr>
+    <tr><td>Access needed</td><td>BigQuery Metadata Viewer, Job User, Data Viewer, Read Session User</td><td>USAGE on warehouse, database, schema; SELECT on tables</td><td>Unity Catalog privileges on catalog, schema, tables; SQL warehouse access</td></tr>
+    <tr><td>Data freshness</td><td>Ingestion: as fresh as the stream schedule. Federation: live at query time (or as fresh as acceleration refresh).</td><td>Live at query time</td><td>Live at query time</td></tr>
+    <tr><td>Regional considerations</td><td>Dataset region matters (AM360 uses EU); temp dataset must be same region</td><td>Account region and cloud; share target availability by region</td><td>Workspace cloud and region; storage location</td></tr>
+    <tr><td>Supported operations</td><td>Read for ingestion/federation; consumer reads for shares</td><td>Read-only federation; consumer reads for shares</td><td>Read-only federation; consumer reads for shares</td></tr>
+    <tr><td>Performance and cost</td><td>Federated queries run on BigQuery compute (slots/bytes billed by Google) and consume Data 360 credits; large joins benefit from acceleration</td><td>Uses Snowflake warehouse compute; warehouse size and auto-suspend matter</td><td>Uses SQL warehouse compute; serverless helps bursty loads</td></tr>
+    <tr><td>Typical enterprise use</td><td>Marketing and product analytics on GCP; AM360's investment history</td><td>Enterprise data warehouse holding finance and transactional history</td><td>Lakehouse with data science models, e.g. churn or propensity scores shared back to Data 360</td></tr>
+  </tbody></table></div>
+  <p>Sources: <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-bigquery-connector.html" target="_blank" rel="noopener">BigQuery connector</a>, <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-snowflake-connector.html" target="_blank" rel="noopener">Snowflake connector</a>, <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-databricks-file-federation-connection.html" target="_blank" rel="noopener">Databricks file federation</a>, <a href="https://docs.databricks.com/aws/en/query-federation/salesforce-data-cloud-file-sharing" target="_blank" rel="noopener">Databricks: Data 360 file sharing</a>. Deep setup of the BigQuery connection is in <a href="#l3">Level 3</a>.</p>
+
+  <h3>Choosing between ingestion and zero copy</h3>
+  <div class="grid2">
+    <div class="card"><h4>Prefer ingestion when</h4><ul>
+      <li>The data feeds identity resolution and many segments repeatedly (profile data like AM360 investors).</li>
+      <li>You need stable performance independent of the source warehouse.</li>
+      <li>Data volumes are moderate and a copy is acceptable to governance.</li>
+    </ul></div>
+    <div class="card"><h4>Prefer zero copy when</h4><ul>
+      <li>Data is very large (years of transactions) and only aggregates are needed.</li>
+      <li>Governance requires data to stay in the warehouse (single source of truth, residency).</li>
+      <li>Freshness at query time matters more than query latency.</li>
+      <li>The licence, region and connector support it. Always validate.</li>
+    </ul></div>
+  </div>
+  <div class="callout example"><p class="callout-t">Asset Management 360 example</p><p>Investors, funds and commitments are ingested from BigQuery, because they drive identity resolution and every segment. A hypothetical ten-year daily NAV (net asset value) history table would be federated: it is large, rarely used in full, and the warehouse team wants a single copy.</p></div>
+
+  <h3>How to talk about Snowflake and Databricks honestly</h3>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"My hands-on implementation was with BigQuery: I set up the service account with least-privilege roles, connected it to Data 360 and built ingestion streams for eight tables. For Snowflake and Databricks, I understand the integration patterns from the documentation. Snowflake's connector is zero copy only: query federation with key-pair or Salesforce IDP auth, Iceberg file federation through Open Catalog, and data sharing out. Databricks supports query federation to a SQL warehouse, file federation through Unity Catalog's Iceberg REST endpoint, and file sharing out of Data 360. I'd approach a Snowflake or Databricks project by confirming entitlements and region, agreeing auth with their platform team, and running a proof of concept on one table first."</p></aside>
+  <aside class="callout mistake"><p class="callout-t">Common interview mistakes</p><ul>
+    <li>Saying "I integrated Snowflake" when you only read about it. Interviewers ask about key-pair setup, warehouse sizing and Iceberg catalog configuration, and the gap shows within two questions.</li>
+    <li>Claiming zero copy is available everywhere. It depends on licence, connector and region.</li>
+    <li>Saying federation is "free". Queries consume Data 360 credits and source warehouse compute.</li>
+    <li>Confusing data share (Data 360 → platform) with federation (platform → Data 360).</li>
+  </ul></aside>
+
+  <h2>Interview practice</h2>
+  <details class="qa"><summary>How do you integrate Sales Cloud and Service Cloud with Data 360?</summary><div class="qa-body"><p>Connect the org with the Salesforce CRM connector, deploy the Sales and Service starter bundles (or create streams per object), and check the mappings to Individual, contact points, Account, Opportunity and Case DMOs. Choose incremental or streaming mode and include these sources in the identity resolution ruleset. Insights go back to CRM via related list and copy field enrichments, an LWC, Data Actions to Flow, and Agentforce. Watch integration user field-level security and avoid duplicating the same data from another source.</p></div></details>
+  <details class="qa"><summary>How does Marketing Cloud Engagement use Data 360 audiences?</summary><div class="qa-body"><p>Segments are activated to an MCE activation target and land as Shared Data Extensions in the chosen business unit. The Subscriber Key comes from the Party of the activated contact point. Journey Builder uses the DE as an entry source. Data 360 can also fire Journey API events through Data Actions. MCE engagement flows back into Data 360 via the Marketing Cloud connector for scoring.</p></div></details>
+  <details class="qa"><summary>What is the difference between Marketing Cloud Engagement and Marketing Cloud Next?</summary><div class="qa-body"><p>MCE is a separate platform with its own data model (Data Extensions), Journey Builder and business units, connected to CRM via Marketing Cloud Connect and fed by Data 360 activations. Marketing Cloud Next is built natively on the Salesforce Platform with Data 360 as its data layer, using Data 360 segments directly, Flow for orchestration and Agentforce features. They are different products with different architectures.</p></div></details>
+  <details class="qa"><summary>How can Agentforce use unified investor data without hallucinating numbers?</summary><div class="qa-body"><p>Answer factual questions through actions that query Data 360 (CIs, DMOs, data graphs) for the unified ID, and ground the response on those results. Use retrievers on a search index for documents. Instruct the agent to state as-of dates, never estimate figures, and decline investment advice. Test with expected-topic and expected-action test sets.</p></div></details>
+  <details class="qa"><summary>Why not let the agent recommend whether John should invest in Fund IV?</summary><div class="qa-body"><p>That is investment advice and a suitability decision, a regulated activity requiring a qualified person and documented process. The agent's scope is factual summaries and operational follow-ups. A guardrail topic declines and routes to an adviser or compliance.</p></div></details>
+  <details class="qa"><summary>How would you integrate Snowflake with Data 360?</summary><div class="qa-body"><p>Confirm entitlement and region. Choose query federation (key-pair or Salesforce IDP auth; a role with USAGE on warehouse, database and schema plus SELECT), Iceberg file federation via Open Catalog, or a data share out. Map federated objects like any DLO to DMOs. Consider acceleration for performance and size the warehouse with auto-suspend. Be clear it's conceptual unless you've done it.</p></div></details>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>CRM connector: incremental ~10 min, optional streaming mode, starter bundles, integration user FLS controls visible fields.</li>
+    <li>Insights back to CRM: related list enrichments, copy field enrichments, LWC, Data Actions, Agentforce.</li>
+    <li>Service Cloud cases feed Service-Risk, open case CI, risk indicator and escalation. Don't double-ingest.</li>
+    <li>MCE ≠ MC Next. MCE: DEs, Journey Builder, Subscriber Key, Shared DE activation. Next: native on Data 360, Flow orchestration.</li>
+    <li>Agentforce: topics + instructions + actions; Atlas reasoning; grounding via actions/data graphs/retrievers; Trust Layer; guardrail topic; human escalation.</li>
+    <li>BigQuery: ingest + query federation + share. Snowflake: zero copy only (query, Iceberg file, share). Databricks: query, UC file federation, file sharing.</li>
+  </ul></aside>
+
+  <h2>Official references</h2>
+  <ul>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_crm_connector_streaming.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">CRM connector streaming</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5" target="_blank" rel="noopener">Enrichments</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=000396882&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">MCE activation and Subscriber Key</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-next-for-marketing-cloud-engagement-foundations/get-to-know-marketing-cloud-next-with-marketing-cloud-engagement" target="_blank" rel="noopener">Marketing Cloud Next with Marketing Cloud Engagement</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/modules/data-cloud-powered-agentforce/enable-trusted-agents-with-data-cloud" target="_blank" rel="noopener">Data 360-powered Agentforce</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-bigquery-connection.html" target="_blank" rel="noopener">BigQuery connection setup</a> · <a href="https://docs.cloud.google.com/bigquery/docs/salesforce-quickstart" target="_blank" rel="noopener">Google: Data 360 in BigQuery</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-data-federation-snowflake-connection.html" target="_blank" rel="noopener">Snowflake query federation</a> · <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-snowflake-file-federation-connection.html" target="_blank" rel="noopener">Snowflake file federation</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-idp-federation-policy.html" target="_blank" rel="noopener">Databricks IDP federation policy</a> · <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_data_share_target_databricks.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Databricks data share target</a></li>
+    <li><a href="https://www.salesforce.com/news/press-releases/2024/04/25/zero-copy-partner-network/" target="_blank" rel="noopener">Zero Copy Partner Network</a></li>
+  </ul>
+</section>
