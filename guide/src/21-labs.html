@@ -1,0 +1,159 @@
+<section class="chapter" id="labs" data-group="Practice" data-num="P2" data-title="Hands-on Labs">
+  <header class="chapter-head">
+    <div class="eyebrow">Practice 2 · 15 labs plus level assignments</div>
+    <h1>Hands-on Labs</h1>
+    <p class="lead">These labs walk you through building Asset Management 360 yourself, from an empty org to a tested Investor 360 view. Each lab says what environment it needs, what you should see at the end, how to check it, and what to say about it in an interview. The labs follow the implementation order in <a href="#l11">Level 11</a>.</p>
+  </header>
+
+  <h2 id="labs-env">Before you start: environments and honesty</h2>
+  <p>Data 360 (formerly Data Cloud) is a licensed, credit-consuming product. Some labs can be done in free environments and some need licences you may not have. The table shows what you can realistically do where.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Environment</th><th>Typical access</th><th>Good for</th><th>Not available or limited</th></tr></thead>
+    <tbody>
+      <tr><td><b>Data 360-enabled Developer Edition org</b> <span class="tag org">Validate in org</span></td><td>Free sign-up. Salesforce has offered Developer Edition orgs with Data Cloud/Data 360 and Agentforce features since 2024, with limited credits. Check the current offer on developer.salesforce.com.</td><td>Labs 1, 3–10, 12–14 (core configuration)</td><td>Identity resolution runs are manual only. One data space. Credits are tight. Zero Copy federation, MCE activation and some connectors may not be provisioned.</td></tr>
+      <tr><td><b>Trailhead hands-on org</b> (from a Data 360 project or module)</td><td>Free, created from a Trailhead project</td><td>Guided practice of streams, mapping, IR, segments</td><td>Short-lived. Features limited to what the project needs. You can't always add BigQuery.</td></tr>
+      <tr><td><b>Licensed sandbox or partner demo org</b></td><td>Through your employer or a Salesforce partner programme</td><td>All labs, including Zero Copy, activation and Agentforce</td><td>Watch credit consumption. Follow your company's data and security policies.</td></tr>
+      <tr><td><b>Google Cloud free tier / sandbox</b></td><td>Free BigQuery sandbox or trial credits</td><td>Lab 2 (dataset, views, service account) and Lab 9 (BigQuery SQL)</td><td>The BigQuery <i>sandbox</i> has table-expiry limits and no billing account. Some IAM features need a billing-enabled project.</td></tr>
+      <tr><td><b>Marketing Cloud Engagement account</b></td><td>Licensed only</td><td>Lab 11</td><td>No free tier. Without it, do Lab 11 as a design exercise and use a file-storage activation target (for example SFTP or S3) to practise the activation mechanics.</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout warn"><p class="callout-t">Describe your experience accurately</p><p>When you discuss these labs in an interview, call them <b>lab experience</b>. Say clearly which steps you did (for example, BigQuery ingestion, identity resolution and CIs in a Developer Edition org) and which you designed but couldn't run (for example, MCE activation without an MCE account). Interviewers respect precision and will test anything you overstate.</p></aside>
+  <aside class="callout verify"><p class="callout-t">Navigation labels</p><p>Menu paths such as <span class="path">Setup › Data Cloud Setup</span> or <span class="path">App Launcher › Data Cloud › Data Streams</span> are <b>typical navigation</b>. Since the Data 360 rebrand, labels vary by release and org: some still say "Data Cloud", newer ones say "Data 360". Use Setup's Quick Find if a label differs.</p></aside>
+
+  <!-- ============ LAB 1 ============ -->
+  <h2 id="labs-1">Lab 1 · Data 360 setup and permissions</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">Developer Edition or licensed org</span> · About 45 minutes</p>
+  <dl class="kv"><dt>Objective</dt><dd>Turn on Data 360, give yourself and a test relationship manager the right access, and confirm the Data Cloud app works.</dd>
+  <dt>Prerequisites</dt><dd>System Administrator in an org with Data 360 provisioned. A second test user (for example "Priya Nair, Relationship Manager") with a Sales or Service user licence.</dd></dl>
+  <ol class="steps">
+    <li><b>Open Data 360 setup</b><span class="path">Setup › Data Cloud Setup</span> (or "Data 360 Setup"). If the home page offers <i>Get Started</i>, start provisioning. It can take several minutes, so wait until the setup home shows as ready.</li>
+    <li><b>Assign admin permissions to yourself</b>Assign the standard Data 360 admin permission set (historically named <i>Data Cloud Admin</i>) to your user. Confirm the exact permission set names in <span class="path">Setup › Permission Sets</span> and filter for "Data Cloud" or "Data 360".</li>
+    <li><b>Assign least-privilege access to the RM</b>Give Priya a user-level Data 360 permission set (historically <i>Data Cloud User</i>, or a data-aware specialist set if she needs to see data in Data Explorer). Don't give her admin. She will mostly consume Data 360 through the Contact page, enrichments and the agent.</li>
+    <li><b>Check the default data space</b><span class="path">Data Cloud Setup › Data Spaces</span>. You should see <code>default</code>. Leave the project in the default data space. Note in your design notes that a real firm might separate business units into data spaces (<a href="#l12">Level 12</a>).</li>
+    <li><b>Install starter connectors</b>In <span class="path">Data Cloud Setup › Salesforce CRM</span>, connect the home org so Sales and Service objects can be ingested in Lab 13.</li>
+    <li><b>Open the Data Cloud app</b><span class="path">App Launcher › Data Cloud</span>. Pin the tabs you'll use: Data Streams, Data Lake Objects, Data Model, Identity Resolutions, Calculated Insights, Segments, Activation Targets, Activations, Data Explorer, Profile Explorer, Query Editor, Data Action Targets, Data Actions.</li>
+  </ol>
+  <h4>Configuration details</h4>
+  <div class="tbl"><table><thead><tr><th>User</th><th>Persona</th><th>Data 360 access</th><th>Why</th></tr></thead><tbody>
+    <tr><td>You</td><td>Data 360 admin/architect</td><td>Admin permission set</td><td>Configure streams, model, IR, CIs</td></tr>
+    <tr><td>Marketing ops (optional)</td><td>Segments and activation</td><td>Marketing manager/specialist sets</td><td>Build and publish segments without changing the model</td></tr>
+    <tr><td>Priya Nair</td><td>Relationship manager</td><td>User-level set + CRM profile</td><td>Read insights on the Contact page and use the agent</td></tr>
+  </tbody></table></div>
+  <h4>Expected result</h4><p>The Data Cloud app opens with every tab. Data Cloud Setup shows the default data space and a connected Salesforce CRM org.</p>
+  <h4>Validation checklist</h4>
+  <ul class="check"><li>The setup page shows Data 360 as provisioned (not "in progress").</li><li>Your user has the admin permission set, and Priya does not.</li><li>Logged in as Priya (using Login As), you can't open Data Streams setup.</li><li>A Salesforce CRM connection exists and shows as active.</li></ul>
+  <h4>Troubleshooting</h4>
+  <ul><li><b>No Data Cloud Setup entry:</b> Data 360 isn't provisioned on this org. Check the edition and licence, or sign up for a Data 360-enabled org.</li><li><b>Tabs missing after assigning permissions:</b> log out and back in, then check the app's tab visibility in the permission set.</li><li><b>Can't see records in Data Explorer:</b> make sure the permission set includes data-aware access and that you're in the right data space.</li></ul>
+  <details class="qa"><summary>Interview: how do you secure Data 360 for different personas?</summary><div class="qa-body"><p>I apply least privilege with the standard Data 360 permission sets as the base: an admin set for architects, marketing sets for segment builders, and user-level access for consumers such as relationship managers. Data spaces are an extra boundary when brands or regions must not see each other's data. CRM users mostly consume Data 360 indirectly through enrichments, Lightning components and Agentforce, so their CRM sharing and field-level security still apply.</p></div></details>
+  <details class="qa"><summary>Interview: what is the default data space?</summary><div class="qa-body"><p>Every org has one default data space. You can rename it but not delete it. Streams, IR, CIs and segments live inside a data space. Extra data spaces depend on licensing, so check the entitlement before designing a multi-brand setup around them.</p></div></details>
+
+  <!-- ============ LAB 2 ============ -->
+  <h2 id="labs-2">Lab 2 · BigQuery integration</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">GCP billing-enabled project + Data 360 org</span> · About 90 minutes</p>
+  <dl class="kv"><dt>Objective</dt><dd>Generate the synthetic dataset, load it into BigQuery, create least-privilege access for Data 360 and create the BigQuery connection.</dd>
+  <dt>Prerequisites</dt><dd>A Google Cloud project you control (here <code>am360-demo</code>), <code>gcloud</code> and <code>bq</code> CLIs, Python 3.10+ with <code>faker</code> and <code>pandas</code>. Data 360 admin access (Lab 1).</dd></dl>
+  <ol class="steps">
+    <li><b>Create the dataset in the EU region</b>Keep the data in the region your compliance team requires. This project uses <code>EU</code>.
+<pre class="code" data-lang="bash"><code>gcloud config set project am360-demo
+bq mk --location=EU --dataset am360-demo:am360_raw</code></pre></li>
+    <li><b>Generate the data</b>Seed the five cast investors with fixed values from this guide, then add random Faker investors. Keep the random seed fixed so everyone on the team gets identical data.
+<pre class="code" data-lang="python" data-note="sketch — extend for all 8 tables"><code>from faker import Faker
+import pandas as pd, random
+fake = Faker(["en_IE", "de_DE", "it_IT", "fr_FR"]); Faker.seed(360); random.seed(360)
+
+cast = [
+  dict(investor_id="INV-000123", investor_type="INDIVIDUAL", first_name="John", last_name="Smith",
+       organization_name=None, legal_entity_identifier=None, email="John.Smith@Example.com",
+       phone="+353 1 555 0123", country_code="IE", city="Dublin", kyc_status="VERIFIED",
+       risk_profile="BALANCED", relationship_manager_email="priya.nair@meridiancrest.example"),
+  dict(investor_id="INV-000452", investor_type="INSTITUTIONAL", first_name=None, last_name=None,
+       organization_name="Nordlicht Pensionskasse AG", legal_entity_identifier="5299000NORDLICHT0042",
+       email="info@nordlicht-pk.example", phone="+49 40 5550 1000", country_code="DE", city="Hamburg",
+       kyc_status="VERIFIED", risk_profile="CONSERVATIVE",
+       relationship_manager_email="priya.nair@meridiancrest.example"),
+  # ... Maria Rossi INV-000207, Lukas Becker INV-000318, Sophie Martin INV-000509
+]
+rows = []
+for n in range(1000, 1500):                      # 500 synthetic investors
+    rows.append(dict(investor_id=f"INV-{n:06d}", investor_type="INDIVIDUAL",
+        first_name=fake.first_name(), last_name=fake.last_name(), organization_name=None,
+        legal_entity_identifier=None, email=fake.unique.email(),
+        phone=fake.phone_number() if random.random() &gt; 0.03 else None,   # ~3% missing
+        country_code=random.choice(["IE","DE","IT","FR","de"]),           # 'de' = deliberate noise
+        city=fake.city(), kyc_status=random.choice(["VERIFIED"]*8 + ["PENDING","EXPIRED"]),
+        risk_profile=random.choice(["CONSERVATIVE","BALANCED","GROWTH"]),
+        relationship_manager_email="priya.nair@meridiancrest.example"))
+df = pd.DataFrame(cast + rows)
+now = pd.Timestamp("2026-12-01T00:00:00Z")
+df["created_at"] = now; df["updated_at"] = now
+df.to_csv("investors.csv", index=False)</code></pre></li>
+    <li><b>Load the tables with explicit schemas</b>Autodetect can guess types wrongly, for example reading IDs as integers or amounts as FLOAT. Use JSON schema files so amounts are <code>NUMERIC</code>, dates are <code>DATE</code> and event times are <code>TIMESTAMP</code>.
+<pre class="code" data-lang="bash"><code>bq load --source_format=CSV --skip_leading_rows=1 \
+  am360-demo:am360_raw.investors investors.csv schemas/investors.json
+# repeat for funds, commitments, transactions, opportunities, campaigns,
+# engagements, investor_service_history</code></pre></li>
+    <li><b>Create the ingestion views</b>Split individuals from institutions, and make sure every view has a unique primary key and an <code>updated_at</code> column.
+<pre class="code" data-lang="bigquery sql"><code>CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_investor_individuals` AS
+SELECT investor_id, first_name, last_name, LOWER(TRIM(email)) AS email, phone,
+       UPPER(country_code) AS country_code, city, date_of_birth, kyc_status,
+       risk_profile, relationship_manager_email, created_at, updated_at
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INDIVIDUAL';
+
+CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_investor_institutions` AS
+SELECT investor_id, organization_name, legal_entity_identifier,
+       UPPER(country_code) AS country_code, city, kyc_status, created_at, updated_at
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INSTITUTIONAL';</code></pre>
+    Deciding whether to normalize email in the view or leave it to identity resolution is a design choice. Normalizing upstream makes the data consistent everywhere. Leaving it raw lets you demonstrate Exact Normalized matching. In this lab we normalize upstream and keep the raw value in <code>investors</code> for the SQL exercises.</li>
+    <li><b>Create a service account with least-privilege roles</b>
+<pre class="code" data-lang="bash"><code>gcloud iam service-accounts create sf-data360-reader \
+  --display-name="Salesforce Data 360 reader"
+SA=sf-data360-reader@am360-demo.iam.gserviceaccount.com
+for ROLE in roles/bigquery.metadataViewer roles/bigquery.jobUser \
+            roles/bigquery.dataViewer roles/bigquery.readSessionUser; do
+  gcloud projects add-iam-policy-binding am360-demo \
+    --member="serviceAccount:$SA" --role="$ROLE"
+done</code></pre>
+    For tighter control, grant Data Viewer at <b>dataset</b> level on <code>am360_raw</code> rather than the whole project.</li>
+    <li><b>Choose authentication</b>Option 1 is a JSON private key (<code>gcloud iam service-accounts keys create key.json --iam-account=$SA</code>). Many companies block key creation with an organization policy. Option 2 is <b>Workload Identity Federation (Salesforce IDP)</b>, where Salesforce impersonates the service account without a stored key. Prefer WIF in production, following the BigQuery connection doc.</li>
+    <li><b>Create the connection in Data 360</b><span class="path">Data Cloud Setup › Other Connectors › New › Google BigQuery</span>. Enter the connection name <code>AM360_BigQuery</code>, the service account email and the project ID, then upload the key or configure IDP. Test the connection and save.</li>
+    <li><b>(Optional) Check Zero Copy federation availability</b>If the connector offers query federation in your org, note which options appear (for example acceleration or large result sets). Large result sets need extra permissions and a <code>sf_temp_dataset</code> dataset in the same region. Don't assume federation is enabled because ingestion works: it depends on licence, region and connector.</li>
+  </ol>
+  <h4>Expected result</h4><p>Eight tables and two views in <code>am360_raw</code> (EU). A service account with four BigQuery roles. A Data 360 connection <code>AM360_BigQuery</code> whose test succeeds.</p>
+  <h4>Validation checklist</h4>
+  <ul class="check"><li><code>SELECT COUNT(*) FROM v_investor_individuals</code> returns cast individuals plus the Faker rows. <code>v_investor_institutions</code> contains Nordlicht.</li><li>John's commitments sum to 2,000,000 in BigQuery.</li><li><code>investor_id</code> is unique in both views (<code>COUNT(*) = COUNT(DISTINCT investor_id)</code>).</li><li>The service account has exactly the four roles, with no Owner or Editor.</li><li>The connection test in Data 360 succeeds, and the key file is deleted from your laptop or stored in a secrets manager.</li></ul>
+  <h4>Troubleshooting</h4>
+  <ul><li><b>Permission denied on tables:</b> Data Viewer is missing on the dataset, or you granted it on the wrong project.</li><li><b>"Access denied: jobs.create":</b> BigQuery Job User is missing. Data 360 runs query jobs in your project.</li><li><b>Key creation blocked:</b> the organization policy <code>iam.disableServiceAccountKeyCreation</code> is on. Use Workload Identity Federation.</li><li><b>Location errors:</b> datasets, temp datasets and buckets must be in compatible regions.</li></ul>
+  <details class="qa"><summary>Interview: walk me through connecting BigQuery to Data 360.</summary><div class="qa-body"><p>On the Google side, I prepare a dataset in the agreed region and expose clean views with a unique primary key and a last-modified timestamp. I split individual and institutional investors into separate views. I create a dedicated service account with BigQuery Metadata Viewer, Job User, Data Viewer and Read Session User, scoped to the dataset where possible. I authenticate with Workload Identity Federation, or a JSON key if policy allows. In Data 360, I create the BigQuery connection, test it, and then either create ingestion data streams or, if the org is entitled, use query federation. In the lab I used ingestion and validated John Smith's totals against BigQuery.</p></div></details>
+  <details class="qa"><summary>Interview: why use views instead of raw tables?</summary><div class="qa-body"><p>Views give me a stable contract: column names, types, a true primary key, deduplication, filters such as individual versus institutional, and light standardization. If the warehouse team refactors the underlying tables, I only update the view, and the Data 360 streams and mappings stay the same.</p></div></details>
+
+  <!-- ============ LAB 3 ============ -->
+  <h2 id="labs-3">Lab 3 · Data stream creation</h2>
+  <p><span class="tag lab">Lab</span> <span class="tag org">Data 360 org + Lab 2 connection</span> · About 60 minutes</p>
+  <dl class="kv"><dt>Objective</dt><dd>Create one data stream per BigQuery source object with the right category, primary key, event-time field and refresh settings.</dd>
+  <dt>Prerequisites</dt><dd>Lab 2 complete. Decide on Option A or B (Option B ingests opportunities, campaigns, engagements and service history from BigQuery).</dd></dl>
+  <ol class="steps">
+    <li><b>Start a new stream</b><span class="path">Data Cloud app › Data Streams › New › Google BigQuery</span>, then select the <code>AM360_BigQuery</code> connection and dataset <code>am360_raw</code>.</li>
+    <li><b>Select objects</b>Pick the two investor views and the tables below. You can create several streams in one wizard run.</li>
+    <li><b>Set the category, primary key and event time for each</b>The category <b>can't be changed later</b>, so decide it carefully using the table below.</li>
+    <li><b>Choose fields and types</b>Check that the inferred types are right. Amounts should be Number, dates Date, timestamps DateTime, and IDs Text. Add formula fields if you need them, for example a constant <code>Party Identification Type = 'LEI'</code>.</li>
+    <li><b>Set refresh</b>Use incremental (using <code>updated_at</code>) where the connector supports it, otherwise a scheduled full refresh. Choose a daily schedule (UTC) for the lab.</li>
+    <li><b>Deploy</b>Assign the streams to the default data space and deploy. The first run starts automatically or on its schedule.</li>
+  </ol>
+  <h4>Configuration details</h4>
+  <div class="tbl"><table><thead><tr><th>Source</th><th>Category</th><th>Primary key</th><th>Event time</th><th>Refresh</th></tr></thead><tbody>
+    <tr><td>v_investor_individuals</td><td>Profile</td><td>investor_id</td><td>—</td><td>Incremental on updated_at</td></tr>
+    <tr><td>v_investor_institutions</td><td>Profile</td><td>investor_id</td><td>—</td><td>Incremental on updated_at</td></tr>
+    <tr><td>funds</td><td>Other</td><td>fund_id</td><td>—</td><td>Full or incremental</td></tr>
+    <tr><td>commitments</td><td>Other</td><td>commitment_id</td><td>—</td><td>Incremental</td></tr>
+    <tr><td>transactions</td><td>Other (or Engagement)</td><td>transaction_id</td><td>(transaction_date if Engagement)</td><td>Incremental</td></tr>
+    <tr><td>engagements (Option B)</td><td><b>Engagement</b></td><td>engagement_id</td><td><b>engagement_timestamp</b></td><td>Incremental</td></tr>
+    <tr><td>opportunities, campaigns, investor_service_history (Option B)</td><td>Other</td><td>opportunity_id / campaign_id / case_id</td><td>—</td><td>Incremental</td></tr>
+  </tbody></table></div>
+  <aside class="callout expert"><p class="callout-t">Transactions: Other or Engagement?</p><p>Transactions have a date, but they are financial records that can change status (PENDING to SETTLED). Engagement-category records assume an immutable event time and are optimized for time-based use. Treat transactions as <b>Other</b> so status updates upsert cleanly, and use the date in CIs. Be ready to defend that choice.</p></aside>
+  <h4>Expected result</h4><p>Eight to ten data streams with status Active (or Success after the first run), each creating a DLO such as <code>am360_investors__dlo</code>. Exact names follow your stream names.</p>
+  <h4>Validation checklist</h4><ul class="check"><li>Each stream shows its last run time and the number of records processed.</li><li>The engagement stream uses the Engagement category with <code>engagement_timestamp</code> as event time.</li><li>Primary keys match the SPEC.</li><li>The record count for each stream equals the BigQuery row count.</li></ul>
+  <h4>Troubleshooting</h4><ul><li><b>Wrong category chosen:</b> delete the stream and DLO (after removing mappings) and recreate it. The category can't be edited.</li><li><b>Incremental option missing:</b> the source has no usable last-modified datetime, or the connector doesn't offer incremental for that object. Add <code>updated_at</code> to the view.</li><li><b>Duplicate-key behaviour:</b> if a source has duplicate primary keys, upserts overwrite each other. Fix it with a deduplicated view (<a href="#sqlx-a10">SQL A10</a>).</li></ul>
+  <details class="qa"><summary>Interview: what happens after you create a data stream?</summary><div class="qa-body"><p>Data 360 creates a Data Lake Object holding the source schema, connects it to the source through the connection, and runs ingestion on the schedule or refresh mode. Records land in the DLO, upserted by primary key. The stream itself doesn't make the data usable for profiles. I still have to map the DLO to DMOs, set relationships, and include the profile data in identity resolution. I monitor the stream's run history and record counts.</p></div></details>
+  <details class="qa"><summary>Interview: Full Refresh versus Incremental?</summary><div class="qa-body"><p>Full Refresh replaces all data in the DLO on each run. It is simple but costly at volume, and deletions in the source disappear automatically. Incremental fetches only rows changed since the last run, using a last-modified datetime. It is cheaper and fresher, but needs a reliable timestamp and a plan for deletes, such as a soft-delete flag or a periodic full refresh.</p></div></details>
