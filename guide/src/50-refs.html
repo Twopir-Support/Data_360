@@ -1,0 +1,204 @@
+<section class="chapter" id="refs" data-group="Plan" data-num="R3" data-title="References &amp; Glossary">
+  <header class="chapter-head">
+    <div class="eyebrow">Plan · Reference</div>
+    <h1>Official References and Glossary</h1>
+    <p class="lead">Every official source used in this guide, grouped by topic, plus a practical method for checking what your own org can actually do, and an A–Z glossary of the terms and acronyms you'll hear in a Data 360 (formerly Data Cloud) interview.</p>
+  </header>
+
+  <h2 id="refs-sources">Official references by topic</h2>
+  <aside class="callout verify"><p class="callout-t">About these links</p><p>URLs were checked against official search results in December 2026. Salesforce Help pages move between releases and many still carry "Data Cloud" in their paths. If a link breaks, search the page title on help.salesforce.com or developer.salesforce.com. Limits differ between pages; treat the current Data 360 Limits and Guidelines page as the authority.</p></aside>
+  <h3>Product and certification</h3>
+  <ul>
+    <li><a href="https://www.salesforce.com/data/guide/">What is Data 360 (formerly Data Cloud)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=005298940&amp;language=en_US&amp;type=1">Salesforce Certified Data 360 Consultant exam guide</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/trails/prepare-for-your-salesforce-data-360-consultant-exam">Trailhead: prepare for your Data 360 Consultant exam</a></li>
+    <li><a href="https://www.salesforce.com/news/press-releases/2024/04/25/zero-copy-partner-network/">Zero Copy Partner Network announcement (Apr 2024)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Data 360 limits and guidelines</a></li>
+  </ul>
+  <h3>Data streams and ingestion</h3>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-ingestion-data-stream.html">Create an ingestion data stream (categories, event time)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_data_stream_edit_settings.htm&amp;type=5">Data stream settings and refresh modes</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_crm_connector_streaming.htm&amp;language=en_US&amp;type=5">CRM connector streaming</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/references/data-cloud-ingestionapi-ref/c360-a-api-bulk-ingestion.html">Ingestion API bulk ingestion</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Object model (__dlo, __dlm)</a></li>
+  </ul>
+  <h3>Google BigQuery</h3>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-bigquery-connector.html">BigQuery connector (methods and status)</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-bigquery-connection.html">Set up a BigQuery connection (IAM roles, auth)</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-bigquery-data-stream.html">Create a BigQuery data stream</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_data_share_target_google_bq.htm&amp;language=en_US&amp;type=5">BigQuery data share target</a></li>
+    <li><a href="https://docs.cloud.google.com/bigquery/docs/salesforce-quickstart">Google: work with Data 360 data in BigQuery</a></li>
+    <li><a href="https://cloud.google.com/bigquery/docs">Google BigQuery documentation</a></li>
+    <li><a href="https://cloud.google.com/bigquery/docs/access-control">BigQuery IAM roles and permissions</a></li>
+  </ul>
+  <h3>Snowflake</h3>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-snowflake-connector.html">Snowflake connector (query federation, file federation, data share)</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-data-federation-snowflake-connection.html">Snowflake query federation setup</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-snowflake-file-federation-connection.html">Snowflake file federation (Iceberg)</a></li>
+    <li><a href="https://docs.snowflake.com">Snowflake documentation</a></li>
+  </ul>
+  <h3>Databricks</h3>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-databricks-file-federation-connection.html">Databricks file federation (Unity Catalog)</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-idp-federation-policy.html">Databricks IDP federation policy</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_data_share_target_databricks.htm&amp;language=en_US&amp;type=5">Databricks data share target</a></li>
+    <li><a href="https://docs.databricks.com/aws/en/query-federation/salesforce-data-cloud-file-sharing">Databricks: Data 360 file sharing</a></li>
+    <li><a href="https://docs.databricks.com">Databricks documentation</a></li>
+  </ul>
+  <h3>Identity resolution</h3>
+  <ul>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_match_rules_criteria_fuzzy_normalized.htm&amp;type=5">Match methods: exact, normalized, fuzzy</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_reconciliation_rules.htm&amp;language=en_US&amp;type=5">Reconciliation rules</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=005317085&amp;language=en_US&amp;type=1">Identity resolution using Party Identification</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp;language=en_US&amp;type=5">Unified and link objects</a></li>
+  </ul>
+  <h3>Insights, SQL and transforms</h3>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html">Data 360 SQL reference</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_a_streaming_insight_using_sql.htm&amp;language=en_US">Create a streaming insight using SQL</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_batch_transform_overview.htm&amp;type=5">Batch data transforms</a></li>
+  </ul>
+  <h3>Segmentation, activation and data actions</h3>
+  <ul>
+    <li><a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US">Publish a segment (standard and rapid)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_activation_targets.htm&amp;type=5">Activation targets</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=000396882&amp;language=en_US&amp;type=1">MCE activation and Subscriber Key</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5">Data action targets</a></li>
+    <li><a href="https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_intro.htm">Platform events developer guide</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dmo-mapping/guide/c360dm-contact-point-consent-dmo.html">Contact Point Consent DMO</a></li>
+  </ul>
+  <h3>CRM, Marketing Cloud and Agentforce</h3>
+  <ul>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5">Enrich your org with Data 360 data and insights</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-next-for-marketing-cloud-engagement-foundations/get-to-know-marketing-cloud-next-with-marketing-cloud-engagement">Marketing Cloud Next with Marketing Cloud Engagement (Trailhead)</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/modules/data-cloud-powered-agentforce/enable-trusted-agents-with-data-cloud">Enable trusted agents with Data 360 (Trailhead)</a></li>
+  </ul>
+
+  <h2 id="refs-verify">How to verify a feature in your org</h2>
+  <p>A feature described in documentation may not be available in a given org. Licences, edition, region, connector and release all matter. Before you promise a capability to a client or claim it in an interview, check it.</p>
+  <ol class="steps">
+    <li><b>Check what's provisioned.</b> In Setup, look at Company Information for Data 360 licences and permission set licences, and in Data 360 Setup for enabled features. If a connector or feature doesn't appear in the connector list or setup menu, it isn't provisioned.</li>
+    <li><b>Check the connector page.</b> Each connector page in the Data 360 integration guide lists supported methods (ingestion, query federation, file federation, data share), authentication and limitations.</li>
+    <li><b>Check the limits page.</b> Read the current Data 360 Limits and Guidelines page for ruleset counts, insight counts, segment limits and data space rules. Older CDP pages show different numbers.</li>
+    <li><b>Check release notes.</b> Search the current release notes for the feature name. Look for "Beta", "Pilot", region restrictions or "Commercial only".</li>
+    <li><b>Check region and residency.</b> For federation and data sharing, confirm the org's Data 360 region and the external platform region. BigQuery large result sets need a temporary dataset in the same region.</li>
+    <li><b>Prove it with a small test.</b> Create a throwaway stream, ruleset or activation in a sandbox or developer org and record the result. Name objects clearly so you can delete them.</li>
+    <li><b>Ask the account team.</b> For entitlements (federation, extra data spaces, Agentforce, credits), the Salesforce account executive is the source of truth.</li>
+  </ol>
+  <div class="tbl"><table><thead><tr><th>Question</th><th>Where to check</th></tr></thead><tbody>
+    <tr><td>Is zero-copy federation available for BigQuery here?</td><td>Connector list in Data 360 Setup; BigQuery connector page; account team</td></tr>
+    <tr><td>Exact unified object API names?</td><td>Data Model tab / Data Explorer after the ruleset has run</td></tr>
+    <tr><td>Which SQL functions can a calculated insight use?</td><td>Data 360 SQL reference; test in the SQL builder's validation</td></tr>
+    <tr><td>Can I activate to Marketing Cloud Engagement?</td><td>Activation targets list; MCE connector setup; business unit configuration</td></tr>
+    <tr><td>How many rulesets or data spaces can I create?</td><td>Data 360 Limits and Guidelines page; licence details</td></tr>
+    <tr><td>Is a feature GA, beta or pilot?</td><td>Current release notes</td></tr>
+  </tbody></table></div>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"Before I commit to a design, I check the org: provisioned licences and connectors in Setup, the connector documentation, the current limits page and the release notes. For entitlements like federation, I confirm with the account team. In my lab, for example, I recorded which features my org exposed instead of assuming."</p></aside>
+
+  <h3>Trailhead and learning sources</h3>
+  <ul>
+    <li><a href="https://trailhead.salesforce.com/content/learn/trails/prepare-for-your-salesforce-data-360-consultant-exam">Prepare for your Data 360 Consultant exam (trail)</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/modules/data-cloud-powered-agentforce/enable-trusted-agents-with-data-cloud">Data 360-powered Agentforce</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-next-for-marketing-cloud-engagement-foundations/get-to-know-marketing-cloud-next-with-marketing-cloud-engagement">Marketing Cloud Next for Marketing Cloud Engagement</a></li>
+  </ul>
+
+  <h2 id="refs-glossary">Glossary A–Z</h2>
+  <dl class="kv">
+    <dt>Acceleration</dt><dd>Caching the results of a zero-copy federated object in a Data 360 DLO to improve query performance.</dd>
+    <dt>Activation</dt><dd>Publishing a segment&#x27;s members and selected attributes to an external or Salesforce target on a schedule.</dd>
+    <dt>Activation target</dt><dd>A configured destination for activations, such as Marketing Cloud Engagement, Amazon S3, SFTP, Google Ads or Meta.</dd>
+    <dt>Agentforce</dt><dd>Salesforce&#x27;s platform for AI agents built from topics, instructions and actions, grounded in CRM and Data 360 data.</dd>
+    <dt>Agentforce 360</dt><dd>The Salesforce platform and product family name introduced at Dreamforce 2025.</dd>
+    <dt>API</dt><dd>Application Programming Interface: a defined way for systems to exchange data.</dd>
+    <dt>Atlas Reasoning Engine</dt><dd>The Agentforce component that plans how to respond, choosing topics and actions.</dd>
+    <dt>Batch processing</dt><dd>Moving or processing data in scheduled groups rather than record by record.</dd>
+    <dt>BigQuery</dt><dd>Google Cloud&#x27;s serverless data warehouse; the external data platform used in the Asset Management 360 lab.</dd>
+    <dt>BRD</dt><dd>Business Requirements Document: what the business needs, in business language.</dd>
+    <dt>Calculated insight (CI)</dt><dd>A scheduled SQL or visual-builder aggregation over DMOs producing measures by dimensions; stored in a __cio object.</dd>
+    <dt>CDC</dt><dd>Change Data Capture: publishing record changes as events so downstream systems can sync incrementally.</dd>
+    <dt>CDP</dt><dd>Customer Data Platform: a system that unifies customer data from many sources into profiles for activation. Data 360 began as Salesforce CDP.</dd>
+    <dt>Consent</dt><dd>A recorded permission to process or contact someone for a purpose, held in consent DMOs such as Contact Point Consent.</dd>
+    <dt>Contact point</dt><dd>A way to reach a party: Contact Point Email, Phone, Address or App. Linked to the party via the Party field.</dd>
+    <dt>Copy field enrichment</dt><dd>Copies unified profile fields or single-dimension insight values into CRM fields such as Contact.Total_Commitment__c.</dd>
+    <dt>Credits</dt><dd>The consumption unit Data 360 uses to meter processing such as ingestion, identity resolution, insights and federation.</dd>
+    <dt>CRM connector</dt><dd>The native connector that ingests Sales and Service Cloud objects into Data 360, incrementally about every 10 minutes or in streaming mode.</dd>
+    <dt>Customer 360 Data Model</dt><dd>Salesforce&#x27;s canonical set of standard DMOs (Individual, Account, contact points, engagement and more).</dd>
+    <dt>Data 360</dt><dd>The current name (since Oct 2025) of Salesforce Data Cloud.</dd>
+    <dt>Data action</dt><dd>An event sent when a DMO record change or streaming insight meets a condition, to a Platform Event, webhook, MCE or Amazon Kinesis.</dd>
+    <dt>Data Explorer</dt><dd>Data 360 tool to browse records in DLOs, DMOs and calculated insights.</dd>
+    <dt>Data graph</dt><dd>A pre-joined, denormalised view of a profile and related objects used for fast lookups, for example by Agentforce.</dd>
+    <dt>Data lake</dt><dd>Storage of raw data in its original formats, often files in cloud object storage.</dd>
+    <dt>Data lakehouse</dt><dd>An architecture that adds warehouse features (tables, transactions, SQL) on top of data lake storage, e.g. Iceberg or Delta tables.</dd>
+    <dt>Data share</dt><dd>Data 360 feature that exposes DLOs, DMOs and insights to Snowflake, BigQuery or Databricks without copying.</dd>
+    <dt>Data space</dt><dd>A logical partition of data, metadata and processes in Data 360, controlled by permissions. Every org has a default data space.</dd>
+    <dt>Data stream</dt><dd>A configured feed that brings data from a source through a connector into a DLO on a schedule.</dd>
+    <dt>Data transform</dt><dd>Batch (visual, multi-DLO) or streaming (single SQL) transformation that writes cleaned or reshaped data into DLOs.</dd>
+    <dt>Data warehouse</dt><dd>A structured analytical database optimised for SQL reporting, such as BigQuery or Snowflake.</dd>
+    <dt>Databricks</dt><dd>A data and AI platform built on lakehouse architecture with Unity Catalog governance.</dd>
+    <dt>Dimension</dt><dd>A grouping attribute in a calculated insight, such as unified individual ID or fund ID.</dd>
+    <dt>DLO</dt><dd>Data lake object (__dlo): physical storage of ingested data in source shape.</dd>
+    <dt>DMO</dt><dd>Data model object (__dlm): harmonised logical object mapped from one or more DLOs.</dd>
+    <dt>Einstein Trust Layer</dt><dd>Salesforce&#x27;s security layer for generative AI: zero data retention with model providers, toxicity detection, secure retrieval and audit.</dd>
+    <dt>Engagement data</dt><dd>Time-stamped events such as email opens or webinar attendance; ingested via Engagement-category streams with an event time field.</dd>
+    <dt>Event time field</dt><dd>The immutable timestamp of when an engagement event happened; required for Engagement streams.</dd>
+    <dt>Exact Normalized match</dt><dd>Match method that standardises formatting (email, phone, address, first-name case) before comparing.</dd>
+    <dt>File federation</dt><dd>Zero-copy access to open table format files (Iceberg) in a lakehouse catalog without copying them.</dd>
+    <dt>Full refresh</dt><dd>Refresh mode that replaces all data in the DLO with the current source extract.</dd>
+    <dt>Fuzzy match</dt><dd>AI-based approximate match on text fields at high, medium or low precision; not available on Account fields.</dd>
+    <dt>GDPR</dt><dd>EU General Data Protection Regulation, governing personal data processing, consent and erasure rights.</dd>
+    <dt>HHI</dt><dd>Herfindahl-Hirschman Index: sum of squared shares; used here to measure fund concentration (diversification = 1 − HHI).</dd>
+    <dt>Iceberg</dt><dd>Apache Iceberg, an open table format used for file federation and lakehouse interoperability.</dd>
+    <dt>Identity graph</dt><dd>The network of links between source records that represent the same real-world party.</dd>
+    <dt>Identity resolution (IR)</dt><dd>The process of matching and reconciling source profiles into unified profiles using a ruleset.</dd>
+    <dt>Incremental refresh</dt><dd>Refresh mode that loads only records whose last-modified field changed since the previous run.</dd>
+    <dt>Ingestion</dt><dd>Copying data from a source into Data 360 storage.</dd>
+    <dt>Ingestion API</dt><dd>REST API for pushing data into Data 360 in streaming (JSON micro-batch) or bulk (CSV job) mode.</dd>
+    <dt>JD</dt><dd>Job description.</dd>
+    <dt>KYC</dt><dd>Know Your Customer: regulatory identity verification of investors.</dd>
+    <dt>LEI</dt><dd>Legal Entity Identifier: a 20-character global identifier for legal entities such as institutional investors.</dd>
+    <dt>Link object</dt><dd>Identity resolution output that maps each source record ID to its unified record ID.</dd>
+    <dt>LWC</dt><dd>Lightning Web Component: Salesforce&#x27;s standards-based UI component framework.</dd>
+    <dt>Match rule</dt><dd>Criteria that decide when two source profiles represent the same party.</dd>
+    <dt>MC Next</dt><dd>Marketing Cloud Next: marketing built natively on the Salesforce Platform with Data 360 as its data layer and Agentforce features.</dd>
+    <dt>MCE</dt><dd>Marketing Cloud Engagement: the established Marketing Cloud platform with data extensions, Journey Builder and Automation Studio.</dd>
+    <dt>Measure</dt><dd>An aggregated numeric value in a calculated insight, such as SUM of commitment amount.</dd>
+    <dt>NFR</dt><dd>Non-functional requirement: quality attributes such as freshness, performance, security and availability.</dd>
+    <dt>Party</dt><dd>The person or organisation a record belongs to; contact points reference it via the Party field.</dd>
+    <dt>Party Identification</dt><dd>DMO holding external identifiers (investor ID, LEI, passport) for deterministic matching on number, name and type.</dd>
+    <dt>PII</dt><dd>Personally identifiable information.</dd>
+    <dt>Platform Event</dt><dd>Salesforce&#x27;s publish-subscribe event message; Data 360 data actions publish DataObjectDataChgEvent, consumed by Flow or Apex.</dd>
+    <dt>Primary key</dt><dd>Column(s) that uniquely identify each row in a table or stream.</dd>
+    <dt>Profile data</dt><dd>Data describing who a party is, such as names and contact points.</dd>
+    <dt>Profile Explorer</dt><dd>Data 360 tool to view a unified profile with its source records and insights.</dd>
+    <dt>Query federation</dt><dd>Zero-copy access where Data 360 pushes queries to an external platform at run time.</dd>
+    <dt>RAG</dt><dd>Retrieval-augmented generation: grounding an LLM with retrieved content, in Data 360 via search indexes and retrievers.</dd>
+    <dt>Rapid Publish</dt><dd>Segment publish option every 1 or 4 hours using the last 7 days of engagement data, to MCE and file storage.</dd>
+    <dt>Reconciliation rule</dt><dd>Rule that picks the winning value for a unified field: Last Updated, Most Frequent or Source Priority.</dd>
+    <dt>Retriever</dt><dd>Component that queries a Data 360 search index to supply relevant chunks to a prompt or agent.</dd>
+    <dt>Ruleset</dt><dd>A named set of match and reconciliation rules for one primary DMO in a data space; its ID appears in unified object names.</dd>
+    <dt>Segment</dt><dd>A defined group of profiles meeting criteria, published on a schedule for activation.</dd>
+    <dt>Shared Data Extension</dt><dd>MCE data extension shared across business units; the landing place for Data 360 activations.</dd>
+    <dt>Snowflake</dt><dd>A cloud data platform; Data 360 connects to it through query federation, file federation and data sharing.</dd>
+    <dt>Source priority</dt><dd>Reconciliation rule that prefers values from a ranked list of sources.</dd>
+    <dt>SQL</dt><dd>Structured Query Language for querying relational data. Data 360 SQL uses the Hyper engine dialect.</dd>
+    <dt>Streaming</dt><dd>Processing records continuously as they arrive, rather than in scheduled batches.</dd>
+    <dt>Streaming insight</dt><dd>Real-time windowed aggregation over engagement data used to trigger data actions.</dd>
+    <dt>Subscriber Key</dt><dd>MCE&#x27;s unique subscriber identifier; in activation it comes from the Party field of the activated contact point.</dd>
+    <dt>TSD</dt><dd>Technical Solution Design: how the solution is built.</dd>
+    <dt>UAT</dt><dd>User Acceptance Testing by business users before go-live.</dd>
+    <dt>Unified Individual</dt><dd>The identity-resolved person profile produced by an Individual ruleset.</dd>
+    <dt>Unity Catalog</dt><dd>Databricks governance layer; required for Data 360 file federation with Databricks.</dd>
+    <dt>Upsert</dt><dd>Insert new records and update existing ones matched on primary key.</dd>
+    <dt>Webhook</dt><dd>HTTP callback; a data action target secured with an HMAC secret.</dd>
+    <dt>Zero copy</dt><dd>Umbrella term for accessing or sharing data between Data 360 and external platforms without physically copying it.</dd>
+  </dl>
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>Suffixes: DLO <code>__dlo</code>, DMO <code>__dlm</code>, calculated insight <code>__cio</code>.</li>
+    <li>Match rules decide <i>who</i> is the same; reconciliation rules decide <i>which value</i> wins.</li>
+    <li>Activation sends audiences; data actions send events.</li>
+    <li>MCE and MC Next are different products.</li>
+  </ul></aside>
+</section>

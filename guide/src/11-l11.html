@@ -304,3 +304,271 @@ SELECT investor_id, organization_name, legal_entity_identifier, LOWER(TRIM(email
 FROM `am360-demo.am360_raw.investors`
 WHERE investor_type = 'INSTITUTIONAL';</code></pre>
 <aside class="callout verify"><p class="callout-t">Views and the BigQuery connector</p><p>Confirm in your org that the BigQuery connector lists views as well as tables for the chosen connection method. If it lists only tables, materialise the views as tables with a scheduled query.</p></aside>
+
+<h2 id="l11-steps">The 22-step implementation sequence</h2>
+<p>Each step uses the same structure. Steps link to the chapter that teaches the topic in depth, so this chapter stays a runbook.</p>
+<div class="tbl"><table><thead><tr><th>#</th><th>Step</th><th>Platform</th><th>Depth in</th></tr></thead><tbody>
+<tr><td>1</td><td>Understand business requirements</td><td>Workshop</td><td><a href="#l10">L10</a></td></tr>
+<tr><td>2</td><td>Design architecture</td><td>Design</td><td><a href="#l2">L2</a></td></tr>
+<tr><td>3</td><td>Generate synthetic datasets</td><td>Python</td><td>above</td></tr>
+<tr><td>4</td><td>Load datasets into BigQuery</td><td>GCP</td><td>above</td></tr>
+<tr><td>5</td><td>Configure source connections</td><td>Data 360</td><td><a href="#l3">L3</a></td></tr>
+<tr><td>6</td><td>Choose ingestion or zero copy federation</td><td>Data 360</td><td><a href="#l3">L3</a></td></tr>
+<tr><td>7</td><td>Create data streams</td><td>Data 360</td><td><a href="#l3">L3</a></td></tr>
+<tr><td>8</td><td>Validate DLOs</td><td>Data 360</td><td><a href="#l3">L3</a></td></tr>
+<tr><td>9</td><td>Create and map DMOs</td><td>Data 360</td><td><a href="#l4">L4</a></td></tr>
+<tr><td>10</td><td>Configure relationships</td><td>Data 360</td><td><a href="#l4">L4</a></td></tr>
+<tr><td>11</td><td>Configure identity resolution</td><td>Data 360</td><td><a href="#l5">L5</a></td></tr>
+<tr><td>12</td><td>Validate unified profiles</td><td>Data 360</td><td><a href="#l5">L5</a></td></tr>
+<tr><td>13</td><td>Create Calculated Insights</td><td>Data 360</td><td><a href="#l6">L6</a></td></tr>
+<tr><td>14</td><td>Build segments</td><td>Data 360</td><td><a href="#l7">L7</a></td></tr>
+<tr><td>15</td><td>Configure activation targets</td><td>Data 360 / MCE</td><td><a href="#l7">L7</a></td></tr>
+<tr><td>16</td><td>Configure data actions</td><td>Data 360 / CRM</td><td><a href="#l8">L8</a></td></tr>
+<tr><td>17</td><td>Integrate Sales Cloud and Service Cloud</td><td>CRM</td><td><a href="#l9">L9</a></td></tr>
+<tr><td>18</td><td>Integrate Marketing Cloud</td><td>MCE</td><td><a href="#l9">L9</a></td></tr>
+<tr><td>19</td><td>Build the Investor 360 LWC</td><td>CRM</td><td>below</td></tr>
+<tr><td>20</td><td>Configure the Agentforce agent</td><td>Agentforce</td><td><a href="#l9">L9</a></td></tr>
+<tr><td>21</td><td>Test the complete solution</td><td>All</td><td>below</td></tr>
+<tr><td>22</td><td>Document and prepare for deployment</td><td>All</td><td><a href="#l12">L12</a></td></tr>
+</tbody></table></div>
+
+<h3 id="l11-s1">Step 1 · Understand business requirements</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Agree what RMs need, how success is measured, and the metric definitions.</dd>
+<dt>Prerequisites</dt><dd>Sponsor, RM representatives, finance, marketing, compliance available.</dd>
+<dt>Navigation</dt><dd>Not a Setup task. Workshops and the BRD template in <a href="#l10-brd">L10</a>.</dd>
+<dt>Configuration</dt><dd>Requirements BR-01…06, FR-01…10, NFR-01…09; metric catalogue; scope (Option A full stack or Option B BigQuery-only lab).</dd>
+<dt>Example</dt><dd>Finance confirms Net Invested = settled contributions − reversals − redemptions; distributions are shown separately.</dd>
+<dt>Expected output</dt><dd>Signed BRD and metric catalogue.</dd>
+<dt>Validation</dt><dd>Every requirement has an owner and at least one acceptance criterion.</dd>
+<dt>Troubleshooting</dt><dd>Conflicting definitions: escalate to the sponsor and record the decision in the decision log.</dd>
+<dt>Interview explanation</dt><dd>"I started with the decisions RMs make and signed metric definitions, because the hardest defects in Data 360 projects are definitional, not technical."</dd>
+</dl>
+
+<h3 id="l11-s2">Step 2 · Design architecture</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Decide sources, ingestion vs federation, data spaces, model, identity strategy and consumers.</dd>
+<dt>Prerequisites</dt><dd>Step 1; licence and entitlement list from the Salesforce account team.</dd>
+<dt>Navigation</dt><dd>Design documents; confirm features in <span class="path">Setup › Company Information</span> (licences) and the Data 360 Setup home.</dd>
+<dt>Configuration</dt><dd>TSD (see <a href="#l10-tsd">L10</a>): default data space, BigQuery ingestion (daily), CRM starter bundles, MCE connector, Individual and Account rulesets, batch CIs.</dd>
+<dt>Example</dt><dd>Decision D-01: ingest BigQuery because federation entitlement is unconfirmed and daily freshness is enough.</dd>
+<dt>Expected output</dt><dd>Architecture diagram, data flow, decision log.</dd>
+<dt>Validation</dt><dd>Architecture review sign-off; every NFR maps to a design element.</dd>
+<dt>Troubleshooting</dt><dd>If a needed feature isn't licensed, redesign (for example ingest instead of federate) rather than assume it will appear.</dd>
+<dt>Interview explanation</dt><dd>"Data 360 is the harmonization hub; BigQuery remains the investment system of record. I chose ingestion for stable identity resolution and CIs, and I documented federation as a future option."</dd>
+</dl>
+
+<h3 id="l11-s3">Step 3 · Generate synthetic datasets</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Produce realistic, reproducible CSVs including the canonical cast.</dd>
+<dt>Prerequisites</dt><dd>Python 3.10+, <code>pip install faker</code>.</dd>
+<dt>Navigation</dt><dd>Local terminal or Google Cloud Shell.</dd>
+<dt>Configuration</dt><dd>Run <code>python generate_am360.py</code> (script above, seed 360).</dd>
+<dt>Example</dt><dd>John Smith's 9 transactions TXN-9001…9009 are written exactly.</dd>
+<dt>Expected output</dt><dd>8 CSV files in <code>out/</code>; assertions pass.</dd>
+<dt>Validation</dt><dd>Script exits without <code>AssertionError</code>; row counts printed.</dd>
+<dt>Troubleshooting</dt><dd>Assertion fails after edits: an engagement date is outside the 90-day window or a status changed.</dd>
+<dt>Interview explanation</dt><dd>"I used Faker with a fixed seed and injected known test personas, so I could assert expected metric values end to end."</dd>
+</dl>
+
+<h3 id="l11-s4">Step 4 · Load datasets into BigQuery</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Create the <code>am360_raw</code> dataset in the EU region and load the 8 tables plus 2 views.</dd>
+<dt>Prerequisites</dt><dd>GCP project <code>am360-demo</code> with billing; <code>bq</code> CLI.</dd>
+<dt>Navigation</dt><dd>Google Cloud console › BigQuery › Explorer, or Cloud Shell.</dd>
+<dt>Configuration</dt><dd>Commands and view DDL above. In production, use explicit schemas: NUMERIC for amounts, DATE/TIMESTAMP for dates.</dd>
+<dt>Example</dt><dd><code>SELECT SUM(commitment_amount) FROM commitments WHERE investor_id='INV-000123'</code> returns 2000000.</dd>
+<dt>Expected output</dt><dd>Tables populated; views return only their investor type.</dd>
+<dt>Validation</dt><dd>Row counts match CSV line counts minus the header; data types are correct (autodetect can type IDs or dates wrongly).</dd>
+<dt>Troubleshooting</dt><dd>Wrong location error: dataset and jobs must be in the same region. Autodetect typed <code>amount</code> as FLOAT: reload with an explicit schema.</dd>
+<dt>Interview explanation</dt><dd>"I modelled BigQuery as the system of record and added views to split individuals from institutions, because Data 360 mappings can't filter rows."</dd>
+</dl>
+
+<h3 id="l11-s5">Step 5 · Configure source connections</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Connect Data 360 to BigQuery, Sales/Service Cloud and MCE.</dd>
+<dt>Prerequisites</dt><dd>Data Cloud Admin permission set; GCP service account with BigQuery Metadata Viewer, BigQuery Job User, BigQuery Data Viewer and BigQuery Read Session User; JSON key or Workload Identity Federation configured.</dd>
+<dt>Navigation</dt><dd>Typical: <span class="path">Data Cloud Setup › Other Connectors › New › Google BigQuery</span>; <span class="path">Data Cloud Setup › Salesforce CRM</span>; <span class="path">Data Cloud Setup › Marketing Cloud</span>. Verify labels in your org.</dd>
+<dt>Configuration</dt><dd>BigQuery: connection name <code>AM360_BigQuery</code>, service account email, project ID, upload key. CRM: connect the home org (CRM connector uses the org's integration user). MCE: authenticate the enterprise and pick business units.</dd>
+<dt>Example</dt><dd>Service account <code>dc-am360@am360-demo.iam.gserviceaccount.com</code>.</dd>
+<dt>Expected output</dt><dd>Connections show Active/Connected; datasets are browsable.</dd>
+<dt>Validation</dt><dd>"Test connection" succeeds; <code>am360_raw</code> objects are visible in the stream wizard.</dd>
+<dt>Troubleshooting</dt><dd>Permission denied: a role is missing (often Read Session User or Job User). Dataset not listed: wrong project ID or region. Key rejected: key rotated or JSON altered.</dd>
+<dt>Interview explanation</dt><dd>"I used a dedicated service account with four least-privilege roles rather than BigQuery Admin. Workload Identity Federation avoids storing a long-lived key."</dd>
+</dl>
+
+<h3 id="l11-s6">Step 6 · Choose ingestion or zero copy federation</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Decide per object whether to copy data into Data 360 or query it in place.</dd>
+<dt>Prerequisites</dt><dd>Entitlement check for BigQuery query federation (licence, edition, region). See <a href="#l3">L3</a>.</dd>
+<dt>Navigation</dt><dd>Data stream creation offers the available options for the connection; if federation isn't offered, it isn't enabled for the org or connector.</dd>
+<dt>Configuration</dt><dd>MVP: ingest all BigQuery objects (daily incremental). Option: federate <code>transactions</code> with acceleration if volumes grow and entitlement exists.</dd>
+<dt>Example</dt><dd>A 120M-row transaction history could be federated, with only a pre-aggregated table ingested.</dd>
+<dt>Expected output</dt><dd>Documented decision per object (decision log).</dd>
+<dt>Validation</dt><dd>Federated objects return rows in Data Explorer; credit consumption reviewed.</dd>
+<dt>Troubleshooting</dt><dd>Federated query slow: enable acceleration (caching into a DLO), or pre-aggregate in BigQuery.</dd>
+<dt>Interview explanation</dt><dd>"Ingestion copies data on a schedule. Federation leaves it in BigQuery and pushes queries there. I never assume zero copy is licensed; I check first."</dd>
+</dl>
+
+<h3 id="l11-s7">Step 7 · Create data streams</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Create one stream per source object with the correct category, keys and refresh mode.</dd>
+<dt>Prerequisites</dt><dd>Step 5 connections.</dd>
+<dt>Navigation</dt><dd>Typical: <span class="path">Data Cloud app › Data Streams › New › Google BigQuery</span>.</dd>
+<dt>Configuration</dt><dd>
+<div class="tbl"><table><thead><tr><th>Object</th><th>Category</th><th>Primary key</th><th>Event time / record modified</th><th>Refresh</th></tr></thead><tbody>
+<tr><td>v_investor_individuals</td><td>Profile</td><td>investor_id</td><td>updated_at</td><td>Incremental daily</td></tr>
+<tr><td>v_investor_institutions</td><td>Profile</td><td>investor_id</td><td>updated_at</td><td>Incremental daily</td></tr>
+<tr><td>funds, commitments, transactions</td><td>Other</td><td>*_id</td><td>updated_at</td><td>Incremental daily</td></tr>
+<tr><td>engagements (Option B) / webinar events</td><td>Engagement</td><td>engagement_id</td><td>engagement_timestamp (event time)</td><td>Incremental daily</td></tr>
+<tr><td>opportunities, campaigns, service history (Option B only)</td><td>Other</td><td>*_id</td><td>updated_at</td><td>Incremental daily</td></tr>
+</tbody></table></div></dd>
+<dt>Example</dt><dd>Stream <code>am360_transactions</code> creates DLO <code>am360_transactions__dlo</code>.</dd>
+<dt>Expected output</dt><dd>Streams in Active status; first run is a full load.</dd>
+<dt>Validation</dt><dd>Last run status Success; rows processed equals the BigQuery count.</dd>
+<dt>Troubleshooting</dt><dd>Wrong category chosen: the category can't be changed, so delete and recreate the stream. No incremental option: the object has no usable record-modified field.</dd>
+<dt>Interview explanation</dt><dd>"Category matters: Engagement needs an immutable event time and drives engagement-based features. Category can't be changed later, so I decide it in design."</dd>
+</dl>
+
+<h3 id="l11-s8">Step 8 · Validate DLOs</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Prove raw data arrived intact before mapping.</dd>
+<dt>Prerequisites</dt><dd>Streams ran successfully.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Cloud app › Data Explorer</span> (select Data Lake Object), or Query Editor where available.</dd>
+<dt>Configuration</dt><dd>None. This step is checks only.</dd>
+<dt>Example</dt><dd>Filter <code>am360_transactions__dlo</code> on investor_id = INV-000123 and expect 9 rows.</dd>
+<dt>Expected output</dt><dd>Counts, types and sample values match BigQuery.</dd>
+<dt>Validation</dt><dd>Reconciliation sheet: object, BigQuery count, DLO count, difference.</dd>
+<dt>Troubleshooting</dt><dd>Fewer rows: duplicate primary keys collapsed on upsert, or the incremental filter missed rows with an old updated_at. Nulls in amount: type mismatch.</dd>
+<dt>Interview explanation</dt><dd>"I reconcile at the DLO level first, so I know whether a later defect is ingestion or mapping."</dd>
+</dl>
+
+<h3 id="l11-s9">Step 9 · Create and map DMOs</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Harmonize DLOs into standard and custom DMOs.</dd>
+<dt>Prerequisites</dt><dd>Mapping matrix (<a href="#l4">L4</a>).</dd>
+<dt>Navigation</dt><dd><span class="path">Data Streams › (stream) › Review mappings / Start data mapping</span>; custom DMOs from the mapping canvas or <span class="path">Data Model › New</span>.</dd>
+<dt>Configuration</dt><dd>Individuals → <code>ssot__Individual__dlm</code>, <code>ssot__ContactPointEmail__dlm</code>, <code>ssot__ContactPointPhone__dlm</code>, <code>ssot__PartyIdentification__dlm</code>; institutions → <code>ssot__Account__dlm</code> + Party Identification (LEI); custom <code>Fund__dlm</code>, <code>Investment_Commitment__dlm</code>, <code>Investment_Transaction__dlm</code>, <code>Webinar_Engagement__dlm</code>.</dd>
+<dt>Example</dt><dd><code>investor_id</code> → <code>ssot__Individual__dlm.ssot__Id__c</code> and → contact point <code>ssot__PartyId__c</code>.</dd>
+<dt>Expected output</dt><dd>Required fields mapped; DMO record counts populated.</dd>
+<dt>Validation</dt><dd>Data Explorer on each DMO; John Smith's Individual row has the right name, email and phone.</dd>
+<dt>Troubleshooting</dt><dd>Contact points not linked to the Individual: the Party field wasn't mapped. Type mismatch: change the DLO field type or use a formula field.</dd>
+<dt>Interview explanation</dt><dd>"I used standard DMOs where semantics match, because identity resolution, segmentation and activation rely on them. Funds and commitments have no equivalent, so they're custom."</dd>
+</dl>
+
+<h3 id="l11-s10">Step 10 · Configure relationships</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Link DMOs so segments, CIs and data graphs can traverse them.</dd>
+<dt>Prerequisites</dt><dd>Step 9.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Model › (DMO) › Relationships › Edit</span>.</dd>
+<dt>Configuration</dt><dd>Investment_Commitment.Investor_Id__c N:1 Individual.ssot__Id__c; Investment_Commitment.Fund_Id__c N:1 Fund.Fund_Id__c; Investment_Transaction.Commitment_Id__c N:1 Investment_Commitment; Opportunity/Case/Engagement → Individual.</dd>
+<dt>Example</dt><dd>The segment "Diversified Investors" needs Individual → Commitment → Fund.</dd>
+<dt>Expected output</dt><dd>Relationships shown as active on the DMOs.</dd>
+<dt>Validation</dt><dd>Build a test segment using a related attribute; the count matches the BigQuery equivalent.</dd>
+<dt>Troubleshooting</dt><dd>Related attributes not offered in the segment canvas: relationship missing or wrong cardinality. Zero matches: key formats differ (for example a prefix in one source).</dd>
+<dt>Interview explanation</dt><dd>"Relationships are explicit metadata in Data 360. If they're wrong, segments silently return zero."</dd>
+</dl>
+
+<h3 id="l11-s11">Step 11 · Configure identity resolution</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Unify each investor's records across sources.</dd>
+<dt>Prerequisites</dt><dd>Individual, contact point and Party Identification DMOs populated.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Cloud app › Identity Resolutions › New Ruleset</span>.</dd>
+<dt>Configuration</dt><dd>Individual ruleset ID <code>AM36</code>: Exact Normalized email; Exact Normalized phone + Exact last name + Fuzzy first name; Party Identification (MCC Investor ID). Reconciliation: Source Priority for names, Last Updated for contact points. Separate Account ruleset on LEI.</dd>
+<dt>Example</dt><dd>"Jon" (MCE) and "John" (BigQuery, CRM) match through the fuzzy first name and exact normalized phone/email.</dd>
+<dt>Expected output</dt><dd>Objects <code>UnifiedssotIndividualAm36__dlm</code> and <code>UnifiedLinkssotIndividualAm36__dlm</code> (confirm names in the Data Model tab).</dd>
+<dt>Validation</dt><dd>Ruleset processing summary: source profiles vs unified profiles and consolidation rate.</dd>
+<dt>Troubleshooting</dt><dd>Consolidation rate unexpectedly high: shared emails are merging people. Very low: normalization or Party mapping is missing. See <a href="#l5">L5</a>.</dd>
+<dt>Interview explanation</dt><dd>"I combined deterministic keys with a controlled fuzzy rule, kept institutions in an Account ruleset, and tested known positive and negative pairs."</dd>
+</dl>
+
+<h3 id="l11-s12">Step 12 · Validate unified profiles</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Prove the identity graph is right.</dd>
+<dt>Prerequisites</dt><dd>Ruleset ran.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Cloud app › Profile Explorer</span>; Data Explorer on the link object.</dd>
+<dt>Configuration</dt><dd>Test set of 200 known pairs (duplicates and non-duplicates).</dd>
+<dt>Example</dt><dd>John Smith: one unified profile with three source records (INV-000123, 003Wx000004JsMiAAK, MC-SK-104577).</dd>
+<dt>Expected output</dt><dd>Zero false merges; ≥ 95% of true duplicates unified (NFR-04).</dd>
+<dt>Validation</dt><dd>Query the link object, grouped by unified ID, and count sources.</dd>
+<dt>Troubleshooting</dt><dd>Nordlicht's mailbox merged with Anna Weber: remove shared mailbox values from Individual contact points.</dd>
+<dt>Interview explanation</dt><dd>"I validate with both positive and negative test pairs, because a false merge in financial services is worse than a missed one."</dd>
+</dl>
+
+<h3 id="l11-s13">Step 13 · Create Calculated Insights</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Compute the 10 investor metrics per Unified Individual (and Unified Account).</dd>
+<dt>Prerequisites</dt><dd>Identity resolution complete; relationships set.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Cloud app › Calculated Insights › New › Create with SQL</span> (or Insight Builder).</dd>
+<dt>Configuration</dt><dd>SQL per metric (<a href="#l6">L6</a>); schedule every 24 h after IR; dimension = unified individual ID; measures aliased with <code>__c</code>.</dd>
+<dt>Example</dt><dd><code>Investor_Net_Invested__cio</code> returns 1,300,000 for John.</dd>
+<dt>Expected output</dt><dd>CI status Active; last run succeeded; values visible in Data Explorer.</dd>
+<dt>Validation</dt><dd>Compare with the BigQuery reference query for the cast and a 50-investor sample.</dd>
+<dt>Troubleshooting</dt><dd>Value too high: PENDING or REVERSAL rows not handled; join fan-out through the link object. Null: no link record for that source ID.</dd>
+<dt>Interview explanation</dt><dd>"CIs compute on the unified identity, so a metric combines all of an investor's source records, which BigQuery alone can't do."</dd>
+</dl>
+
+<h3 id="l11-s14">Step 14 · Build segments</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Create the six audiences.</dd>
+<dt>Prerequisites</dt><dd>CIs active.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Cloud app › Segments › New</span>, Segment On: Unified Individual (or Unified Account for institutions).</dd>
+<dt>Configuration</dt><dd>Criteria per <a href="#l7">L7</a>; standard publish every 24 h.</dd>
+<dt>Example</dt><dd>High-Potential: Engagement Score ≥ 30 AND Active Opportunity Value &gt; 0.</dd>
+<dt>Expected output</dt><dd>Counts: High-Potential = John + Sophie in the cast.</dd>
+<dt>Validation</dt><dd>Segment population matches the BigQuery reference query.</dd>
+<dt>Troubleshooting</dt><dd>Zero members: CI not yet refreshed, or related attribute path wrong. Publish failed: see <a href="#l12">L12</a>.</dd>
+<dt>Interview explanation</dt><dd>"Segments use CI values plus related-object criteria. I validate counts against an independent query before activating."</dd>
+</dl>
+
+<h3 id="l11-s15">Step 15 · Configure activation targets</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Deliver audiences to Marketing Cloud Engagement.</dd>
+<dt>Prerequisites</dt><dd>MCE connected; business unit chosen; consent data mapped.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Cloud app › Activation Targets › New › Marketing Cloud</span>; then <span class="path">Activations › New</span>.</dd>
+<dt>Configuration</dt><dd>One target per BU (Distribution); activation of Maturity Candidates with email contact point, attributes (first name, fund name, maturity date), opt-in consent filter.</dd>
+<dt>Example</dt><dd>Shared Data Extension with John Smith's row, Subscriber Key from the email contact point's Party.</dd>
+<dt>Expected output</dt><dd>Shared Data Extension populated in MCE after the publish.</dd>
+<dt>Validation</dt><dd>Row count equals consented members; no Service-Risk exclusions present.</dd>
+<dt>Troubleshooting</dt><dd>Fewer rows than members: no consented email contact point. Subscriber Key mismatch with All Subscribers: Party value isn't the key MCE uses.</dd>
+<dt>Interview explanation</dt><dd>"Activation pushes segment members with selected contact points and attributes. In MCE they arrive as a Shared Data Extension, and Journey Builder uses it as an entry source."</dd>
+</dl>
+
+<h3 id="l11-s16">Step 16 · Configure data actions</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Trigger the three RM, service and sales workflows.</dd>
+<dt>Prerequisites</dt><dd>Platform Event data action target; Flows built in CRM.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Cloud app › Data Action Targets › New › Salesforce Platform Event</span>; <span class="path">Data Actions › New</span>.</dd>
+<dt>Configuration</dt><dd>Primary object and conditions per <a href="#l8">L8</a>; Flow on <code>DataObjectDataChgEvent</code> with an idempotency check.</dd>
+<dt>Example</dt><dd>Nordlicht's CRITICAL case triggers the service escalation; John's HIGH case does not.</dd>
+<dt>Expected output</dt><dd>One Task or Case per qualifying event.</dd>
+<dt>Validation</dt><dd>Escalate John's case to CRITICAL in the test org; exactly one escalation appears.</dd>
+<dt>Troubleshooting</dt><dd>Duplicates: missing idempotency key. Nothing fires: condition never true, or the Flow isn't subscribed to the event.</dd>
+<dt>Interview explanation</dt><dd>"A data action publishes an event; Flow does the CRM write. That split keeps business logic, idempotency and error handling in the platform."</dd>
+</dl>
+
+<h3 id="l11-s17">Step 17 · Integrate Sales Cloud and Service Cloud</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Bring CRM data in and push insights back.</dd>
+<dt>Prerequisites</dt><dd>CRM connector permissions for the integration user.</dd>
+<dt>Navigation</dt><dd><span class="path">Data Streams › New › Salesforce CRM</span> (starter bundles); <span class="path">Setup › Object Manager › Contact › Data Cloud enrichments</span> (label varies).</dd>
+<dt>Configuration</dt><dd>Sales and Service starter bundles (Account, Contact, Opportunity, Case); copy field enrichments for Total Commitment, Net Invested, Engagement Score and Open Cases; related list enrichment for transactions.</dd>
+<dt>Example</dt><dd>John's Contact shows Total Commitment €2,000,000 in a copied field.</dd>
+<dt>Expected output</dt><dd>CRM DMOs populated; enrichment fields filled after the sync job.</dd>
+<dt>Validation</dt><dd>Compare enrichment values with CI values.</dd>
+<dt>Troubleshooting</dt><dd>Enrichment overwrote a manual field: map to a dedicated read-only field instead.</dd>
+<dt>Interview explanation</dt><dd>"Starter bundles give mapped CRM streams quickly. Copy field enrichments make metrics usable in reports, list views and Flow."</dd>
+</dl>
+
+<h3 id="l11-s18">Step 18 · Integrate Marketing Cloud</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Ingest engagement from MCE and use activated audiences in journeys.</dd>
+<dt>Prerequisites</dt><dd>MCE admin; Subscriber Key policy known.</dd>
+<dt>Navigation</dt><dd>Data 360: <span class="path">Data Streams › New › Marketing Cloud</span> (engagement bundle). MCE: Journey Builder › New journey › Entry source: Data Extension.</dd>
+<dt>Configuration</dt><dd>Email engagement streams to <code>ssot__EmailEngagement__dlm</code>; journey "Fund maturity re-up" on the Maturity Candidates Shared Data Extension.</dd>
+<dt>Example</dt><dd>John (MC-SK-104577) receives the re-up email for Meridian Real Estate Income Fund, maturing 2027-03-15.</dd>
+<dt>Expected output</dt><dd>Engagement DMO filled; journey running.</dd>
+<dt>Validation</dt><dd>Journey contact count equals Shared Data Extension rows; engagement events appear in Data 360 the next day.</dd>
+<dt>Troubleshooting</dt><dd>Engagement not unified: subscriber identity doesn't match a contact point. See <a href="#l9">L9</a>.</dd>
+<dt>Interview explanation</dt><dd>"Data 360 builds the audience; MCE executes the journey. This is Marketing Cloud Engagement, not Marketing Cloud Next, which runs natively on the Data 360 platform."</dd>
+</dl>
