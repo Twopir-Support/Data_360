@@ -435,3 +435,219 @@ John: 1 Individual · 3 commitments · 3 funds · 9 transactions</span></div>
     <tr><td>Segment builder can't reach Fund attributes</td><td>Missing Commitment → Fund relationship</td><td>Add the N:1 relationship. Related attributes appear after save.</td></tr>
     <tr><td>Insight totals double</td><td>Relationship defined 1:1 or joined through both Individual and Account</td><td>Check cardinality, and join the unified link only once.</td></tr>
   </tbody></table></div>
+
+  <!-- ===================== Walkthrough 5 ===================== -->
+  <h2 id="d2-ruleset">5 · Create identity resolution ruleset AM36 and its match rules</h2>
+  <p>John Smith exists three times: <code>INV-000123</code> in BigQuery, <code>003Wx000004JsMiAAK</code> in Sales Cloud, and <code>MC-SK-104577</code> ("Jon") in Marketing Cloud Engagement. The ruleset tells Data 360 when two records are the same person. Rules within a ruleset are evaluated with OR logic, and the criteria inside one rule with AND logic.</p>
+
+  <div class="demo" id="demo-d2-ruleset">
+    <div class="demo-head"><b>Walkthrough · Ruleset AM36 with three match rules</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Identity Resolutions › New" data-caption="<b>Create the ruleset.</b> (1) Primary object <b>Individual</b>. A separate ruleset on Account handles institutions. (2) Ruleset ID <code>AM36</code>: at most 4 characters, <b>immutable</b>, and embedded in the unified object API names. Pick it deliberately. (3) Data space default.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Data Model</span><span class="on">Identity Resolutions</span><span>Profile Explorer</span></div>
+        <div class="ui-main"><div class="ui-modal">
+          <div class="ui-h">New ruleset</div>
+          <div class="ui-grid2">
+            <div class="ui-field"><label>Primary data model object <span class="req">*</span></label><div class="ui-select hl" data-n="1">Individual</div></div>
+            <div class="ui-field"><label>Data space</label><div class="ui-select hl" data-n="3">default</div></div>
+            <div class="ui-field"><label>Ruleset ID</label><div class="ui-input hl" data-n="2">AM36</div></div>
+            <div class="ui-field"><label>Ruleset name <span class="req">*</span></label><div class="ui-input">AM360 Investor Individuals</div></div>
+          </div>
+          <div class="ui-field"><label>Description</label><div class="ui-input">Unifies investors across BigQuery, Sales Cloud and MCE</div></div>
+          <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Identity Resolutions › AM360 Investor Individuals › Match Rules" data-caption="<b>Start from a custom rule.</b> (4) Default rule templates exist, such as fuzzy name plus normalized email. We build our own so every criterion is explicit and testable.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span class="on">Match Rules</span><span>Reconciliation Rules</span><span>Processing History</span></div>
+        <div class="ui-h">Match rules <span class="ui-btn primary hl" data-n="4">Add Custom Rule</span></div>
+        <div class="ui-card"><b>No match rules yet</b><span class="ui-sub">A ruleset needs at least one match rule before it can be published. The current limits page gives the maximum rules per ruleset (10 at the time of writing).</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Match Rules › Rule 1 · Email + Name" data-caption="<b>Rule 1: email and name.</b> (5) Email uses <b>Exact Normalized</b>, so <code>John.Smith@Example.com</code> equals <code>john.smith@example.com</code>. (6) First name uses <b>Fuzzy</b> at <i>Medium</i> precision, so <i>Jon</i> matches <i>John</i>. (7) Last name is <b>Exact</b>. All three criteria must pass.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Rule 1 · Email + Name</div>
+        <table class="ui-table"><thead><tr><th>Object</th><th>Field</th><th>Match method</th><th>Precision</th></tr></thead><tbody>
+          <tr><td>Contact Point Email</td><td>Email Address</td><td><span class="ui-select hl" data-n="5" style="min-height:0;padding:2px 8px">Exact Normalized</span></td><td>—</td></tr>
+          <tr><td>Individual</td><td>First Name</td><td><span class="ui-select hl" data-n="6" style="min-height:0;padding:2px 8px">Fuzzy</span></td><td>Medium</td></tr>
+          <tr><td>Individual</td><td>Last Name</td><td><span class="ui-select hl" data-n="7" style="min-height:0;padding:2px 8px">Exact</span></td><td>—</td></tr>
+        </tbody></table>
+        <div class="ui-sub" style="margin-top:0">All criteria in a rule are combined with AND.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Match Rules › Rule 2 · Phone + Last Name" data-caption="<b>Rule 2: phone and last name.</b> (8) Phone uses <b>Exact Normalized</b>, so <code>+353 1 555 0123</code> and <code>01 555 0123</code> both reduce to one canonical number, given the country context. Pairing it with last name stops a shared household phone from merging two different people.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Rule 2 · Phone + Last Name</div>
+        <table class="ui-table"><thead><tr><th>Object</th><th>Field</th><th>Match method</th></tr></thead><tbody>
+          <tr class="on"><td>Contact Point Phone</td><td>Telephone Number</td><td><span class="hl" data-n="8">Exact Normalized</span></td></tr>
+          <tr><td>Individual</td><td>Last Name</td><td>Exact</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Match Rules › Rule 3 · Party Identification" data-caption="<b>Rule 3: deterministic investor ID.</b> (9) Party Identification with Name <code>InvestorId</code> and Type <code>AM360</code>: Number, Name and Type must all match exactly. Sales Cloud contacts carry the BigQuery investor ID in a custom field mapped the same way, so this rule links them even if the email changes.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Rule 3 · Investor ID</div>
+        <table class="ui-table"><thead><tr><th>Object</th><th>Field</th><th>Match method</th><th>Party identification name</th><th>Type</th></tr></thead><tbody>
+          <tr class="on"><td>Party Identification</td><td>Identification Number</td><td>Exact</td><td><span class="hl" data-n="9">InvestorId</span></td><td>AM360</td></tr>
+        </tbody></table>
+        <div class="ui-sub" style="margin-top:0">Blank identification values never match. Each identifier type needs its own rule.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Identity Resolutions › AM360 Investor Individuals › Match Rules" data-caption="<b>Review all rules.</b> (10) Three rules, evaluated with OR: a pair of records unifies if <i>any</i> rule matches. (11) Note what is deliberately <b>absent</b>: no rule on email alone (family members share inboxes), and no rule on company switchboard numbers or generic mailboxes such as <code>info@</code>.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span class="on">Match Rules</span><span>Reconciliation Rules</span><span>Processing History</span></div>
+        <table class="ui-table hl" data-n="10"><thead><tr><th>#</th><th>Rule</th><th>Criteria</th></tr></thead><tbody>
+          <tr><td>1</td><td>Email + Name</td><td>Email (Exact Normalized) AND First Name (Fuzzy, Medium) AND Last Name (Exact)</td></tr>
+          <tr><td>2</td><td>Phone + Last Name</td><td>Phone (Exact Normalized) AND Last Name (Exact)</td></tr>
+          <tr><td>3</td><td>Investor ID</td><td>Party Identification InvestorId / AM360 (Exact)</td></tr>
+        </tbody></table>
+        <div class="ui-card hl" data-n="11"><b>Excluded by design</b>Email-only matching · shared mailboxes (info@, invest@) · company phone numbers · Account fields (institutions use their own ruleset)</div>
+        <div class="ui-btns"><span class="ui-btn">Save draft</span><span class="ui-btn primary">Next: Reconciliation</span></div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_match_rules_criteria_fuzzy_normalized.htm&amp;type=5">Match rule criteria: fuzzy and normalized (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"I design match rules as OR-ed rules of AND-ed criteria and always pair a weak key with a strong one. Email is Exact Normalized but paired with name, because families share inboxes. Phone is paired with last name. The deterministic Party Identification rule carries the investor ID across systems. Fuzzy is limited to the first name at medium precision, which is exactly what catches 'Jon' versus 'John' in Marketing Cloud."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Ruleset ID typo, such as AM63</td><td>The ID is immutable</td><td>Delete and re-create the ruleset before anything depends on it. Downstream SQL embeds the name.</td></tr>
+    <tr><td>Fuzzy option missing</td><td>Field is on Account, or the fuzzy field limit is reached</td><td>Fuzzy is not available on Account fields. Check the per-rule and per-ruleset fuzzy limits.</td></tr>
+    <tr><td>Party Identification field not selectable</td><td>Party Identification not mapped on that source</td><td>Finish the walkthrough 2 mapping on every source first.</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 6 ===================== -->
+  <h2 id="d2-reconciliation">6 · Configure reconciliation rules</h2>
+  <p>Matching decides <i>who</i> belongs together. Reconciliation decides <i>which value wins</i> on the unified profile when the sources disagree. It never changes source data.</p>
+
+  <div class="demo" id="demo-d2-reconciliation">
+    <div class="demo-head"><b>Walkthrough · Reconciliation for John's conflicting attributes</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Identity Resolutions › AM360 Investor Individuals › Reconciliation Rules" data-caption="<b>See the conflict first.</b> (1) First name differs: BigQuery and Sales Cloud say <i>John</i>, while Marketing Cloud says <i>Jon</i>. (2) Email differs only by case. Reconciliation picks one value per field for the Unified Individual.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Match Rules</span><span class="on">Reconciliation Rules</span><span>Processing History</span></div>
+        <table class="ui-table"><thead><tr><th>Field</th><th>BigQuery (INV-000123)</th><th>Sales Cloud (003Wx…AAK)</th><th>MCE (MC-SK-104577)</th></tr></thead><tbody>
+          <tr class="on"><td>First Name</td><td>John</td><td>John</td><td><span class="hl" data-n="1">Jon</span></td></tr>
+          <tr><td>Last Name</td><td>Smith</td><td>Smith</td><td>Smith</td></tr>
+          <tr><td>Email</td><td><span class="hl" data-n="2">John.Smith@Example.com</span></td><td>john.smith@example.com</td><td>john.smith@example.com</td></tr>
+          <tr><td>Phone</td><td>+353 1 555 0123</td><td>01 555 0123</td><td>—</td></tr>
+          <tr><td>Birth Date</td><td>1971-04-09</td><td>—</td><td>—</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Reconciliation Rules › Individual (object default)" data-caption="<b>Set the object-level default.</b> (3) <b>Source Priority</b>: BigQuery (the investment system of record), then Sales Cloud, then Marketing Cloud. Every field without an override follows this order.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Individual · default rule</div>
+        <div class="ui-field"><label>Reconciliation rule</label><div class="ui-select hl" data-n="3">Source Priority</div></div>
+        <table class="ui-table"><thead><tr><th>Priority</th><th>Data stream</th></tr></thead><tbody>
+          <tr><td>1</td><td>AM360 Investor Individuals (BigQuery)</td></tr>
+          <tr><td>2</td><td>Salesforce CRM · Contact</td></tr>
+          <tr><td>3</td><td>Marketing Cloud · Subscribers</td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Save</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Reconciliation Rules › Field overrides" data-caption="<b>Override per field where the business says so.</b> (4) Email: <b>Last Updated</b>, so the address the investor changed most recently wins (needs last-modified mapped on every source). (5) Phone: <b>Most Frequent</b>, the value most sources agree on. (6) First name keeps the default Source Priority, so <i>John</i> wins over <i>Jon</i>.">
+      <div class="ui full"><div class="ui-main">
+        <table class="ui-table"><thead><tr><th>Object · field</th><th>Rule</th><th>Notes</th></tr></thead><tbody>
+          <tr><td>Individual · First Name</td><td><span class="hl" data-n="6">Default (Source Priority)</span></td><td>BigQuery wins</td></tr>
+          <tr><td>Individual · Birth Date</td><td>Default (Source Priority)</td><td>Only BigQuery holds it</td></tr>
+          <tr class="on"><td>Contact Point Email · Email Address</td><td><span class="hl" data-n="4">Last Updated</span></td><td>Requires LastModifiedDate on all sources</td></tr>
+          <tr><td>Contact Point Phone · Telephone Number</td><td><span class="hl" data-n="5">Most Frequent</span></td><td>Ties fall back to the default</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Identity Resolutions › AM360 Investor Individuals" data-caption="<b>Publish the ruleset.</b> (7) Status moves to <i>Published</i>. (8) Choose <b>Run jobs automatically</b>: scheduled runs happen at most once a day, and the current limits allow 4 runs in 24 hours, manual and automatic combined. Developer orgs allow manual runs only.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-toast">Ruleset "AM360 Investor Individuals" published</div>
+        <div class="ui-grid2">
+          <div class="ui-card"><b>Status</b><span class="ui-pill ok hl" data-n="7">Published</span> · Ruleset ID AM36</div>
+          <div class="ui-card"><b>Processing</b><span class="ui-check on hl" data-n="8">Run jobs automatically (daily)</span></div>
+        </div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_reconciliation_rules.htm&amp;language=en_US&amp;type=5">Reconciliation rules (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"Reconciliation is a business decision, not a technical default. I set Source Priority at object level with the investment system of record first. Then I override per field: Last Updated for email, because investors change addresses, and Most Frequent for phone. Source records are never modified. If the RM disagrees with a displayed value, we fix the rule or the source, not the profile."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Profile shows "Jon"</td><td>Default rule Last Updated, and MCE updated most recently</td><td>Use Source Priority for name fields.</td></tr>
+    <tr><td>Last Updated behaves randomly</td><td>Last modified date missing on one source</td><td>Map it on every source stream.</td></tr>
+    <tr><td>Run button greyed out</td><td>24-hour run limit reached, or a run is in progress</td><td>Wait for the job. Check Processing History.</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 7 ===================== -->
+  <h2 id="d2-run">7 · Run the ruleset and read the processing history</h2>
+
+  <div class="demo" id="demo-d2-run">
+    <div class="demo-head"><b>Walkthrough · Run AM36 and interpret the results</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Identity Resolutions › AM360 Investor Individuals" data-caption="<b>Run the ruleset.</b> (1) <i>Run Ruleset</i> starts a job immediately, which is useful after the first mapping. Runs are skipped when no source data has changed.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">AM360 Investor Individuals <span class="ui-btn primary hl" data-n="1">Run Ruleset</span></div>
+        <div class="ui-tabs"><span>Match Rules</span><span>Reconciliation Rules</span><span class="on">Processing History</span></div>
+        <div class="ui-card"><b>No runs yet</b><span class="ui-sub">First run processes all mapped source profiles.</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Identity Resolutions › AM360 Investor Individuals › Processing History" data-caption="<b>Watch the job.</b> (2) Status goes from <i>In Progress</i> to <i>Succeeded</i>. Duration depends on volume and on everything else running in the org.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Match Rules</span><span>Reconciliation Rules</span><span class="on">Processing History</span></div>
+        <table class="ui-table"><thead><tr><th>Run started (UTC)</th><th>Type</th><th>Status</th></tr></thead><tbody>
+          <tr class="on"><td>2026-12-01 03:10</td><td>Manual</td><td><span class="ui-pill info hl" data-n="2">In Progress</span></td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Identity Resolutions › AM360 Investor Individuals › Processing History" data-caption="<b>Read the numbers.</b> (3) Source profiles: every Individual record from all three sources. (4) Unified profiles: the result. (5) <b>Consolidation rate</b> = 1 − unified ÷ source. Our synthetic population gives about 63%. Compare it to what the business expects: a sudden jump suggests a false-merge rule, and a drop suggests a mapping broke.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Match Rules</span><span>Reconciliation Rules</span><span class="on">Processing History</span></div>
+        <div class="ui-kpis">
+          <div class="ui-kpi hl" data-n="3"><small>Source profiles</small><b>3,286</b></div>
+          <div class="ui-kpi hl" data-n="4"><small>Unified profiles</small><b>1,219</b></div>
+          <div class="ui-kpi hl" data-n="5"><small>Consolidation rate</small><b>62.9%</b></div>
+          <div class="ui-kpi"><small>Status</small><b style="color:var(--ok)">Succeeded</b></div>
+        </div>
+        <table class="ui-table"><thead><tr><th>Run started (UTC)</th><th>Type</th><th>Status</th><th class="num">Source</th><th class="num">Unified</th></tr></thead><tbody>
+          <tr><td>2026-12-01 03:10</td><td>Manual</td><td><span class="ui-pill ok">Succeeded</span></td><td class="num">3,286</td><td class="num">1,219</td></tr>
+        </tbody></table>
+        <div class="ui-sub" style="margin-top:0">Lab figures from the synthetic data set. Your counts depend on the generated population.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Model" data-caption="<b>New objects appear.</b> (6) The run creates the unified object and the link object, named with the ruleset ID. Use these exact names in SQL, insights and segments. <span class='tag org'>Confirm names in your org</span>">
+      <div class="ui full"><div class="ui-main">
+        <table class="ui-table"><thead><tr><th>Object label</th><th>API name</th><th>Purpose</th></tr></thead><tbody>
+          <tr class="on"><td>Unified Individual AM36</td><td><span class="hl" data-n="6">UnifiedssotIndividualAm36__dlm</span></td><td>One row per resolved person</td></tr>
+          <tr class="on"><td>Unified Link Individual AM36</td><td>UnifiedLinkssotIndividualAm36__dlm</td><td>Source record → unified ID mapping</td></tr>
+          <tr><td>Unified Contact Point Email AM36</td><td>(pattern varies)</td><td>Reconciled contact points</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp;language=en_US&amp;type=5">Unified and link objects (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+    <p>"After every run I look at source versus unified counts and the consolidation rate, and compare them with the last run. In my lab it was about 63%. I treat a sudden change as an incident, because it usually means a rule is merging too much or a mapping broke. Then I spot-check known people, like John, in Profile Explorer."</p>
+  </aside>
+  <h3>If it fails</h3>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Unified ≈ source (almost 0% consolidation)</td><td>Contact points not linked to parties, or normalization not applied</td><td>Check the Party mapping on contact points. Test emails in Data Explorer.</td></tr>
+    <tr><td>Consolidation jumps to 90%</td><td>A weak key such as a shared phone or generic email is in a rule on its own</td><td>Pair weak keys with name. Exclude shared values.</td></tr>
+    <tr><td>Run skipped</td><td>No source changes since the last run</td><td>Expected behaviour. Change data or wait for the next refresh.</td></tr>
+  </tbody></table></div>

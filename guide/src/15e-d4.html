@@ -379,3 +379,166 @@
     <tr><td>Journey doesn't pick up new members</td><td>Entry schedule runs before activation finishes</td><td>Offset the journey schedule after the activation run</td></tr>
     <tr><td>Members receive the email twice</td><td>Re-entry "anytime" combined with a 12-hour segment refresh</td><td>Use "re-entry only after exiting", or suppress via a sent-log DE</td></tr>
   </tbody></table></div>
+
+  <hr>
+  <h2 id="d4-part2">Part 2 · From an insight to a CRM action</h2>
+  <div class="diagram">
+    <p class="diagram-t">What walkthroughs 5–8 build</p>
+    <div class="flow nowrap">
+      <div class="node dc"><b>Case DMO change</b><small>CS-00001302 → CRITICAL</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Data Action</b><small>AM360_Critical_Case_HighValue</small></div><span class="arr">→</span>
+      <div class="node crm"><b>Platform Event</b><small>DataObjectDataChgEvent</small></div><span class="arr">→</span>
+      <div class="node crm"><b>Platform event-triggered Flow</b><small>dedupe · decide · act</small></div><span class="arr">→</span>
+      <div class="node ok"><b>CRM action</b><small>Case escalated + RM Task</small></div>
+    </div>
+  </div>
+  <aside class="callout warn">
+    <p class="callout-t">Data Actions never write CRM records</p>
+    <p>A Data Action only <b>publishes an event</b> to its target (Platform Event, webhook, MCE or Amazon Kinesis). The Flow in walkthrough 7, or Apex, creates the Task and updates the Case. You own that logic, its idempotency and its error handling.</p>
+  </aside>
+
+  <!-- ===================== Walkthrough 5 ===================== -->
+  <h2 id="d4-w5">Walkthrough 5 · Create the Platform Event data action target</h2>
+  <div class="demo" id="demo-d4-da-target">
+    <div class="demo-head"><b>Walkthrough · Data action target "AM360_CRM_Events"</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Data Action Targets" data-caption="<b>Open Data Action Targets.</b> Open the Data Action Targets list <b>(1)</b> and click <b>New</b> <b>(2)</b>. One target can serve all three AM360 data actions. The Flow tells them apart by action name.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Configuration</div><span>Salesforce CRM</span><span>Marketing Cloud</span><span>Other Connectors</span><div class="grp">Data Management</div><span>Data Spaces</span><span class="on hl" data-n="1">Data Action Targets</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Data Action Targets <span class="ui-btn primary hl" data-n="2">New</span></div>
+          <table class="ui-table"><thead><tr><th>Name</th><th>Type</th><th>Status</th></tr></thead><tbody>
+            <tr><td colspan="3" style="color:var(--muted)">No data action targets yet</td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Data Action Targets › New" data-caption="<b>Choose the target type.</b> Pick <b>Salesforce Platform Event</b> <b>(3)</b>. The other documented types are <b>Webhook</b> (HTTPS endpoint signed with an HMAC secret key), <b>Marketing Cloud</b> (Journey Builder events) and <b>Amazon Kinesis</b>.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">New data action target · type</div>
+        <div class="ui-tiles">
+          <div class="ui-tile on hl" data-n="3">Salesforce Platform Event<small>Flow / Apex in a Salesforce org</small></div>
+          <div class="ui-tile">Webhook<small>HTTPS + HMAC secret</small></div>
+          <div class="ui-tile">Marketing Cloud<small>Journey Builder events</small></div>
+          <div class="ui-tile">Amazon Kinesis<small>Stream</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Data Action Targets › New › Salesforce Platform Event" data-caption="<b>Name it and pick the org.</b> Name the target <code>AM360_CRM_Events</code> <b>(4)</b> and choose the Salesforce org that receives events <b>(5)</b>. That is the local org here; it could be a connected Sales or Service org. Events are published as the standard <code>DataObjectDataChgEvent</code>, so you don't create a custom platform event.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Salesforce Platform Event target</div>
+        <div class="ui-grid2">
+          <div class="ui-field hl" data-n="4"><label>Name <span class="req">*</span></label><div class="ui-input">AM360_CRM_Events</div></div>
+          <div class="ui-field"><label>API name</label><div class="ui-input">AM360_CRM_Events</div></div>
+          <div class="ui-field hl" data-n="5"><label>Salesforce org <span class="req">*</span></label><div class="ui-select">This org (Meridian Crest – Production)</div></div>
+          <div class="ui-field"><label>Event</label><div class="ui-input">DataObjectDataChgEvent (standard)</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Save</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Data Action Targets › AM360_CRM_Events" data-caption="<b>Target saved.</b> It shows as <b>Active</b> <b>(6)</b>. Nothing fires yet: a target is only a destination. The rules that decide <i>when</i> to publish live in the data action (walkthrough 6).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-toast">Data action target "AM360_CRM_Events" was saved</div>
+        <div class="ui-card hl" data-n="6"><b>AM360_CRM_Events</b>Type Salesforce Platform Event · Org This org · <span class="ui-pill ok">Active</span></div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5">Data action targets (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+  <aside class="callout interview">
+    <p class="callout-t">What to say in the interview</p>
+    <p>"For CRM automation I use a Salesforce Platform Event target. Data 360 publishes the standard DataObjectDataChgEvent, and a platform event-triggered Flow consumes it. For a non-Salesforce system I'd use a webhook target and verify the HMAC signature on the receiving side."</p>
+  </aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Platform Event type not offered</td><td>Data actions not enabled or not licensed</td><td>Check Data 360 feature settings and entitlement</td></tr>
+    <tr><td>Connected org not listed</td><td>CRM connection to that org missing</td><td>Connect the org in Salesforce CRM connector settings first</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 6 ===================== -->
+  <h2 id="d4-w6">Walkthrough 6 · Create the data action: high-value investor with an unresolved CRITICAL case</h2>
+  <div class="demo" id="demo-d4-data-action">
+    <div class="demo-head"><b>Walkthrough · Data action "AM360_Critical_Case_HighValue"</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Actions › New" data-caption="<b>Choose target, data space and primary object.</b> Select <code>AM360_CRM_Events</code> <b>(1)</b>, data space <i>default</i>, and primary object <code>ssot__Case__dlm</code> <b>(2)</b>. The trigger is a <b>change to a Case record</b>, not a segment membership.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="on">Target &amp; object</span><span>Event rules</span><span>Enrichment</span><span>Review</span></div>
+        <div class="ui-h">New data action</div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Data action name <span class="req">*</span></label><div class="ui-input">AM360_Critical_Case_HighValue</div></div>
+          <div class="ui-field hl" data-n="1"><label>Data action target <span class="req">*</span></label><div class="ui-select">AM360_CRM_Events</div></div>
+          <div class="ui-field"><label>Data space</label><div class="ui-select">default</div></div>
+          <div class="ui-field hl" data-n="2"><label>Primary object <span class="req">*</span></label><div class="ui-select">Case (ssot__Case__dlm)</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Actions › New › Event Rules" data-caption="<b>Define the event rules.</b> Fire on <b>create or update</b> <b>(3)</b> when Priority <b>equals CRITICAL</b>, Status <b>is not CLOSED</b>, and Priority <b>changed</b> <b>(4)</b>. The &quot;changed&quot; condition makes it fire on the <i>transition</i> to CRITICAL, not on every later update. The high-value check (≥ €1M commitment) is enforced in the Flow from the enrichment value, because rule options vary by release.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Target &amp; object</span><span class="on">Event rules</span><span>Enrichment</span><span>Review</span></div>
+        <div class="ui-h">Event rules</div>
+        <div class="ui-row hl" data-n="3"><span class="ui-check on">Record created</span><span class="ui-check on">Record updated</span><span class="ui-check">Record deleted</span></div>
+        <table class="ui-table hl" data-n="4"><thead><tr><th>Field</th><th>Operator</th><th>Value</th></tr></thead><tbody>
+          <tr><td>ssot__Priority__c</td><td>equals</td><td>CRITICAL</td></tr>
+          <tr><td>ssot__CaseStatus__c</td><td>not equal to</td><td>CLOSED</td></tr>
+          <tr><td>ssot__Priority__c</td><td>is changed</td><td>—</td></tr>
+        </tbody></table>
+        <div class="ui-sub">Logic: 1 AND 2 AND (3 OR record created)</div>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Actions › New › Enrichment" data-caption="<b>Add enrichment attributes.</b> Add related values to the payload so the Flow doesn't query Data 360 again: Case Number, Account ID, Unified Account ID, Account name and Total Investor Commitment <b>(5)</b>. Which related objects and insights you can add depends on the data model and release. Capture a real payload in a sandbox before building the parser.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Target &amp; object</span><span class="done">Event rules</span><span class="on">Enrichment</span><span>Review</span></div>
+        <div class="ui-h">Enrichment <span class="ui-btn">Add related attribute</span></div>
+        <table class="ui-table hl" data-n="5"><thead><tr><th>Attribute</th><th>From</th></tr></thead><tbody>
+          <tr><td>ssot__CaseNumber__c</td><td>Case</td></tr>
+          <tr><td>ssot__AccountId__c</td><td>Case</td></tr>
+          <tr><td>Unified Account ID</td><td>Unified Account (via identity link)</td></tr>
+          <tr><td>Account name</td><td>Account</td></tr>
+          <tr><td>Total_Commitment__c</td><td>Calculated Insight · Total Investor Commitment</td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Actions › New › Review" data-caption="<b>Review who would fire today.</b> Against current data <b>(6)</b>, only <b>Nordlicht Pensionskasse AG</b> meets the rule: CS-00001302 is CRITICAL and open, and the commitment is €25M. <b>John does not fire</b>: CS-00001234 is <b>HIGH</b>, not CRITICAL. That makes John the perfect negative test, and the positive test in walkthrough 8. (The review table is a teaching aid; your org may not show a preview.)">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Target &amp; object</span><span class="done">Event rules</span><span class="done">Enrichment</span><span class="on">Review</span></div>
+        <div class="ui-h">Review</div>
+        <table class="ui-table hl" data-n="6"><thead><tr><th>Investor</th><th>Case</th><th>Priority</th><th>Status</th><th class="num">Commitment</th><th>Fires?</th></tr></thead><tbody>
+          <tr class="on"><td>Nordlicht Pensionskasse AG</td><td>CS-00001302</td><td>CRITICAL</td><td>ESCALATED</td><td class="num">€25,000,000</td><td><span class="ui-pill ok">Yes</span></td></tr>
+          <tr><td>John Smith</td><td>CS-00001234</td><td>HIGH</td><td>ESCALATED</td><td class="num">€2,000,000</td><td><span class="ui-pill">No · not CRITICAL</span></td></tr>
+          <tr><td>Maria Rossi</td><td>—</td><td>—</td><td>—</td><td class="num">€750,000</td><td><span class="ui-pill">No · no case</span></td></tr>
+        </tbody></table>
+        <div class="ui-btns"><span class="ui-btn">Back</span><span class="ui-btn primary">Save &amp; activate</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Actions › AM360_Critical_Case_HighValue" data-caption="<b>Activated.</b> The action is <b>Active</b> <b>(7)</b>. Note its developer name: the Flow's first decision routes on <code>ActionDeveloperName</code>. Repeat the pattern for <code>AM360_HighValue_Followup</code> (Action 1) and <code>AM360_Large_Opportunity</code> (Action 3).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-toast">Data action activated</div>
+        <div class="ui-card hl" data-n="7"><b>AM360_Critical_Case_HighValue</b>Target AM360_CRM_Events · Object ssot__Case__dlm · <span class="ui-pill ok">Active</span></div>
+        <table class="ui-table"><thead><tr><th>Data action</th><th>Object</th><th>Status</th></tr></thead><tbody>
+          <tr><td>AM360_HighValue_Followup</td><td>Investment_Commitment__dlm</td><td><span class="ui-pill ok">Active</span></td></tr>
+          <tr class="on"><td>AM360_Critical_Case_HighValue</td><td>ssot__Case__dlm</td><td><span class="ui-pill ok">Active</span></td></tr>
+          <tr><td>AM360_Large_Opportunity</td><td>ssot__Opportunity__dlm</td><td><span class="ui-pill ok">Active</span></td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5">Data actions and targets (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+  <aside class="callout interview">
+    <p class="callout-t">What to say in the interview</p>
+    <p>"The escalation action triggers on the Case DMO with a 'priority changed to CRITICAL and not closed' rule, so it fires on the transition rather than every update. I enrich the payload with the account and the total commitment, so the Flow can enforce the €1M threshold without another query. My negative test was John: his case is HIGH, so nothing fires until I escalate it."</p>
+  </aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Fires on every case update</td><td>Missing the "is changed" condition</td><td>Add the change condition; also dedupe in the Flow</td></tr>
+    <tr><td>Never fires</td><td>Case stream refresh not yet run, or wrong data space</td><td>Check Case stream refresh time, data space of object and action</td></tr>
+    <tr><td>Enrichment value null</td><td>Related path not resolvable, or insight not yet processed</td><td>Check relationships in the data model; run the insight</td></tr>
+    <tr><td>Insight not offered as trigger object</td><td>Release or feature limitation</td><td>Trigger on the source DMO and evaluate the threshold in Flow (see <a href="#l8">Level 8</a>)</td></tr>
+  </tbody></table></div>

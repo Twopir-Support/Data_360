@@ -351,3 +351,226 @@ WHERE e.Engagement_Type__c = 'WEBINAR_ATTENDED'
     <tr><td>Insight object not in the Object list</td><td>Insight not yet run successfully, or in another data space</td><td>Check run history; switch data space</td></tr>
     <tr><td>Values differ from BigQuery</td><td>Stale stream (last refresh before new transactions) or the insight ran before identity resolution</td><td>Check stream refresh time; reschedule the insight after the ruleset run</td></tr>
   </tbody></table></div>
+
+  <!-- ============ W5 ============ -->
+  <h2 id="d3-seg-hp">Walkthrough 5 · Build the High-Potential Investors segment</h2>
+  <p>Business rule from <a href="#l7">Level 7, Segment 2</a>: <b>Engagement Score ≥ 30 and an active (open) opportunity</b>. We combine a calculated insight attribute with a related-object condition on Opportunity. Expected population: <b>2</b>, John (33, €500,000 open) and Sophie (41, €900,000 open).</p>
+
+  <div class="demo" id="demo-d3-seg-hp">
+    <div class="demo-head"><b>Walkthrough · High-Potential Investors in the segment builder</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › New" data-caption="<b>Create the segment.</b> Click <b>New</b> on the Segments tab, choose a standard segment, and enter the name (1). Set <b>Segment On</b> to <i>Unified Individual</i> for ruleset AM36 (2). Picking the source Individual would count John three times.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">New segment</div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Segment name <span class="req">*</span></label><div class="ui-input hl" data-n="1">High-Potential Investors</div></div>
+          <div class="ui-field"><label>Data space</label><div class="ui-select">default</div></div>
+          <div class="ui-field"><label>Segment On <span class="req">*</span></label><div class="ui-select hl" data-n="2">Unified Individual (AM36)</div></div>
+          <div class="ui-field"><label>Description</label><div class="ui-input">Engaged (score ≥ 30) investors with an open opportunity</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › High-Potential Investors › Edit rules" data-caption="<b>Add the insight attribute.</b> From the attribute library, open <i>Calculated Insights</i> and drag <b>Engagement Score (90d)</b> onto the canvas (3). Set the operator to <b>is greater than or equal to 30</b> (4).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Attribute library</div><span>Unified Individual</span><span>Opportunity</span><span>Investment Commitment</span><span class="on">Calculated Insights</span><span>Engagement</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Include</div>
+          <div class="ui-card hl" data-n="3"><b>Investor Engagement Score › Engagement Score (90d)</b>
+            <div class="ui-row" style="margin-top:6px"><div class="ui-field"><label>Operator</label><div class="ui-select hl" data-n="4">Is greater than or equal to</div></div><div class="ui-field"><label>Value</label><div class="ui-input">30</div></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › High-Potential Investors › Edit rules" data-caption="<b>Add the related-object condition.</b> Drag <b>Opportunity › Is Closed</b> onto the canvas. It becomes a <i>related attribute container</i> (5), joined to the unified profile through the Unified Link. Set <code>Is Closed = false</code> (6) and join the two blocks with <b>AND</b> (7).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Attribute library</div><span>Unified Individual</span><span class="on">Opportunity</span><span>Investment Commitment</span><span>Calculated Insights</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Include</div>
+          <div class="ui-card"><b>Engagement Score (90d) ≥ 30</b></div>
+          <div><span class="ui-pill info hl" data-n="7">AND</span></div>
+          <div class="ui-card hl" data-n="5"><b>Container · Opportunity (related)</b>
+            <div class="ui-row" style="margin-top:6px"><div class="ui-field"><label>Is Closed</label><div class="ui-select hl" data-n="6">equals false</div></div><div class="ui-field"><label>Count</label><div class="ui-select">at least 1</div></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › High-Potential Investors" data-caption="<b>Check the population estimate.</b> The estimate shows <b>2</b> (8). In this tiny lab dataset you can name them: John and Sophie. Maria has no score row, Lukas scores 12, and Anna Weber scores 18 with no personal opportunity. If you see 3 or more, check for un-unified duplicates.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">High-Potential Investors <span class="ui-pill">Draft</span> <span class="ui-pill info hl" data-n="8">Population estimate: 2</span></div>
+        <table class="ui-table"><thead><tr><th>Unified investor (lab check)</th><th class="num">Score</th><th>Open opportunity</th><th>Qualifies</th></tr></thead>
+          <tbody>
+            <tr class="on"><td>John Smith</td><td class="num">33</td><td>OPP-7781 · €500,000 · PROPOSAL</td><td><span class="ui-pill ok">Yes</span></td></tr>
+            <tr class="on"><td>Sophie Martin</td><td class="num">41</td><td>OPP-7902 · €900,000 · NEGOTIATION</td><td><span class="ui-pill ok">Yes</span></td></tr>
+            <tr><td>Lukas Becker</td><td class="num">12</td><td>none</td><td><span class="ui-pill">No</span></td></tr>
+            <tr><td>Anna Weber (Nordlicht contact)</td><td class="num">18</td><td>none (personal)</td><td><span class="ui-pill">No</span></td></tr>
+            <tr><td>Maria Rossi</td><td class="num">—</td><td>none</td><td><span class="ui-pill">No</span></td></tr>
+          </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › High-Potential Investors › Publish" data-caption="<b>Save and set publishing.</b> Choose <b>Standard</b> publishing every <b>12 hours</b> (9), matching the engagement insight's schedule, then <b>Save</b>. Publishing settings are covered in Walkthrough 7.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Publish settings</div>
+        <div class="ui-field"><label>Publish type</label><div class="ui-select hl" data-n="9">Standard · every 12 hours</div></div>
+        <div class="ui-field"><label>Start</label><div class="ui-input">2026-12-01 06:00 UTC</div></div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Save</span></div>
+      </div></div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US">Publish a segment (Salesforce Help)</a>. Verify field labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"High-Potential is segmented on Unified Individual. It combines a calculated insight attribute, Engagement Score of at least 30, with a related-object container on Opportunity where Is Closed is false. In my lab the estimate was two, John and Sophie, which matched my BigQuery check. I aligned the 12-hour publish with the insight's 12-hour refresh, so the segment never runs on stale scores."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Population 4–6 instead of 2</td><td>Segment On set to source Individual, or identity resolution hasn't run</td><td>Segment on Unified Individual; run the ruleset</td></tr>
+    <tr><td>Population 0</td><td>Insight not yet run, or the Opportunity DMO isn't related to Individual</td><td>Check insight run history; add the Opportunity → Individual relationship</td></tr>
+    <tr><td>John missing although his score is 33</td><td>Opportunity relates to the Contact ID, which isn't one of John's link rows</td><td>Check that the Sales Cloud contact is in John's unified links (Demo 2)</td></tr>
+  </tbody></table></div>
+
+  <!-- ============ W6 ============ -->
+  <h2 id="d3-seg-dormant">Walkthrough 6 · Dormant Investors: an absence condition with exclusion</h2>
+  <p>"No engagement in 90 days" is a condition about something being <b>absent</b>. The classic mistake is "Engagement Timestamp before 90 days ago". That matches anyone with an old engagement, including John, who also engaged last week. The correct pattern is <b>include investors with any engagement, then exclude those with an engagement in the last 90 days</b>. Expected population: <b>1</b>, Maria Rossi (last engagement 2026-07-14, 140 days ago).</p>
+
+  <div class="demo" id="demo-d3-seg-dormant">
+    <div class="demo-head"><b>Walkthrough · Dormant Investors with an exclusion</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › New" data-caption="<b>Create the segment.</b> Name: Dormant Investors (1). Segment On: Unified Individual (AM36).">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">New segment</div>
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Segment name <span class="req">*</span></label><div class="ui-input hl" data-n="1">Dormant Investors</div></div>
+          <div class="ui-field"><label>Segment On <span class="req">*</span></label><div class="ui-select">Unified Individual (AM36)</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Next</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › Dormant Investors › Edit rules" data-caption="<b>Include anyone who has ever engaged.</b> In the <b>Include</b> area, add an Engagement container: <code>Engagement Type is not EMAIL_SENT</code>, at least 1 (2). A sent email is not engagement by the investor.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Attribute library</div><span>Unified Individual</span><span class="on">Investor Engagement</span><span>Calculated Insights</span></div>
+        <div class="ui-main">
+          <div class="ui-tabs"><span class="on">Include</span><span>Exclude</span></div>
+          <div class="ui-card hl" data-n="2"><b>Container · Investor Engagement (related)</b>Engagement Type is not equal to EMAIL_SENT · count at least 1</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › Dormant Investors › Edit rules › Exclude" data-caption="<b>Exclude recent engagers.</b> Switch to <b>Exclude</b> (3). Add the same container with <code>Engagement Timestamp is in the last 90 days</code> (4), a relative date, so the window moves forward every day without editing.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Attribute library</div><span>Unified Individual</span><span class="on">Investor Engagement</span><span>Calculated Insights</span></div>
+        <div class="ui-main">
+          <div class="ui-tabs"><span>Include</span><span class="on hl" data-n="3">Exclude</span></div>
+          <div class="ui-card"><b>Container · Investor Engagement (related)</b>
+            <div class="ui-row" style="margin-top:6px"><div class="ui-field"><label>Engagement Type</label><div class="ui-select">is not equal to EMAIL_SENT</div></div><div class="ui-field"><label>Engagement Timestamp</label><div class="ui-select hl" data-n="4">is in the last 90 days</div></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › Dormant Investors" data-caption="<b>Check the estimate.</b> Population <b>1</b> (5): Maria Rossi. Everyone else engaged after 2026-09-02. The alternative design is a single condition on a <i>last_engagement_ever__c</i> insight measure: <code>before 90 days ago</code> (6).">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Dormant Investors <span class="ui-pill info hl" data-n="5">Population estimate: 1</span></div>
+        <table class="ui-table"><thead><tr><th>Unified investor</th><th>Last engagement (excl. sends)</th><th>Days ago</th><th>Dormant</th></tr></thead>
+          <tbody>
+            <tr class="on"><td>Maria Rossi</td><td>2026-07-14</td><td class="num">140</td><td><span class="ui-pill warn">Yes</span></td></tr>
+            <tr><td>John Smith</td><td>2026-11-27</td><td class="num">4</td><td><span class="ui-pill">No</span></td></tr>
+            <tr><td>Sophie Martin</td><td>2026-11-29</td><td class="num">2</td><td><span class="ui-pill">No</span></td></tr>
+          </tbody></table>
+        <div class="ui-card hl" data-n="6"><b>Alternative (insight-based)</b>Last Engagement Ever is before (today − 90 days), from a 24-hour insight without the 90-day window</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › Dormant Investors › Publish" data-caption="<b>Publish as Standard, every 24 hours (7).</b> Do <b>not</b> choose Rapid Publish (8). It only looks at the last 7 days of engagement data, so almost everyone would look dormant.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Publish settings</div>
+        <div class="ui-radio on hl" data-n="7">Standard · every 24 hours</div>
+        <div class="ui-radio hl" data-n="8" style="color:var(--muted)">Rapid publish · every 1 or 4 hours (last 7 days of engagement only)</div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Save</span></div>
+      </div></div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US">Publish a segment (Salesforce Help)</a>. Verify field labels and relative-date operators in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"'No engagement in 90 days' is an absence condition, so I include people with any engagement and exclude anyone with an engagement in the last 90 days, using a relative date. That gives just Maria in my lab. I'd also refuse Rapid Publish here, because it only sees 7 days of engagement."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>John appears as dormant</td><td>Used "timestamp before 90 days ago" in the Include area</td><td>Move the 90-day condition to Exclude</td></tr>
+    <tr><td>Nearly everyone dormant</td><td>Rapid Publish, or EMAIL_SENT counted in Exclude</td><td>Standard publish; exclude sends from the engagement definition</td></tr>
+    <tr><td>Brand-new investors appear</td><td>Include container counts sends only</td><td>Keep "Engagement Type ≠ EMAIL_SENT" in Include</td></tr>
+  </tbody></table></div>
+
+  <!-- ============ W7 ============ -->
+  <h2 id="d3-publish">Walkthrough 7 · Publish settings, Publish Now and segment membership</h2>
+  <p>Publishing turns a segment's rules into a <b>membership snapshot</b> that activations and other consumers read. This walkthrough compares Standard and Rapid publishing, runs Publish Now and inspects who joined and who left.</p>
+
+  <div class="demo" id="demo-d3-publish">
+    <div class="demo-head"><b>Walkthrough · Publish and inspect membership</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › High-Potential Investors › Publish schedule" data-caption="<b>Compare publish types.</b> <b>Standard</b> (1): every 12 or 24 hours, at most 2 scheduled publishes a day, all activation target types. <b>Rapid</b> (2): every 1 or 4 hours, only the <b>last 7 days</b> of engagement data, and only Marketing Cloud Engagement and cloud file storage targets. A standard segment can't be switched to rapid later, so decide when you create it.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Publish schedule</div>
+        <div class="ui-grid2">
+          <div class="ui-card hl" data-n="1"><b>Standard</b>Every 12 or 24 hours · ≤ 2 scheduled publishes per day · all target types · full engagement history</div>
+          <div class="ui-card hl" data-n="2"><b>Rapid publish</b>Every 1 or 4 hours · last 7 days of engagement only · Marketing Cloud Engagement + cloud file storage targets only · cannot be converted from standard</div>
+        </div>
+        <div class="ui-sub" style="margin-top:0">Check counts per org (for example, the rapid segment cap) on the current Limits and Guidelines page.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments" data-caption="<b>Publish Now.</b> From the segment's menu choose <b>Publish Now</b> (3) to publish immediately, outside the schedule. Use it after a fix or for a demo. The status moves to <i>Publishing</i> (4).">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Data Cloud</div><span>Calculated Insights</span><span class="on">Segments</span><span>Activations</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Segments <span class="ui-btn primary">New</span></div>
+          <table class="ui-table"><thead><tr><th>Segment</th><th>Publish</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              <tr class="on"><td>High-Potential Investors</td><td>Standard 12 h</td><td><span class="ui-pill info hl" data-n="4">Publishing…</span></td><td><span class="ui-btn hl" data-n="3">Publish Now</span></td></tr>
+              <tr><td>Dormant Investors</td><td>Standard 24 h</td><td><span class="ui-pill ok">Active</span></td><td><span class="ui-btn">▾</span></td></tr>
+            </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › High-Potential Investors" data-caption="<b>Publish succeeded.</b> Last published time and the <b>segment population: 2</b> (5). Publish history (6) shows each run: use it to prove when someone entered an audience.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">High-Potential Investors <span class="ui-pill ok">Active</span></div>
+        <div class="ui-kpis">
+          <div class="ui-kpi hl" data-n="5"><small>Population</small><b>2</b></div>
+          <div class="ui-kpi"><small>Last published</small><b>06:14 UTC</b></div>
+          <div class="ui-kpi"><small>Next publish</small><b>18:00 UTC</b></div>
+          <div class="ui-kpi"><small>Activations</small><b>1</b></div>
+        </div>
+        <table class="ui-table hl" data-n="6"><thead><tr><th>Publish run</th><th>Type</th><th>Status</th><th class="num">Members</th></tr></thead>
+          <tbody><tr><td>2026-12-01 06:14</td><td>Publish Now</td><td><span class="ui-pill ok">Success</span></td><td class="num">2</td></tr></tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Explorer › Segment membership" data-caption="<b>Inspect membership.</b> Membership is stored in segment membership objects that you can browse in Data Explorer or query (7): one row per unified individual. Exact object names depend on the segment and release, so look them up in your org.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Segment membership · High-Potential Investors</div>
+        <table class="ui-table hl" data-n="7"><thead><tr><th>Unified individual</th><th>Name (from profile)</th><th>Segment</th><th>Snapshot</th></tr></thead>
+          <tbody>
+            <tr><td>UI-…7f3a</td><td>John Smith</td><td>High-Potential Investors</td><td>2026-12-01 06:14</td></tr>
+            <tr><td>UI-…c5e2</td><td>Sophie Martin</td><td>High-Potential Investors</td><td>2026-12-01 06:14</td></tr>
+          </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Segments › High-Potential Investors" data-caption="<b>Watch membership change.</b> Test: on 2026-12-02 Sophie's opportunity closes as won (CLOSED_WON). At the next publish, the population drops to <b>1</b> and Sophie <b>exits</b> (8). Downstream journeys need exit rules, because the activation's data extension is refreshed to match.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">High-Potential Investors <span class="ui-pill info">Population: 1</span></div>
+        <table class="ui-table"><thead><tr><th>Publish run</th><th class="num">Members</th><th>Change</th></tr></thead>
+          <tbody>
+            <tr><td>2026-12-01 06:14</td><td class="num">2</td><td>John, Sophie entered</td></tr>
+            <tr class="on hl" data-n="8"><td>2026-12-02 06:00</td><td class="num">1</td><td>Sophie exited (opportunity closed)</td></tr>
+          </tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US">Publish a segment (Salesforce Help)</a> and <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Limits and guidelines</a>. Verify labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p><p>"I choose the publish type when I create the segment, because you can't convert standard to rapid. Standard is every 12 or 24 hours with full history and all targets. Rapid is every 1 or 4 hours, but only 7 days of engagement data and only Marketing Cloud Engagement or file storage targets. I use Publish Now to check a fix, and the publish history to show when someone entered or left."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Publish failed</td><td>Underlying insight or DMO in error, or segment too complex or timed out</td><td>Check insight status; simplify nested containers; retry with Publish Now</td></tr>
+    <tr><td>Population fine but activation empty</td><td>Activation has no contact point or consent filters exclude everyone</td><td>See <a href="#d4">Demo 4</a> activation checks</td></tr>
+    <tr><td>Rapid option missing for an existing segment</td><td>Rapid must be chosen at creation</td><td>Create a new rapid segment</td></tr>
+  </tbody></table></div>

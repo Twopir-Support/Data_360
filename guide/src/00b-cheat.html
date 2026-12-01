@@ -1,0 +1,213 @@
+<section class="chapter" id="cheat" data-group="Start" data-num="S2" data-title="Cheat Sheet">
+  <header class="chapter-head">
+    <div class="eyebrow">One-page revision · Facts as of December 2026</div>
+    <h1>Cheat Sheet</h1>
+    <p class="lead">The facts, limits, comparisons and project numbers interviewers test most, on one page. Limits differ between Salesforce documentation pages, so before quoting a number as fact, check the current Data 360 Limits and Guidelines page.</p>
+  </header>
+
+  <h2 id="cheat-flow">Data flow in one line</h2>
+  <div class="diagram"><div class="flow nowrap">
+    <div class="node src"><b>Source</b><small>BigQuery · CRM · MCE</small></div><span class="arr">→</span>
+    <div class="node dc"><b>Connection + Data Stream</b><small>or zero-copy federation</small></div><span class="arr">→</span>
+    <div class="node dc"><b>DLO</b><small>__dlo</small></div><span class="arr">→</span>
+    <div class="node dc"><b>Mapping → DMO</b><small>__dlm · ssot__</small></div><span class="arr">→</span>
+    <div class="node dc"><b>Identity Resolution</b><small>Unified + Link</small></div><span class="arr">→</span>
+    <div class="node dc"><b>Calculated Insight</b><small>__cio</small></div><span class="arr">→</span>
+    <div class="node mc"><b>Segment → Activation</b><small>MCE, S3, ads…</small></div><span class="arr">/</span>
+    <div class="node crm"><b>Data Action · Enrichment</b><small>Platform Event → Flow</small></div><span class="arr">/</span>
+    <div class="node ai"><b>Agentforce</b><small>grounding</small></div>
+  </div></div>
+
+  <h2 id="cheat-objects">Objects and naming</h2>
+  <div class="grid2">
+    <div class="tbl"><table>
+      <thead><tr><th>Thing</th><th>Suffix / name</th></tr></thead>
+      <tbody>
+        <tr><td>Data Lake Object</td><td><code>__dlo</code> (not <code>__dll</code>)</td></tr>
+        <tr><td>Data Model Object</td><td><code>__dlm</code>; standard prefix <code>ssot__</code></td></tr>
+        <tr><td>Calculated Insight</td><td><code>__cio</code>; aliases end <code>__c</code></td></tr>
+        <tr><td>Unified Individual (no ruleset ID)</td><td><code>UnifiedIndividual__dlm</code></td></tr>
+        <tr><td>Link object (no ruleset ID)</td><td><code>IndividualIdentityLink__dlm</code></td></tr>
+        <tr><td>With ruleset ID AM36 (confirm in org)</td><td><code>UnifiedssotIndividualAm36__dlm</code>, <code>UnifiedLinkssotIndividualAm36__dlm</code></td></tr>
+        <tr><td>Data Action Platform Event</td><td><code>DataObjectDataChgEvent</code></td></tr>
+      </tbody>
+    </table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>AM360 data</th><th>DMO</th></tr></thead>
+      <tbody>
+        <tr><td>Individual investors</td><td><code>ssot__Individual__dlm</code> + ContactPointEmail / Phone + PartyIdentification</td></tr>
+        <tr><td>Institutions</td><td><code>ssot__Account__dlm</code> + PartyIdentification (LEI)</td></tr>
+        <tr><td>Funds / commitments / transactions</td><td>Custom: <code>Fund__dlm</code>, <code>Investment_Commitment__dlm</code>, <code>Investment_Transaction__dlm</code></td></tr>
+        <tr><td>Opportunities / cases / campaigns</td><td><code>ssot__Opportunity__dlm</code>, <code>ssot__Case__dlm</code>, <code>ssot__Campaign__dlm</code></td></tr>
+        <tr><td>Email engagement / webinars</td><td><code>ssot__EmailEngagement__dlm</code>; custom <code>Webinar_Engagement__dlm</code></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <h2 id="cheat-streams">Data streams</h2>
+  <div class="grid3">
+    <div class="card"><h4>Categories</h4><p><b>Profile</b>, <b>Engagement</b> (needs an immutable <b>Event Time</b> field) and <b>Other</b>. The category can't be changed later. Every stream needs a primary key.</p></div>
+    <div class="card"><h4>Refresh modes</h4><p><b>Upsert</b> (merges on the primary key) · <b>Full Refresh</b> (replaces everything) · <b>Incremental</b> (needs a last-modified field) · <b>Partial</b> (Ingestion API partial updates). Schedules are hourly, daily, weekly or monthly, in UTC.</p></div>
+    <div class="card"><h4>CRM connector and Ingestion API</h4><p>CRM: incremental about every 10 minutes, optional streaming mode, periodic full refresh off by default, starter bundles. Ingestion API: <b>streaming</b> (JSON, ≤200 KB per request, processed about every 3 minutes) or <b>bulk</b> (CSV, ≤150 MB per file, ≤100 files per job, full replace).</p></div>
+  </div>
+
+  <h2 id="cheat-connectors">Connector matrix</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Source</th><th>Ingest</th><th>Zero-copy federation</th><th>Share out</th><th>Auth</th></tr></thead>
+    <tbody>
+      <tr><td>Google BigQuery</td><td>Yes (data streams)</td><td>Query federation (GA, commercial), acceleration, Large Result Set via <code>sf_temp_dataset</code></td><td>Data Share Target (Analytics Hub, live views)</td><td>Service account JSON key or Workload Identity Federation (Salesforce IDP). Roles: Metadata Viewer, Job User, Data Viewer, Read Session User</td></tr>
+      <tr><td>Snowflake</td><td><b>No batch connector</b></td><td>Query federation; file federation (Iceberg V1, no views)</td><td>Data share</td><td>Key-pair or Salesforce IDP/OIDC; USAGE + SELECT privileges</td></tr>
+      <tr><td>Databricks</td><td>Per current docs (validate)</td><td>Query federation (SQL warehouse); file federation (Unity Catalog Iceberg REST, no Hive Metastore)</td><td>File sharing (UC connection; DBR 16.3+ or Pro/Serverless warehouse)</td><td>Service principal client ID/secret, PAT or Salesforce IDP</td></tr>
+      <tr><td>Salesforce CRM</td><td>Yes, with starter bundles and streaming mode</td><td>—</td><td>Enrichments back to CRM</td><td>Same platform / org connection</td></tr>
+      <tr><td>Marketing Cloud Engagement</td><td>Email engagement starter bundle</td><td>—</td><td>Activation to Shared Data Extensions; Data Action target</td><td>Connected MCE account / business units</td></tr>
+      <tr><td>Ingestion API</td><td>Streaming and bulk</td><td>—</td><td>—</td><td>Connected app (OAuth) + schema (YAML/OpenAPI)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="cheat-ir">Identity resolution</h2>
+  <div class="grid2">
+    <div class="card"><h4>Match methods</h4><ul>
+      <li><b>Exact</b>: case-insensitive.</li>
+      <li><b>Exact Normalized</b>: strips formatting from email, phone and address; ignores case on first name.</li>
+      <li><b>Fuzzy</b>: AI model with High, Medium or Low precision, on any text field. Up to 2 fuzzy fields besides first name per rule, 6 per ruleset. Not available on Account.</li>
+      <li>Real-time matching supports only Exact and Exact Normalized.</li>
+      <li><b>Party Identification</b>: Number, Name and Type must all match. Blanks never match.</li>
+    </ul></div>
+    <div class="card"><h4>Reconciliation and limits</h4><ul>
+      <li><b>Last Updated</b> (needs last-modified mapped), <b>Most Frequent</b>, <b>Source Priority</b>. Set per object, overridable per field. Source data is never changed.</li>
+      <li>10 match rules per ruleset; 5 rulesets per primary DMO per data space (older docs say 2).</li>
+      <li>Scheduled runs at most daily; ≤4 runs in 24 hours including manual runs. Developer orgs run manually only.</li>
+      <li>Rulesets exist for Individual, Account, Lead and Household. The ruleset ID is ≤4 characters and immutable.</li>
+    </ul></div>
+  </div>
+
+  <h2 id="cheat-ci">Insights, transforms and SQL</h2>
+  <div class="grid3">
+    <div class="card"><h4>Calculated insights</h4><ul>
+      <li>SQL builder or visual Insight Builder.</li>
+      <li>Schedule every 1, 6, 12 or 24 hours, or manually. Runs over 2 hours may be terminated.</li>
+      <li>≤10 dimensions, ≤50 measures, about 300 per org.</li>
+      <li>Every measure must be an aggregate, and GROUP BY must include every dimension.</li>
+      <li>Subqueries are allowed in WHERE and JOIN.</li>
+      <li>Multi-currency orgs may need <code>TRY_CONVERT_CURRENCY</code>.</li>
+      <li>Window-function support is not confirmed, so avoid it.</li>
+    </ul></div>
+    <div class="card"><h4>Streaming insights</h4><ul>
+      <li>Engagement data only.</li>
+      <li><code>WINDOW</code> with <code>window.start</code> and <code>window.end</code>; windows of 1 minute to 24 hours.</li>
+      <li>≤5 measures, COUNT and SUM only.</li>
+      <li><b>Not usable in segments or activation</b>; they trigger Data Actions.</li>
+    </ul></div>
+    <div class="card"><h4>Transforms and dialect</h4><ul>
+      <li><b>Batch transform</b>: visual, multi-DLO, scheduled, writes to DLOs.</li>
+      <li><b>Streaming transform</b>: one continuous SQL statement, DLO to DLO.</li>
+      <li>Data 360 SQL is the <b>Hyper</b> dialect. It is not Trino and not BigQuery SQL. Unquoted identifiers are lower-cased. Query API v3.</li>
+    </ul></div>
+  </div>
+
+  <h2 id="cheat-seg">Segments, activation and actions</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>Key facts</th></tr></thead>
+    <tbody>
+      <tr><td>Segment types</td><td>Standard, Waterfall, Dynamic, Real-time (on a real-time data graph, limited features). Einstein Segment Creation drafts segments from natural language.</td></tr>
+      <tr><td>Standard publish</td><td>Every 12 or 24 hours (≤2 scheduled per day), to all target types.</td></tr>
+      <tr><td>Rapid Publish</td><td>Every 1 or 4 hours, last 7 days of engagement only, to MCE and cloud file storage only.</td></tr>
+      <tr><td>Segment On</td><td>Usually Unified Individual; any profile DMO, such as Unified Account, also works.</td></tr>
+      <tr><td>Activation targets</td><td>MCE, MC Personalization, file storage (S3, SFTP, GCS, Azure Blob), ads (Google, Meta, LinkedIn, Amazon; others via AppExchange), Data 360 / Salesforce org.</td></tr>
+      <tr><td>MCE activation</td><td>Lands as a <b>Shared Data Extension</b>. Use one business unit per target. Subscriber Key comes from the <b>Party field of the activated contact point</b>. The Affiliation DMO filters by business unit.</td></tr>
+      <tr><td>Data Action targets</td><td>Platform Event (<code>DataObjectDataChgEvent</code>), Webhook (HMAC secret), MCE (Journey Builder API events / transactional), Amazon Kinesis.</td></tr>
+      <tr><td>Data Action triggers</td><td>DMO/DLO record changes, streaming events, streaming insights, plus conditions. Payload enrichment available. <b>Never writes CRM records itself</b>; Flow or Apex does.</td></tr>
+      <tr><td>Enrichments</td><td>Related list enrichments (DMO records on Account, Contact, Lead). Copy Field enrichments (unified fields or single-dimension CI values copied into CRM fields, in batch).</td></tr>
+      <tr><td>Consent DMOs</td><td>Contact Point Consent, Data Use Purpose, Data Use Legal Basis, Engagement Channel Type Consent, Communication Subscription Consent, Privacy Consent Log. Consent is tied to the contact point.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="cheat-clouds">Marketing Cloud and Agentforce</h2>
+  <div class="grid2">
+    <div class="card"><h4>MCE vs MC Next</h4>
+      <p><b>Engagement:</b> a separate platform with Data Extensions, Journey Builder, Automation Studio and SQL activities. Connected through Marketing Cloud Connect, it receives audiences as Shared Data Extensions.</p>
+      <p><b>Next:</b> native on the Salesforce Platform, with Data 360 as its data layer, Agentforce built in, Data 360 segments, Flow orchestration and consent checked per contact point at send. Engagement+ includes access to Next. They are not interchangeable.</p></div>
+    <div class="card"><h4>Agentforce building blocks</h4><ul>
+      <li>The <b>Atlas Reasoning Engine</b> plans and chooses topics and actions.</li>
+      <li><b>Topics</b> carry instructions. <b>Actions</b> are Flow, Apex, prompt templates or standard actions.</li>
+      <li>Grounding comes from Prompt Builder, <b>data graphs</b>, and Data 360 <b>search index + retriever</b> (RAG, Agentforce Data Library).</li>
+      <li>The <b>Einstein Trust Layer</b> gives zero data retention, toxicity detection, secure retrieval, dynamic grounding and audit.</li>
+      <li>Agents run with the user's or agent user's permissions. They escalate to a human, and give no investment advice.</li>
+    </ul></div>
+  </div>
+
+  <h2 id="cheat-john">John Smith numbers card</h2>
+  <div class="profile-card">
+    <div class="pc-head"><div class="avatar" aria-hidden="true">JS</div><div><b>John Smith · INV-000123 · 003Wx000004JsMiAAK · MC-SK-104577</b><div class="muted" style="font-size:13px">Individual · Dublin, IE · as of 2026-12-01</div></div></div>
+    <div class="pc-grid">
+      <div><div class="k">Commitment</div><div class="v">€2,000,000</div></div>
+      <div><div class="k">Gross contributions</div><div class="v">€1,450,000</div></div>
+      <div><div class="k">Paid-in</div><div class="v">€1,350,000</div></div>
+      <div><div class="k">Net invested</div><div class="v">€1,300,000</div></div>
+      <div><div class="k">Distributions</div><div class="v">€80,000</div></div>
+      <div><div class="k">Unfunded</div><div class="v">€650,000</div></div>
+      <div><div class="k">Funds / diversification</div><div class="v">3 · 0.62</div></div>
+      <div><div class="k">Active opp</div><div class="v">€500,000</div></div>
+      <div><div class="k">Engagement (90 d)</div><div class="v">33</div></div>
+      <div><div class="k">Open cases</div><div class="v">1 HIGH</div></div>
+      <div><div class="k">Nearest maturity</div><div class="v">104 d</div></div>
+      <div><div class="k">Risk indicator</div><div class="v">MEDIUM (3)</div></div>
+    </div>
+  </div>
+  <p class="muted" style="font-size:14px">Engagement score: open 1, click 3, webinar registered 5, attended 10, unsubscribe −10. John: 6 + 12 + 5 + 10 = 33. Risk score: +2 for an open HIGH/CRITICAL case, +1 for a redemption within 180 days, so 3 = MEDIUM. Lifetime value: no fee data, so quote Lifetime Committed Capital (€2M) instead.</p>
+
+  <h2 id="cheat-segacts">Segments and actions: who's in, who fires</h2>
+  <div class="grid2">
+    <div class="tbl"><table>
+      <thead><tr><th>Segment</th><th>Members</th></tr></thead>
+      <tbody>
+        <tr><td>High-Value (≥ €1M committed)</td><td>John, Lukas, Nordlicht (account model)</td></tr>
+        <tr><td>High-Potential (score ≥30 + active opp)</td><td>John (33), Sophie (41)</td></tr>
+        <tr><td>Dormant (no engagement 90 d)</td><td>Maria</td></tr>
+        <tr><td>Diversified (≥3 funds)</td><td>John, Lukas, Nordlicht</td></tr>
+        <tr><td>Service-Risk (open HIGH/CRITICAL)</td><td>John (HIGH), Nordlicht (CRITICAL)</td></tr>
+        <tr><td>Maturity ≤120 d</td><td>John, Lukas</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tbl"><table>
+      <thead><tr><th>Data Action</th><th>Fires for</th></tr></thead>
+      <tbody>
+        <tr><td>1 · High-value identified → RM Task</td><td>John, Lukas (+ Nordlicht via account)</td></tr>
+        <tr><td>2 · High-value + open CRITICAL case → escalation</td><td>Nordlicht only. John's case is HIGH, so it doesn't fire.</td></tr>
+        <tr><td>3 · Active opp ≥ €500k → sales follow-up</td><td>John (€500k), Sophie (€900k)</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <h2 id="cheat-traps">Top 15 interview traps</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Never say…</th><th>Say instead</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>"DLOs are suffixed __dll."</td><td><code>__dlo</code>; DMOs <code>__dlm</code>; CIs <code>__cio</code>.</td></tr>
+      <tr><td>2</td><td>"Zero copy is available everywhere."</td><td>It depends on licence, region and connector; validate in the org.</td></tr>
+      <tr><td>3</td><td>"Data Actions update CRM records."</td><td>They publish events; Flow or Apex makes the change.</td></tr>
+      <tr><td>4</td><td>"MC Next is the new name for Engagement."</td><td>They are different products with different architectures.</td></tr>
+      <tr><td>5</td><td>"Fuzzy matching only works on first name."</td><td>Since 2024 it works on any text field, within limits; not on Account.</td></tr>
+      <tr><td>6</td><td>"Data 360 SQL is Trino / BigQuery SQL."</td><td>It is the Hyper dialect; validate functions.</td></tr>
+      <tr><td>7</td><td>"Total investment = SUM(amount)."</td><td>Settled contributions minus reversals and redemptions; commitment is separate.</td></tr>
+      <tr><td>8</td><td>"Streaming insights can drive segments."</td><td>They trigger Data Actions only.</td></tr>
+      <tr><td>9</td><td>"Rapid Publish works for all targets."</td><td>MCE and cloud file storage only; last 7 days of engagement.</td></tr>
+      <tr><td>10</td><td>"I'll put every table in a standard DMO."</td><td>Use standard only when the meaning matches; otherwise custom.</td></tr>
+      <tr><td>11</td><td>"Identity resolution merges source records."</td><td>It links them; sources are unchanged; the unified profile is derived.</td></tr>
+      <tr><td>12</td><td>"I can change the stream category later."</td><td>The category is fixed at creation; Engagement needs Event Time.</td></tr>
+      <tr><td>13</td><td>"Snowflake ingests via batch connector."</td><td>The Snowflake connector is zero-copy only: federation and share.</td></tr>
+      <tr><td>14</td><td>"The agent can recommend funds."</td><td>It gives facts and relationship actions only; advice goes to a human.</td></tr>
+      <tr><td>15</td><td>"I implemented Snowflake and Databricks." (if you didn't)</td><td>"Hands-on with BigQuery; I know the Snowflake and Databricks patterns."</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="cheat-cert">Certification and branding facts</h2>
+  <dl class="kv">
+    <dt>Name</dt><dd>Salesforce Certified <b>Data 360 Consultant</b> (formerly Data Cloud Consultant).</dd>
+    <dt>Format</dt><dd>60 scored + up to 5 unscored questions, 105 minutes, 70% to pass, US$200 (retake US$100).</dd>
+    <dt>Outline</dt><dd>Solution Positioning 14% · Setup &amp; Administration 13% · Connection &amp; Ingestion 18% · Harmonization &amp; Unification 17% · Enhancements, Sharing &amp; Analysis 18% · Activations &amp; Utilization 20%.</dd>
+    <dt>Rename</dt><dd>Data Cloud became <b>Data 360</b> on 14 Oct 2025 (Dreamforce 2025); features unchanged. The platform family is <b>Agentforce 360</b>.</dd>
+    <dt>Zero Copy Partner Network</dt><dd>Announced 25 Apr 2024: AWS, Databricks, Google Cloud, Snowflake, Microsoft (IBM later).</dd>
+  </dl>
+  <p class="muted" style="font-size:14px">Recheck the <a href="https://help.salesforce.com/s/articleView?id=005298940&amp;language=en_US&amp;type=1">exam guide</a> and the <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Data 360 Limits and Guidelines</a> page before quoting numbers. Go deeper in the <a href="#sprint">2–3 Day Sprint</a> and the <a href="#qbank">Question Bank</a>.</p>
+</section>

@@ -475,3 +475,157 @@ done</div>
     <tr><td>Engagement score far too high after a backfill</td><td>Event time set to <code>updated_at</code></td><td>Recreate the stream with the correct event time (category settings are fixed)</td></tr>
     <tr><td>Duplicate events</td><td>Unstable <code>engagement_id</code> regenerated on each load</td><td>Generate deterministic IDs at source (for example, a hash of investor, campaign, type and timestamp)</td></tr>
   </tbody></table></div>
+
+  <!-- ===================== 6. CRM connector ===================== -->
+  <h2 id="d1-crm">6 · Connect Salesforce CRM and deploy the starter bundles</h2>
+  <p>Option A (full stack) brings Accounts, Contacts and Opportunities from Sales Cloud and Cases from Service Cloud. The Salesforce CRM connector is a native connection. Starter bundles are prebuilt data streams that come already mapped to standard DMOs, so you configure much less than with BigQuery.</p>
+
+  <div class="demo" id="demo-crm-bundle">
+    <div class="demo-head"><b>Walkthrough · Salesforce CRM connector and starter bundles</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud Setup › Configuration › Salesforce CRM" data-caption="<b>Connect the org.</b> The home org (where Data 360 is provisioned) is usually available to connect directly (1). Other orgs need a login and an integration user. Check that the connector's integration user can read every object and field you plan to ingest; this is the most common reason fields go missing.">
+      <div class="ui">
+        <div class="ui-side"><div class="grp">Configuration</div><span class="on">Salesforce CRM</span><span>Marketing Cloud</span><span>Other Connectors</span></div>
+        <div class="ui-main">
+          <div class="ui-h">Salesforce CRM <span class="ui-btn primary">Connect</span></div>
+          <table class="ui-table"><thead><tr><th>Org</th><th>Org ID</th><th>Status</th></tr></thead><tbody>
+            <tr class="on"><td>Meridian Crest Capital (home org)</td><td>00DWx000000AM36</td><td class="hl" data-n="1"><span class="ui-pill ok">Connected</span></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Salesforce CRM" data-caption="<b>Choose a starter bundle.</b> The Sales bundle (2) creates streams for Account, Contact, Lead and Opportunity; the Service bundle (3) adds Case and related objects. Bundles come with their DMO mappings already defined. Exact bundle contents vary by release.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-wizard"><span class="done">Source ✓</span><span class="on">Bundles &amp; objects</span><span>Details</span><span>Review</span></div>
+        <div class="ui-tabs"><span class="on">Data bundles</span><span>All objects</span></div>
+        <div class="ui-tiles">
+          <div class="ui-tile on hl" data-n="2">Sales<small>Account, Contact, Lead, Opportunity…</small></div>
+          <div class="ui-tile on hl" data-n="3">Service<small>Case and related</small></div>
+          <div class="ui-tile">Loyalty<small>Not licensed</small></div>
+          <div class="ui-tile">Custom object<small>Pick individually</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Salesforce CRM › Objects" data-caption="<b>Review objects and fields.</b> Untick objects you don't need (for example Lead) (4) and add custom fields such as <code>Investor_Id__c</code> on Contact (5) so identity resolution can use the BigQuery key as a Party Identification. Fields the integration user can't see won't appear.">
+      <div class="ui full"><div class="ui-main">
+        <table class="ui-table"><thead><tr><th></th><th>Object</th><th>DLO</th><th>Category</th><th>Fields</th></tr></thead><tbody>
+          <tr><td><span class="ui-check on"></span></td><td>Account</td><td>Account_Home__dlo</td><td>Profile</td><td>38</td></tr>
+          <tr class="on"><td><span class="ui-check on"></span></td><td>Contact</td><td>Contact_Home__dlo</td><td>Profile</td><td><span class="hl" data-n="5">41 (+ Investor_Id__c)</span></td></tr>
+          <tr><td><span class="ui-check hl" data-n="4"></span></td><td>Lead</td><td>—</td><td>Profile</td><td>—</td></tr>
+          <tr><td><span class="ui-check on"></span></td><td>Opportunity</td><td>Opportunity_Home__dlo</td><td>Other</td><td>29</td></tr>
+          <tr><td><span class="ui-check on"></span></td><td>Case</td><td>Case_Home__dlo</td><td>Other</td><td>33</td></tr>
+        </tbody></table>
+        <div class="ui-sub">DLO names shown follow a typical object_suffix pattern; confirm in your org.</div>
+        <div class="ui-btns"><span class="ui-btn primary">Next</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › New › Salesforce CRM › Details" data-caption="<b>Data space and refresh.</b> CRM streams refresh incrementally about every 10 minutes (6). Streaming mode (7), where available, brings changes in near real time. Periodic full refresh is off by default for new streams.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-grid2">
+          <div class="ui-field"><label>Data space</label><div class="ui-select">default</div></div>
+          <div class="ui-field"><label>Refresh</label><div class="ui-input hl" data-n="6">Incremental · managed by connector (~10 min)</div></div>
+        </div>
+        <span class="ui-check hl" data-n="7">Streaming mode (near real time) · availability varies</span>
+        <span class="ui-check">Periodic full refresh</span>
+        <div class="ui-btns"><span class="ui-btn primary">Deploy</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams" data-caption="<b>Bundles deployed and mapped.</b> The CRM streams show <i>Mapped</i> (8) straight away because the bundle supplied standard mappings to Individual, Account, Contact Point Email, Opportunity and Case. Check John's Contact <code>003Wx000004JsMiAAK</code> arrived (9).">
+      <div class="ui full"><div class="ui-main">
+        <table class="ui-table"><thead><tr><th>Data stream</th><th>Source</th><th class="num">Records</th><th>Mapping</th><th>Status</th></tr></thead><tbody>
+          <tr><td>Account_Home</td><td>Salesforce CRM</td><td class="num">412</td><td class="hl" data-n="8"><span class="ui-pill ok">Mapped</span></td><td><span class="ui-pill ok">Success</span></td></tr>
+          <tr class="on"><td>Contact_Home</td><td>Salesforce CRM</td><td class="num"><span class="hl" data-n="9">1,286</span></td><td><span class="ui-pill ok">Mapped</span></td><td><span class="ui-pill ok">Success</span></td></tr>
+          <tr><td>Opportunity_Home</td><td>Salesforce CRM</td><td class="num">958</td><td><span class="ui-pill ok">Mapped</span></td><td><span class="ui-pill ok">Success</span></td></tr>
+          <tr><td>Case_Home</td><td>Salesforce CRM</td><td class="num">3,104</td><td><span class="ui-pill ok">Mapped</span></td><td><span class="ui-pill ok">Success</span></td></tr>
+          <tr><td>AM360 Investors (Individuals)</td><td>Google BigQuery</td><td class="num">≈4,600</td><td><span class="ui-pill warn">Not mapped</span></td><td><span class="ui-pill ok">Success</span></td></tr>
+        </tbody></table>
+        <div class="ui-sub">CRM record counts are illustrative for a lab org.</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_crm_connector_streaming.htm&amp;language=en_US&amp;type=5">Salesforce CRM connector and streaming (Salesforce Help)</a>. Verify bundle contents and labels in your org.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+  <p>"For Sales and Service Cloud I used the native CRM connector with the Sales and Service starter bundles. They're prebuilt streams with standard DMO mappings already in place. I added the custom <code>Investor_Id__c</code> field on Contact so identity resolution could match on it, and confirmed the integration user's field-level security. The connector refreshes incrementally about every ten minutes, with streaming mode where available."</p></aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Custom field missing from the object field list</td><td>Integration user lacks field-level security</td><td>Grant read access in a permission set assigned to the connector's integration user, then refresh the field list</td></tr>
+    <tr><td>Bundle mappings conflict with your own mappings</td><td>Bundle and custom streams mapped to the same DMO fields</td><td>Decide one source of truth per field; remove the duplicate mapping</td></tr>
+    <tr><td>Opportunities appear twice in insights</td><td>CRM Opportunity and BigQuery opportunities (Option B) both ingested</td><td>Ingest only one copy (see the source-of-record decision in <a href="#l4">Level 4</a>)</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== 7. Monitoring ===================== -->
+  <h2 id="d1-monitor">7 · Monitor refreshes and fix a failed run</h2>
+  <p>A stream that shows green once can still fail later. A refresh history that ops teams check every day prevents a lot of "why is the profile stale?" tickets. This walkthrough replays a realistic failure: a data engineer renamed a column in BigQuery.</p>
+
+  <div class="demo" id="demo-stream-monitor">
+    <div class="demo-head"><b>Walkthrough · Refresh history, a failed run and the fix</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › AM360 Transactions" data-caption="<b>Read the summary.</b> The stream record page shows last run status, last refreshed time and total records (1). Today's run shows <b>Failed</b>, so downstream insights will run against yesterday's data.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">AM360 Transactions <span class="ui-btn">Refresh Now</span></div>
+        <div class="ui-kpis hl" data-n="1">
+          <div class="ui-kpi"><small>Last run status</small><b><span class="ui-pill bad">Failed</span></b></div>
+          <div class="ui-kpi"><small>Last refreshed</small><b>2026-12-01 02:04</b></div>
+          <div class="ui-kpi"><small>Total records</small><b>≈10,000</b></div>
+          <div class="ui-kpi"><small>Schedule</small><b>Daily 02:00</b></div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › AM360 Transactions › Refresh History" data-caption="<b>Open refresh history.</b> Each run lists start time, rows read and processed, and status (2). The failure began today; the previous runs processed small incremental batches, as expected for an incremental stream.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-tabs"><span>Details</span><span class="on">Refresh History</span><span>Mapping</span></div>
+        <table class="ui-table hl" data-n="2"><thead><tr><th>Started (UTC)</th><th>Type</th><th class="num">Rows read</th><th class="num">Rows processed</th><th>Status</th></tr></thead><tbody>
+          <tr class="on"><td>2026-12-01 02:00</td><td>Incremental</td><td class="num">0</td><td class="num">0</td><td><span class="ui-pill bad">Failed</span></td></tr>
+          <tr><td>2026-11-30 02:00</td><td>Incremental</td><td class="num">37</td><td class="num">37</td><td><span class="ui-pill ok">Success</span></td></tr>
+          <tr><td>2026-11-29 02:00</td><td>Incremental</td><td class="num">12</td><td class="num">12</td><td><span class="ui-pill ok">Success</span></td></tr>
+          <tr><td>2026-11-25 14:20</td><td>Full</td><td class="num">≈10,000</td><td class="num">≈10,000</td><td><span class="ui-pill ok">Success</span></td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › AM360 Transactions › Refresh History › Error" data-caption="<b>Read the error.</b> The message (3) says a source field can't be found. Someone renamed <code>transaction_status</code> to <code>txn_status</code> in BigQuery overnight. Schema changes at the source don't propagate automatically, and the stream still expects the old column.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-toast err hl" data-n="3">Run failed: source field "transaction_status" not found in am360_raw.transactions</div>
+        <div class="ui-card"><b>Investigation notes</b>BigQuery table history: schema change 2026-11-30 22:41 by data-eng pipeline · Column renamed transaction_status → txn_status · Downstream: Net Invested insight uses Transaction_Status__c</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Cloud console › BigQuery › SQL workspace" data-caption="<b>Fix at the source, not the symptom.</b> The safest fix is a compatibility view (4) that restores the contract the stream depends on. Renaming the field inside Data 360 would ripple into mappings, insights and segments. Agree a schema-change process with the data team.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-code hl" data-n="4">CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_transactions` AS
+SELECT transaction_id, commitment_id, investor_id, fund_id,
+       transaction_type, amount, currency, transaction_date,
+       txn_status AS transaction_status,   -- restore the contract
+       reverses_transaction_id, updated_at
+FROM `am360-demo.am360_raw.transactions`;</div>
+        <div class="ui-sub">Alternative: revert the rename, or add the new field to the stream and remap. Point streams at views from day one to absorb future changes.</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud app › Data Streams › AM360 Transactions" data-caption="<b>Re-run and confirm.</b> After the source is fixed, click <b>Refresh Now</b> (5). The run succeeds and catches up on the changed rows. Then re-run any dependent Calculated Insights (6) so today's segments use fresh numbers.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">AM360 Transactions <span class="ui-btn primary hl" data-n="5">Refresh Now</span></div>
+        <table class="ui-table"><thead><tr><th>Started (UTC)</th><th>Type</th><th class="num">Rows processed</th><th>Status</th></tr></thead><tbody>
+          <tr class="on"><td>2026-12-01 08:15</td><td>Incremental</td><td class="num">41</td><td><span class="ui-pill ok">Success</span></td></tr>
+          <tr><td>2026-12-01 02:00</td><td>Incremental</td><td class="num">0</td><td><span class="ui-pill bad">Failed</span></td></tr>
+        </tbody></table>
+        <div class="ui-card hl" data-n="6"><b>Next</b>Calculated Insights › Net Invested Amount › Run now · then check the High-Value segment count</div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_data_stream_edit_settings.htm&amp;type=5">Data stream settings (Salesforce Help)</a>. Error texts shown are illustrative; real messages differ.</p>
+  </div>
+
+  <aside class="callout interview"><p class="callout-t">What to say in the interview</p>
+  <p>"I monitor data streams through the refresh history: status, rows read and processed per run. When a nightly run failed in my lab, the error pointed to a renamed column. I fixed it with a compatibility view in BigQuery rather than remapping in Data 360. Then I refreshed the stream and re-ran the dependent insights. In production I'd alert on failed runs and on unusual row counts, not just on failures."</p></aside>
+  <div class="tbl"><table><thead><tr><th>Symptom</th><th>Where to look</th><th>Typical fix</th></tr></thead><tbody>
+    <tr><td>Run succeeded but 0 rows for days</td><td>Refresh history rows read; source <code>updated_at</code></td><td>Load job not updating <code>updated_at</code>; fix the MERGE</td></tr>
+    <tr><td>Run failed: field not found</td><td>Error detail; BigQuery table history</td><td>Compatibility view or remap</td></tr>
+    <tr><td>Run failed: permission denied</td><td>Connection test</td><td>IAM role removed or key rotated; restore the role or re-upload the key</td></tr>
+    <tr><td>Run very slow</td><td>Rows read per run</td><td>Full refresh on a large table; switch to incremental</td></tr>
+  </tbody></table></div>
