@@ -1,0 +1,103 @@
+<section class="chapter" id="l5" data-group="Levels" data-num="L5" data-title="Identity Resolution">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 5 · Core interview topic</div>
+    <h1>Identity Resolution</h1>
+    <p class="lead">Identity resolution is how Data 360 (formerly Data Cloud) decides that several source records describe the same person. In this chapter we start with the basic idea and work up to architect-level ruleset design. You will configure a ruleset that turns John Smith's three separate records in BigQuery, Sales Cloud and Marketing Cloud Engagement into one Unified Individual. You will also learn how to stop an institutional investor being merged with one of its employees.</p>
+  </header>
+
+  <h2 id="l5-basics">1. The idea in plain language</h2>
+  <p>Every system your company uses keeps its own copy of a customer. Each copy has its own ID. The investment platform calls John Smith <code>INV-000123</code>. Sales Cloud calls him Contact <code>003Wx000004JsMiAAK</code>, and Marketing Cloud Engagement (MCE) calls him Subscriber Key <code>MC-SK-104577</code>. None of these systems knows about the others, so without help a relationship manager sees three partial people instead of one investor.</p>
+  <p><b>Identity resolution (IR)</b> is the Data 360 process that compares records using <b>match rules</b>. It groups records that represent the same real person, then builds one <b>unified profile</b> from the group using <b>reconciliation rules</b>. The source data is never changed. Data 360 writes the result into two new data model objects:</p>
+  <ul>
+    <li><b>Unified Individual</b>: one row per real person, carrying the "best" value for each attribute.</li>
+    <li><b>Unified Link Individual</b>: one row per source record, saying which Unified Individual that record now belongs to. This is the bridge you join through in SQL, segments and calculated insights.</li>
+  </ul>
+
+  <div class="diagram">
+    <p class="diagram-t">From three source records to one unified investor</p>
+    <div class="flow">
+      <div class="node src"><b>BigQuery</b><small>INV-000123 · John.Smith@Example.com · +353 1 555 0123</small></div>
+      <div class="node crm"><b>Sales Cloud Contact</b><small>003Wx000004JsMiAAK · john.smith@example.com · 01 555 0123</small></div>
+      <div class="node mc"><b>MCE Subscriber</b><small>MC-SK-104577 · john.smith@example.com · first name "Jon"</small></div>
+    </div>
+    <div class="flow" style="margin-top:10px"><span class="arr">↓ mapped to ssot__Individual__dlm + Contact Point Email/Phone + Party Identification</span></div>
+    <div class="flow nowrap" style="margin-top:10px">
+      <div class="node dc"><b>Match rules</b><small>Which records are the same person?</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Identity graph</b><small>Cluster of 3 linked records</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Reconciliation rules</b><small>Which value wins per field?</small></div><span class="arr">→</span>
+      <div class="node ok"><b>Unified Individual</b><small>1 profile + 3 link rows</small></div>
+    </div>
+  </div>
+
+  <article class="concept" id="l5-why"><h3>Why identity resolution is required</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>It is the step that turns "records" into "people". Without it, every count, metric and segment counts source rows instead of customers.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A retailer sends three "welcome" emails to the same shopper because the web store, the loyalty app and the point-of-sale system each hold a separate record.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Without IR, John's €2,000,000 of commitments (in BigQuery) and his €500,000 opportunity (in Sales Cloud) sit on different "people". So the High-Potential segment, which needs engagement plus an active opportunity, would never find him.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Correct segment sizes, correct calculated insights, no duplicate communications, and a 360 view an agent can ground on.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p><span class="path">Data Cloud app › Identity Resolutions › New</span> (typical navigation; labels vary by release, so verify in your org).</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> Why can't you just use the CRM Contact ID as the customer key?<br><b>A:</b> Because most sources don't carry the CRM ID. The BigQuery investment platform and the legacy MCE subscriber keys use their own identifiers. Identity resolution links records on shared attributes such as normalized email, phone, name and external identifiers. Where a shared ID does exist, I still use it, through a Party Identification match rule.</p></div>
+  </div></article>
+
+  <h2 id="l5-vocab">2. Vocabulary you must use correctly</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Term</th><th>Meaning</th><th>AM360 example</th></tr></thead>
+    <tbody>
+      <tr><td><b>Individual DMO</b> (<code>ssot__Individual__dlm</code>)</td><td>The standard data model object (DMO) for a person. Every profile source that represents a person maps here. IR on people runs against this object.</td><td>Three Individual rows for John, one from each source.</td></tr>
+      <tr><td><b>Contact point</b> DMOs</td><td>Contact Point Email, Contact Point Phone, Contact Point Address and others. They hold reachable addresses and link to the Individual through <code>ssot__PartyId__c</code>.</td><td><code>john.smith@example.com</code> rows that point at each source Individual.</td></tr>
+      <tr><td><b>Party Identification</b> DMO</td><td>Holds external identifiers (an investor number, a passport or tax ID, an LEI) as Number + Name + Type.</td><td>Number <code>INV-000123</code>, Name <code>Investor Id</code>, Type <code>AM360</code>.</td></tr>
+      <tr><td><b>Ruleset</b></td><td>A named configuration on one primary DMO (Individual, Account, Lead or Household). It holds the match rules and reconciliation rules, and has an optional ruleset ID of up to 4 characters.</td><td>Ruleset "AM360 Investors", ID <code>AM36</code>.</td></tr>
+      <tr><td><b>Match rule</b></td><td>A set of criteria that must <i>all</i> be true for two records to be linked. Rules are evaluated with OR between them: any single rule matching is enough.</td><td>Rule 1: normalized email + fuzzy first name + exact last name.</td></tr>
+      <tr><td><b>Match criterion / method</b></td><td>One field comparison inside a rule: Exact, Exact Normalized or Fuzzy.</td><td>First name, Fuzzy, Medium precision.</td></tr>
+      <tr><td><b>Reconciliation rule</b></td><td>Decides which source value survives into the unified profile: Last Updated, Most Frequent or Source Priority. It is set per object and can be overridden per field.</td><td>First name follows source priority BigQuery › Sales › MCE, so "John" wins over "Jon".</td></tr>
+      <tr><td><b>Identity graph</b></td><td>The network of source records joined by match edges. Every connected cluster becomes one Unified Individual. Matching is transitive: if A matches B and B matches C, then A, B and C are unified.</td><td>BigQuery–Sales (email), Sales–MCE (email), BigQuery–Sales (phone).</td></tr>
+      <tr><td><b>Unified Individual</b></td><td>The output profile object, for example <code>UnifiedssotIndividualAm36__dlm</code>. Check the exact name in your Data Model tab.</td><td>One row, John Smith.</td></tr>
+      <tr><td><b>Unified Link Individual</b></td><td>The output bridge object, for example <code>UnifiedLinkssotIndividualAm36__dlm</code>, with <code>SourceRecordId__c</code> and <code>UnifiedRecordId__c</code>.</td><td>Three rows that point at John's unified ID.</td></tr>
+      <tr><td><b>Unified Individual ID</b></td><td>The system-generated key of the unified profile (<code>ssot__Id__c</code> on the unified object). It is not stable forever: it can change when clusters split or merge, so never store it as a permanent key in an external system.</td><td>Used as the dimension in every calculated insight.</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Unified object names depend on whether you set a ruleset ID. With no ID they are <code>UnifiedIndividual__dlm</code> and <code>IndividualIdentityLink__dlm</code>. With ID <code>AM36</code> they follow a pattern like <code>UnifiedssotIndividualAm36__dlm</code> / <code>UnifiedLinkssotIndividualAm36__dlm</code>. Salesforce's own examples vary, so read the actual API names from <span class="path">Data Model › Unified objects</span> before writing SQL. Navigation labels vary by release.</p></aside>
+
+  <h2 id="l5-matching">3. Matching methods</h2>
+  <p>Each criterion inside a match rule uses one of three methods.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Method</th><th>What it does</th><th>Good for</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><b>Exact</b></td><td>Values must be identical, ignoring case.</td><td>IDs, last name, country code, postal code.</td><td>"Smith " with a trailing space or different punctuation will not match. Clean it in the source or in a transform.</td></tr>
+      <tr><td><b>Exact Normalized</b></td><td>Strips formatting before comparing. Email is lower-cased and trimmed. Phone is reduced to a standard numeric form (country code matters). Address is standardized. First name is case-folded.</td><td>Email, phone, address.</td><td>Phone normalization needs a country to interpret local numbers. Map the phone's country, or store numbers in E.164 (<code>+353...</code>) at the source.</td></tr>
+      <tr><td><b>Fuzzy</b></td><td>An AI similarity model with High, Medium or Low precision. Since 2024 it works on any text field: up to 2 fuzzy fields besides first name per rule, and 6 per ruleset.</td><td>First name variants (Jon/John, Kate/Katherine), typos.</td><td>Not available on Account fields. Not used for real-time matching. Never use fuzzy alone; always pair it with a strong exact key.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="l5-match-types">Email, phone, name and address matching</h3>
+  <div class="grid2">
+    <div class="card"><h4>Email matching</h4><p>This is the strongest person-level key in most B2C and private-wealth data. Use Exact Normalized. Exclude role or shared addresses (<code>info@</code>, <code>office@</code>, <code>family@</code>) from matching, either with a data-quality flag or by not mapping them as match-eligible contact points.</p></div>
+    <div class="card"><h4>Phone matching</h4><p>Use Exact Normalized together with a second criterion such as last name. Landlines and switchboards are shared by households and companies, so never let phone alone merge people.</p></div>
+    <div class="card"><h4>Name matching</h4><p>Last name Exact plus first name Fuzzy is the classic pattern. A name alone is never enough: there are thousands of John Smiths.</p></div>
+    <div class="card"><h4>Address matching</h4><p>Address Exact Normalized plus last name plus first name is useful for postal data. A household address shared by spouses with the same surname is a false-positive risk, so add first name or date of birth.</p></div>
+  </div>
+
+  <h3 id="l5-confidence">Match confidence</h3>
+  <p>Data 360 doesn't expose a numeric "match score" that you threshold, as some MDM (master data management) tools do. Confidence is something you <i>design</i>: how strong the keys in each rule are, and which fuzzy precision you choose. A sensible mental model:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Confidence</th><th>Rule pattern</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>Very high</td><td>Party Identification (Investor Id) exact</td><td>Always safe if the ID is genuinely shared across systems</td></tr>
+      <tr><td>High</td><td>Normalized email + last name exact + first name fuzzy (High/Medium)</td><td>Primary person rule</td></tr>
+      <tr><td>Medium</td><td>Normalized phone + last name exact</td><td>Fallback when email differs</td></tr>
+      <tr><td>Low (avoid)</td><td>First name fuzzy + last name exact only</td><td>Never in production: it merges strangers</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="l5-reconciliation">4. Reconciliation rules and source priority</h2>
+  <p>Once a cluster is formed, each unified attribute needs a single value. Reconciliation rules choose it.</p>
+  <div class="grid3">
+    <div class="card"><h4>Last Updated</h4><p>The most recently modified source value wins. It requires a last-modified date to be mapped on the DMO. It is good for contact details that change, such as email and phone.</p></div>
+    <div class="card"><h4>Most Frequent</h4><p>The value that appears in the most source records wins. It is useful when many sources agree and one has a typo.</p></div>
+    <div class="card"><h4>Source Priority</h4><p>You rank the data streams, and the highest-ranked source with a non-blank value wins. Salesforce recommends it for identity attributes and IDs. It is best for regulated "golden" fields.</p></div>
+  </div>
+  <p>Reconciliation is configured per object (for example Individual, Contact Point Email) and can be overridden per field. Note the scope: <b>contact points are not collapsed into one</b>. A unified profile can keep several emails and phones. Reconciliation mainly governs the scalar attributes on the unified object.</p>
+
+  <h3 id="l5-graph">The identity graph and transitive matching</h3>
+  <p>Records are linked pairwise by any rule, and clusters are the connected components of those links. This is powerful, because a record with no email can still join through a phone match. It is also dangerous: one bad link, such as a shared family email, can chain two whole families into one profile. Good rule design therefore limits weak keys.</p>
+
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"Match rules decide <i>who belongs together</i>. Reconciliation rules decide <i>what the unified profile says</i>. Rules are OR'ed, criteria within a rule are AND'ed, and matching is transitive, so I design every rule around at least one strong key. I use Source Priority for regulated identity fields, so the investment platform's KYC (Know Your Customer)-verified name wins. I use Last Updated for contact details. The source records are never modified. Unification writes Unified Individual and Unified Link objects that everything downstream joins through."</p></aside>

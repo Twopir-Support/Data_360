@@ -1,0 +1,85 @@
+<section class="chapter" id="l1" data-group="Levels" data-num="L1" data-title="Fundamentals">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 1 · Absolute beginner</div>
+    <h1>Data 360 Fundamentals</h1>
+    <p class="lead">Start here if you have never opened Data 360 (formerly Data Cloud). This level explains every core term in plain language, ties each one to John Smith and the Asset Management 360 project, and gives you the one-minute interview answer for each. Nothing later in the guide assumes knowledge that is not introduced here.</p>
+  </header>
+
+  <aside class="callout note">
+    <p class="callout-t">How to read this level</p>
+    <p>Each concept is a card with six parts: a simple definition, a real-world example, the Asset Management 360 (AM360) example, why it matters, where it is configured in Salesforce, and an interview question with a model answer. Read the definitions first, then come back for the interview answers once the ideas feel familiar.</p>
+    <p>Menu paths shown here are <b>typical navigation</b>. Labels change between releases and depend on licences, so always confirm them in your own org.</p>
+  </aside>
+
+  <h2 id="l1-words">A few words you will see everywhere</h2>
+  <p>Before the concepts, here are the acronyms this level uses. Each is explained in full where it first matters.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Term</th><th>Stands for</th><th>One-line meaning</th></tr></thead>
+    <tbody>
+      <tr><td>CRM</td><td>Customer Relationship Management</td><td>Software that records customers, contacts, deals and service cases. Sales Cloud and Service Cloud are CRMs.</td></tr>
+      <tr><td>CDP</td><td>Customer Data Platform</td><td>Software that collects customer data from many systems and builds one profile per person for marketing and service.</td></tr>
+      <tr><td>DLO</td><td>Data Lake Object</td><td>Where Data 360 stores raw ingested data in the shape of the source. API names end in <code>__dlo</code>.</td></tr>
+      <tr><td>DMO</td><td>Data Model Object</td><td>A standardised business object such as Individual or Opportunity. API names end in <code>__dlm</code>.</td></tr>
+      <tr><td>ETL / ELT</td><td>Extract, Transform, Load</td><td>Copying data from one system to another and reshaping it on the way.</td></tr>
+      <tr><td>SQL</td><td>Structured Query Language</td><td>The language used to ask questions of tables of data.</td></tr>
+      <tr><td>API</td><td>Application Programming Interface</td><td>A defined way for one program to send data to, or ask data from, another.</td></tr>
+      <tr><td>RM</td><td>Relationship Manager</td><td>The person at the asset manager who looks after an investor such as John Smith.</td></tr>
+      <tr><td>KYC</td><td>Know Your Customer</td><td>Regulatory identity checks on investors. Appears as <code>kyc_status</code> in our data.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="l1-what">What Data 360 is and why it exists</h2>
+
+  <article class="concept" id="l1-datacloud"><h3>What is Salesforce Data Cloud?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Data Cloud is Salesforce's data platform. It connects to many systems, brings their customer data together, matches records that describe the same person or company, and makes the combined result available to Salesforce apps, analytics, marketing and AI.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A retailer has online orders in a commerce system, loyalty points in a separate database and complaints in a service desk. Data Cloud combines them so a store assistant sees one customer, not three.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Meridian Crest Capital (MCC) stores John Smith's commitments in BigQuery, his opportunities in Sales Cloud, his case in Service Cloud and his email clicks in Marketing Cloud. Data Cloud ingests or federates all four and shows Priya Nair, his RM, one investor profile.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Without a unifying layer, every team sees a partial customer. That leads to wrong decisions, such as marketing a new fund to an investor who has an open complaint.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>In a Salesforce org with Data 360 provisioned. Setup happens in <span class="path">Setup › Data Cloud Setup</span>, and day-to-day work happens in the Data Cloud app (App Launcher › Data Cloud), with tabs such as Data Streams, Data Model, Identity Resolutions, Calculated Insights, Segments and Activations.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> In one minute, what is Salesforce Data Cloud?<br><b>A:</b> It's Salesforce's real-time data platform, now branded Data 360. It connects to Salesforce and external sources such as BigQuery, Snowflake or files, either by ingesting data or by federating it with zero copy. It maps everything to a common data model and resolves identities into unified profiles. On top of those it builds calculated insights and segments, which feed activation, data actions, CRM enrichment and Agentforce. In my Asset Management 360 lab I used it to combine BigQuery investment data with Sales, Service and Marketing Cloud data into one investor profile.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-data360"><h3>What is Data 360?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Data 360 is the current name of Data Cloud. Salesforce renamed it on 14 October 2025 at Dreamforce 2025 and stated that the features did not change. Many screens, help URLs and API names still say "Data Cloud" or use <code>c360</code>/<code>cdp</code> in paths.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>The same thing happened with "Customer Data Platform", then "Genie", then "Data Cloud". Product names change faster than object models, so experienced consultants recognise all the names.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Your project documents can say "Data 360 (formerly Data Cloud)" once, then use either name. The objects you build, such as <code>Investment_Commitment__dlm</code>, are unaffected by the rename.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Interviewers sometimes test whether you are current. Knowing the rename, the date, and that it sits in the Agentforce 360 platform family shows you follow releases.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>Nowhere. The rename is branding. The certification is now called <b>Salesforce Certified Data 360 Consultant</b> (formerly Data Cloud Consultant).</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> Is Data 360 a different product from Data Cloud?<br><b>A:</b> No. Data Cloud was renamed Data 360 in October 2025, and Salesforce said the features were unchanged. You'll still see "Data Cloud" in many UI labels, documentation URLs and older material. It sits under the Agentforce 360 platform branding, as the data layer that grounds agents and powers products such as Marketing Cloud Next.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-why"><h3>Why did Salesforce introduce it?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>CRM databases were designed for transactions: one record at a time, typed in by people. Modern businesses produce huge volumes of events, external data and analytics data that do not fit in CRM tables. Salesforce built Data Cloud as a scalable data layer under CRM so that data from anywhere can be unified and used inside Salesforce workflows without custom integrations for each use case.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A bank cannot load ten million card transactions a day into Salesforce Contact records. It can ingest them into Data Cloud, aggregate them into a "monthly spend" insight and show that one number on the Contact.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>MCC's transaction ledger lives in BigQuery and is maintained by the fund administration team. Copying every transaction into Salesforce custom objects would duplicate storage, break ownership and hit CRM data-storage limits. Data Cloud reads it at scale and surfaces only the derived metrics, such as Net Invested Amount €1,300,000, to the RM.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>It explains the positioning question that appears on the Data 360 Consultant exam (Solution Positioning is 14% of the outline): when you should use Data 360 and when you should not.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>This is a design decision, not a setting. It is captured in your solution design document (see <a href="#l10">Level 10</a>).</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> Why not just build custom objects in Sales Cloud and load everything there?<br><b>A:</b> CRM storage is optimised for transactional records and is costly at high volume. Large integrations push against API and storage limits, and you would also have to build matching, history handling and aggregation yourself. Data 360 is built for high-volume ingestion or zero-copy access, a canonical data model, identity resolution and aggregation, and it pushes the results back into CRM through enrichments, segments and data actions. I would still keep business-owned transactional data, such as opportunities and cases, in CRM.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-problems"><h3>What business problems does it solve?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Fragmented data, duplicate customers, slow and manual reporting, untargeted marketing, and AI that does not know the customer. Data 360 addresses these with unification, identity resolution, insights, segmentation and grounding for AI.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A telecom company keeps sending upgrade offers to customers who just filed complaints. With a unified profile that includes open cases, it can suppress those customers.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Priya cannot answer these questions today without four logins: How much has John committed? How much is actually invested? Is there an open complaint? Did he attend the last webinar? Is a fund maturing soon? Data 360 answers all of them in one profile and triggers a follow-up task when John becomes high-value.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Interviewers want to hear business outcomes, not features. Link each capability to a measurable outcome such as faster RM preparation, fewer misdirected campaigns or better retention around fund maturities.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>The business outcomes are captured during discovery and in the Business Requirements Document (BRD). See <a href="#l10">Level 10</a>.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> Give me three business problems Data 360 solves for a financial services firm.<br><b>A:</b> First, a fragmented client view. Investment holdings, pipeline, service and marketing sit in different systems, so RMs can't see the full relationship. Second, duplicate and inconsistent identities. The same investor carries different IDs and email formats, so reports double count. Third, slow activation. Building a campaign audience such as "investors with a fund maturing in 120 days" takes days of manual extracts. Data 360 unifies the data, resolves identities and makes audiences and alerts self-service, governed by consent.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-c360"><h3>What is Customer 360?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Customer 360 is Salesforce's overall vision of one complete view of each customer across sales, service, marketing, commerce and analytics. The Customer 360 Data Model is the standard set of objects, such as Individual, Account, Contact Point Email, Opportunity and Case, that Data 360 uses to describe customers in a consistent way.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A hotel chain wants reception, the booking site and the loyalty app to recognise the same guest and their preferences.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>"Investor 360" is our version of Customer 360. John's BigQuery investor row maps to the standard Individual DMO (<code>ssot__Individual__dlm</code>), and his email maps to Contact Point Email. Fund-specific objects such as commitments map to custom DMOs.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Mapping to the standard model is what lets identity resolution, segmentation and activation work out of the box. Custom-only models lose those benefits.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>Data 360 › Data Model tab (the DMOs) and the mapping canvas on each data stream.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> What is the Customer 360 Data Model and why should you map to it?<br><b>A:</b> It's Salesforce's canonical set of standard DMOs grouped into subject areas such as Party, Engagement, Sales Order and Case. Mapping source data to standard DMOs, especially Individual and the contact points, makes the data eligible for identity resolution, consent handling, standard segmentation and activation. It also gives every project the same vocabulary. I extend it with custom DMOs only where there's no semantic equivalent, such as fund commitments.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-unified"><h3>What is a unified customer or investor profile?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>A unified profile is the single record Data 360 creates for one real person (or company) after it matches all the source records that describe them. It links back to every source record, so you can still see which system said what.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>An airline has three records for one passenger: booking site, frequent-flyer programme and call centre. The unified profile is one passenger with three linked records.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>John appears as <code>INV-000123</code> in BigQuery, Contact <code>003Wx000004JsMiAAK</code> in Sales Cloud and Subscriber Key <code>MC-SK-104577</code> in Marketing Cloud, with three email spellings and a first-name typo ("Jon"). Identity resolution creates one Unified Individual with three links. The profile then shows €2,000,000 committed, €1,300,000 net invested, 3 funds, a €500,000 active opportunity, engagement score 33 and 1 open HIGH case.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Every metric, segment and AI answer is only as good as the profile underneath it. A broken profile means wrong totals, duplicate emails and an agent giving the RM half the picture.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>Data 360 › Identity Resolutions, which creates the Unified Individual and Unified Link objects. Results can be inspected in Profile Explorer and Data Explorer.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> Does identity resolution merge or delete the source records?<br><b>A:</b> No. Source records stay unchanged in their DLOs and DMOs. Identity resolution creates new unified objects, a Unified Individual plus a Unified Link object that maps each source record ID to the unified ID. Reconciliation rules decide which source value appears on the unified profile. That's why you can rerun or change rules without losing data.</p></div>
+  </div></article>

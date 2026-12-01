@@ -1,0 +1,196 @@
+<section class="chapter" id="l10" data-group="Levels" data-num="L10" data-title="Business Analysis">
+<header class="chapter-head">
+  <div class="eyebrow">Level 10 · Requirement engineering (explicit JD requirement)</div>
+  <h1>Business Analysis and Requirement Engineering for Data 360</h1>
+  <p class="lead">The job description asks you to "translate business requirements into Data Cloud solutions". This chapter teaches the analyst's toolkit, from the first stakeholder interview to production sign-off. It then works through one real request end to end and produces a sample Business Requirements Document (BRD) and a Technical Solution Design (TSD) for Asset Management 360.</p>
+</header>
+
+<aside class="callout note"><p class="callout-t">Why this matters in the interview</p>
+<p>Most candidates can define a Data Model Object (DMO). Far fewer can take a vague sentence from a Head of Distribution and turn it into data sources, a data model, identity rules, metrics, segments, security controls and testable acceptance criteria. Interviewers for senior roles test this directly. They hand you a business statement and ask what you would do first. Your answer should start with <b>questions</b>, not with configuration.</p></aside>
+
+<h2 id="l10-lifecycle">The requirement-to-solution lifecycle</h2>
+<p>Data 360 (formerly Data Cloud) projects fail more often from unclear requirements and poor source data than from configuration mistakes. Every phase below has an output you can show an interviewer.</p>
+<div class="diagram"><p class="diagram-t">Requirement engineering lifecycle for a Data 360 project</p>
+<div class="flow">
+<div class="node crm"><b>Discover</b><small>Stakeholder interviews, current-state pains, KPIs</small></div><span class="arr">→</span>
+<div class="node src"><b>Profile data</b><small>Source discovery, data profiling, data quality baseline</small></div><span class="arr">→</span>
+<div class="node dc"><b>Specify</b><small>BRD, user stories, acceptance criteria, NFRs</small></div><span class="arr">→</span>
+<div class="node dc"><b>Design</b><small>TSD, mapping document, IR design, security design</small></div>
+</div>
+<div class="flow">
+<div class="node ok"><b>Feasibility &amp; estimate</b><small>Licences, entitlements, credits, risks</small></div><span class="arr">→</span>
+<div class="node dc"><b>Build in sprints</b><small>Streams → model → IR → CIs → segments → actions</small></div><span class="arr">→</span>
+<div class="node mc"><b>Test &amp; UAT</b><small>Reconcile numbers to source, user acceptance</small></div><span class="arr">→</span>
+<div class="node ai"><b>Deploy &amp; hand over</b><small>Release plan, runbook, monitoring, hypercare</small></div>
+</div></div>
+
+<div class="tbl"><table><thead><tr><th>Phase</th><th>Key activity</th><th>Main artefact</th><th>Who signs it off</th></tr></thead><tbody>
+<tr><td>Discovery</td><td>Stakeholder interviews, process walkthroughs</td><td>Interview notes, problem statement, KPI list</td><td>Business sponsor</td></tr>
+<tr><td>Data discovery</td><td>Source inventory, data profiling</td><td>Source catalogue, profiling report</td><td>Data owners</td></tr>
+<tr><td>Requirements</td><td>BRD, user stories, NFRs</td><td>BRD, backlog with acceptance criteria</td><td>Product owner</td></tr>
+<tr><td>Design</td><td>Architecture, mapping, IR, security</td><td>TSD, source-to-target mapping, data flow diagram</td><td>Architecture board, security</td></tr>
+<tr><td>Feasibility</td><td>Licence, credits, connector and region check</td><td>Feasibility note, risk register, estimate</td><td>Sponsor, Salesforce account team</td></tr>
+<tr><td>Build &amp; test</td><td>Configuration, system test, reconciliation</td><td>Test cases, defect log, reconciliation sheet</td><td>QA lead</td></tr>
+<tr><td>UAT &amp; deploy</td><td>User acceptance, cut-over</td><td>UAT sign-off, deployment runbook</td><td>Business users, release manager</td></tr>
+</tbody></table></div>
+
+<h2 id="l10-stakeholders">Stakeholder interviews and requirement gathering</h2>
+<p>A <b>stakeholder</b> is anyone who uses, owns, pays for or is affected by the solution. In Asset Management 360 that includes relationship managers (RMs), the Head of Distribution, investor services, marketing operations, compliance and the data protection officer (DPO), the BigQuery data engineering team and the Salesforce platform team.</p>
+
+<h3>Stakeholder map</h3>
+<div class="tbl"><table><thead><tr><th>Stakeholder</th><th>What they care about</th><th>Questions to ask</th></tr></thead><tbody>
+<tr><td>Relationship manager (Priya Nair)</td><td>Speed before investor calls, next best action</td><td>"Walk me through how you prepare for a call with John Smith today. Which screens and spreadsheets do you open?"</td></tr>
+<tr><td>Head of Distribution</td><td>Pipeline, retention, re-up rate into new funds</td><td>"Which decisions would you make differently with a single investor view? How will you measure success?"</td></tr>
+<tr><td>Investor services lead</td><td>Open cases, escalations, SLAs (service level agreements)</td><td>"Which case types signal an unhappy investor? What counts as resolved?"</td></tr>
+<tr><td>Marketing operations</td><td>Audiences, consent, campaign engagement</td><td>"Which Marketing Cloud business units exist? What is the Subscriber Key today?"</td></tr>
+<tr><td>Compliance / DPO</td><td>GDPR (General Data Protection Regulation), MiFID II (Markets in Financial Instruments Directive), suitability boundaries</td><td>"Which data may RMs see? Can an AI assistant summarise investor data? What must it never say?"</td></tr>
+<tr><td>Data engineering (BigQuery)</td><td>Pipelines, freshness, schema stability</td><td>"Which tables are system of record? When do they refresh? Is there a reliable updated_at column?"</td></tr>
+<tr><td>Salesforce platform team</td><td>Licences, org limits, release process</td><td>"Which Data 360 edition and credits do we hold? Which data spaces exist?"</td></tr>
+</tbody></table></div>
+
+<h3>Interview technique</h3>
+<ul>
+<li><b>Ask about the current process before the desired solution.</b> "Show me" beats "tell me".</li>
+<li><b>Ask for numbers.</b> "How many investors? How many RMs? How often does data change? How fresh must it be?"</li>
+<li><b>Separate needs from solutions.</b> When someone says "we need a dashboard", ask "what decision will the dashboard help you make?"</li>
+<li><b>Use the 5 Whys</b> for vague pains. "We miss re-up opportunities" leads to "RMs don't know when funds mature", which leads to a maturity metric and a segment.</li>
+<li><b>Confirm definitions.</b> "Invested amount" means different things to finance (paid-in capital) and sales (commitments). Write the definition down and get it signed.</li>
+<li><b>Close with a playback</b>: summarise what you heard in business language and ask the stakeholder to correct it.</li>
+</ul>
+
+<h2 id="l10-req-types">Functional and non-functional requirements, user stories, acceptance criteria</h2>
+<div class="grid2">
+<div class="card"><h4>Functional requirement (FR)</h4><p>What the system must <b>do</b>. For example: "The system shall display the investor's net invested amount on the Contact record page."</p></div>
+<div class="card"><h4>Non-functional requirement (NFR)</h4><p>How well the system must do it: freshness, performance, security, availability, retention, auditability, scalability. For example: "Investment metrics must be no older than 24 hours."</p></div>
+<div class="card"><h4>User story</h4><p>"As a <i>role</i>, I want <i>capability</i>, so that <i>benefit</i>." A story is small enough to finish in one sprint and has acceptance criteria.</p></div>
+<div class="card"><h4>Acceptance criteria</h4><p>Testable conditions, often written in Gherkin: <b>Given</b> (context) / <b>When</b> (action) / <b>Then</b> (expected outcome). Each criterion becomes at least one test case.</p></div>
+</div>
+
+<h3>Good versus weak requirements</h3>
+<div class="tbl"><table><thead><tr><th>Weak</th><th>Why it fails</th><th>Better</th></tr></thead><tbody>
+<tr><td>"Show the investment total."</td><td>Ambiguous: commitments or invested? Which statuses?</td><td>"Show Total Commitment (sum of ACTIVE commitment amounts) and Net Invested Amount (settled contributions − reversals − redemptions) separately."</td></tr>
+<tr><td>"Data should be real time."</td><td>Expensive and often unnecessary; untestable</td><td>"Service case status must be visible within 15 minutes; investment metrics within 24 hours of BigQuery load."</td></tr>
+<tr><td>"Merge duplicate investors."</td><td>Says nothing about the rules; risks false merges</td><td>"Unify individual investor records when normalized email OR normalized phone + fuzzy first name + exact last name match. Never unify an Individual with an institutional Account."</td></tr>
+<tr><td>"Use AI to advise investors."</td><td>Regulatory risk; suitability advice requires licensed humans</td><td>"The agent summarises facts for RMs and suggests follow-up tasks. It must decline investment recommendations and route them to the RM."</td></tr>
+</tbody></table></div>
+
+<h2 id="l10-data-discovery">Data source discovery and data profiling</h2>
+<p><b>Data source discovery</b> means finding every system that holds investor data, its owner, its system-of-record status, its volumes and how it can be reached. <b>Data profiling</b> means measuring the actual data: null rates, distinct values, formats, duplicates and orphan foreign keys. Profiling is how you find problems <i>before</i> they become identity resolution or Calculated Insight defects.</p>
+
+<h3>Source catalogue (Asset Management 360)</h3>
+<div class="tbl"><table><thead><tr><th>Source</th><th>Objects</th><th>System of record for</th><th>Volume (synthetic)</th><th>Access method</th><th>Freshness need</th></tr></thead><tbody>
+<tr><td>Google BigQuery <code>am360_raw</code></td><td>investors, funds, commitments, transactions</td><td>Investment data</td><td>5k investors, 12 funds, 15k commitments, 120k transactions</td><td>BigQuery connector: ingestion stream or query federation</td><td>Daily</td></tr>
+<tr><td>Sales Cloud</td><td>Account, Contact, Opportunity, User</td><td>Relationship and pipeline</td><td>5k contacts, 2k open opportunities</td><td>Salesforce CRM connector</td><td>Near real time (≈10 min or streaming)</td></tr>
+<tr><td>Service Cloud</td><td>Case</td><td>Service history</td><td>30k cases</td><td>Salesforce CRM connector</td><td>≤ 15 min</td></tr>
+<tr><td>Marketing Cloud Engagement</td><td>Email sends, opens, clicks, subscribers</td><td>Email engagement, subscription status</td><td>2M events / year</td><td>Marketing Cloud Engagement connector</td><td>Daily</td></tr>
+<tr><td>Webinar platform (via BigQuery)</td><td>Registrations, attendance</td><td>Webinar engagement</td><td>40k events / year</td><td>BigQuery ingestion</td><td>Daily</td></tr>
+</tbody></table></div>
+
+<h3>Profiling queries you run before designing anything</h3>
+<pre class="code" data-lang="bigquery sql"><code>-- 1. Null and format check on match keys (investors)
+SELECT
+  COUNT(*)                                             AS total_rows,
+  COUNTIF(email IS NULL OR TRIM(email) = '')           AS missing_email,
+  COUNTIF(phone IS NULL)                               AS missing_phone,
+  COUNTIF(NOT REGEXP_CONTAINS(LOWER(email), r'^[^@\s]+@[^@\s]+\.[a-z]{2,}$')) AS invalid_email,
+  COUNT(DISTINCT LOWER(TRIM(email)))                   AS distinct_emails
+FROM `am360-demo.am360_raw.investors`;
+
+-- 2. Shared emails (risk of false merges: shared mailboxes, family accounts)
+SELECT LOWER(TRIM(email)) AS email_norm, COUNT(*) AS investors
+FROM `am360-demo.am360_raw.investors`
+GROUP BY email_norm
+HAVING COUNT(*) &gt; 1
+ORDER BY investors DESC;
+
+-- 3. Orphan foreign keys: transactions without a commitment
+SELECT COUNT(*) AS orphan_transactions
+FROM `am360-demo.am360_raw.transactions` t
+LEFT JOIN `am360-demo.am360_raw.commitments` c ON c.commitment_id = t.commitment_id
+WHERE c.commitment_id IS NULL;
+
+-- 4. Value distribution of status codes (find unexpected values)
+SELECT transaction_type, transaction_status, COUNT(*) AS n
+FROM `am360-demo.am360_raw.transactions`
+GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
+
+<aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p>
+<p>Profile the <b>match keys</b> (email, phone, LEI, names) and the <b>metric inputs</b> (amounts, statuses, dates) first. A 2% shared-email rate can cause hundreds of wrong merges. An unexpected status value such as <code>CANCELED</code> versus <code>CANCELLED</code> silently changes a commitment total. Put the profiling results in the BRD's assumptions and data-quality section so the business owns the fix.</p></aside>
+
+<h2 id="l10-mapping-doc">Data mapping documents and architecture design</h2>
+<p>A <b>source-to-target mapping document</b> lists every source field, its target DMO and field, the data type, the transformation, and who owns it. It is the contract between data engineering and the Data 360 team. The full Asset Management 360 matrix is in <a href="#l4">Level 4</a>. A mapping row should look like this:</p>
+<div class="tbl"><table><thead><tr><th>Source</th><th>Source field</th><th>Type</th><th>Target DMO</th><th>Target field</th><th>Transform</th><th>Rule / note</th></tr></thead><tbody>
+<tr><td>v_investor_individuals</td><td>email</td><td>STRING</td><td>ssot__ContactPointEmail__dlm</td><td>ssot__EmailAddress__c</td><td>LOWER(TRIM())</td><td>Match key; Exact Normalized in IR</td></tr>
+<tr><td>transactions</td><td>amount</td><td>NUMERIC</td><td>Investment_Transaction__dlm</td><td>Amount__c</td><td>none (always positive)</td><td>Sign is derived from Transaction_Type__c in CI SQL</td></tr>
+<tr><td>investors</td><td>investor_id</td><td>STRING</td><td>ssot__PartyIdentification__dlm</td><td>ssot__IdentificationNumber__c</td><td>none</td><td>Type = "MCC Investor ID"; Party = investor_id</td></tr>
+</tbody></table></div>
+<p>The architecture design then answers: which sources are ingested and which are federated, which data spaces exist, where identity is resolved, where metrics are computed (BigQuery or Calculated Insight), and how insights reach users (CRM enrichments, LWC, agent, activation).</p>
+
+<h2 id="l10-integration-security">Integration, security, privacy, consent and retention requirements</h2>
+<div class="grid2">
+<div class="card"><h4>Integration requirements</h4><ul><li>Connector per source and auth method (BigQuery service account key or Workload Identity Federation)</li><li>Refresh mode and schedule per stream</li><li>Primary key and last-modified field per object</li><li>Expected volumes and growth</li><li>Error notification owner</li></ul></div>
+<div class="card"><h4>Security requirements</h4><ul><li>Who sees which investor (RM book of business)</li><li>Permission sets for Data 360 users and admins</li><li>Data space separation (for example, retail versus institutional)</li><li>Field-level restrictions on sensitive fields (date of birth, KYC)</li><li>Integration user least privilege</li></ul></div>
+<div class="card"><h4>Privacy and consent</h4><ul><li>Lawful basis per purpose (Data Use Purpose, Data Use Legal Basis DMOs)</li><li>Email marketing consent tied to the contact point (Contact Point Consent)</li><li>Right to erasure and access requests</li><li>Data residency (EU) for BigQuery dataset and Data 360 instance</li></ul></div>
+<div class="card"><h4>Retention</h4><ul><li>How long engagement events are kept (for example 25 months)</li><li>Closed cases retention</li><li>Deletion propagation: source delete → Data 360 → activated destinations</li><li>Audit logs and agent conversation logs</li></ul></div>
+</div>
+<aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Data residency, available data spaces, consent features and retention controls depend on your Data 360 licence, instance region and current release. Confirm them with the Salesforce account team and the current Data 360 Limits and Guidelines page before you put a number in the BRD.</p></aside>
+
+<h2 id="l10-dq-perf-gov">Data quality, performance, scalability and governance</h2>
+<div class="tbl"><table><thead><tr><th>Area</th><th>Requirement example</th><th>How you will test it</th></tr></thead><tbody>
+<tr><td>Data quality</td><td>≥ 98% of individual investors have a valid email or phone</td><td>Profiling query on source and on the Contact Point DMOs</td></tr>
+<tr><td>Data quality</td><td>0 orphan transactions</td><td>LEFT JOIN check in BigQuery and Data Explorer spot check</td></tr>
+<tr><td>Freshness</td><td>Metrics ≤ 24 h old; cases ≤ 15 min</td><td>Compare stream last-run time and CI last-run time with source timestamps</td></tr>
+<tr><td>Performance</td><td>Investor 360 component loads in &lt; 3 s (p95)</td><td>Browser timing on a page with 3 CI lookups</td></tr>
+<tr><td>Scalability</td><td>Design holds at 10× volume (50k investors, 1.2M transactions)</td><td>Volume test in a sandbox; CI run duration well under the 2-hour limit</td></tr>
+<tr><td>Governance</td><td>Every metric has a named business owner and written definition</td><td>Metric catalogue reviewed at design sign-off</td></tr>
+<tr><td>Auditability</td><td>Agent responses are logged and reviewable</td><td>Check Einstein Trust Layer audit data and agent session logs</td></tr>
+</tbody></table></div>
+
+<h2 id="l10-feasibility">Technical feasibility, risk assessment and estimation</h2>
+<h3>Feasibility checklist</h3>
+<ul class="check">
+<li>Data 360 licence and credits cover the expected ingestion rows, federated queries, CI runs and segment publishes</li>
+<li>BigQuery connector available in the org; zero copy query federation entitlement confirmed if federation is planned</li>
+<li>Instance region compatible with EU data residency requirement</li>
+<li>Marketing Cloud Engagement connected; business units and Subscriber Key strategy known</li>
+<li>Agentforce licence and Einstein generative AI enabled; Trust Layer settings approved by compliance</li>
+<li>Sandboxes with Data 360 available for build and UAT (validate in org)</li>
+</ul>
+
+<h3>Risk register (sample)</h3>
+<div class="tbl"><table><thead><tr><th>ID</th><th>Risk</th><th>Likelihood</th><th>Impact</th><th>Mitigation</th></tr></thead><tbody>
+<tr><td>R-01</td><td>Shared emails cause false identity merges</td><td>Medium</td><td>High</td><td>Profile shared emails; exclude generic mailboxes; separate institutional Account ruleset; test with known pairs</td></tr>
+<tr><td>R-02</td><td>"Invested amount" disputed between finance and sales</td><td>High</td><td>High</td><td>Signed metric definitions; reconcile against finance report in UAT</td></tr>
+<tr><td>R-03</td><td>Double counting when opportunities are ingested from both BigQuery and Sales Cloud</td><td>Medium</td><td>High</td><td>Single system of record per object; disable BigQuery opportunity stream in Option A</td></tr>
+<tr><td>R-04</td><td>Credit consumption higher than forecast</td><td>Medium</td><td>Medium</td><td>Use incremental refresh, appropriate CI schedules, monitor Digital Wallet / consumption</td></tr>
+<tr><td>R-05</td><td>Agent gives investment advice</td><td>Low</td><td>Very high</td><td>Topic instructions, guardrail tests, human escalation, compliance sign-off</td></tr>
+<tr><td>R-06</td><td>Zero copy entitlement not available in the org</td><td>Medium</td><td>Medium</td><td>Design ingestion as the default path; federation as an option after validation</td></tr>
+</tbody></table></div>
+
+<h3>Estimation approach</h3>
+<p>Estimate by work package, not by "Data 360 project". Use three-point estimates (optimistic, likely, pessimistic) and add contingency for data quality surprises. Indicative effort for the Asset Management 360 MVP (minimum viable product) with one consultant and one data engineer:</p>
+<div class="tbl"><table><thead><tr><th>Work package</th><th class="num">Likely (days)</th><th>Main driver</th></tr></thead><tbody>
+<tr><td>Discovery, BRD, profiling</td><td class="num">6</td><td>Stakeholder availability</td></tr>
+<tr><td>BigQuery views and data preparation</td><td class="num">4</td><td>Data quality</td></tr>
+<tr><td>Connections and data streams (8 objects + CRM + MCE)</td><td class="num">4</td><td>Access approvals</td></tr>
+<tr><td>Data model and mapping (standard + 4 custom DMOs)</td><td class="num">5</td><td>Relationship design</td></tr>
+<tr><td>Identity resolution design and tuning</td><td class="num">5</td><td>False-merge testing</td></tr>
+<tr><td>Calculated Insights (10 metrics)</td><td class="num">6</td><td>Metric definitions</td></tr>
+<tr><td>Segments, MCE activation, data actions + flows</td><td class="num">6</td><td>MCE business-unit setup</td></tr>
+<tr><td>CRM enrichments and Investor 360 LWC</td><td class="num">5</td><td>UX iterations</td></tr>
+<tr><td>Agentforce Investor Intelligence Agent</td><td class="num">6</td><td>Guardrail testing</td></tr>
+<tr><td>System test, UAT support, deployment, hypercare</td><td class="num">9</td><td>Defect volume</td></tr>
+<tr><td><b>Total (before 15–20% contingency)</b></td><td class="num"><b>56</b></td><td></td></tr>
+</tbody></table></div>
+<p class="muted">These figures are illustrative for a lab-scale build. Real estimates depend on source complexity, environments and governance.</p>
+
+<h2 id="l10-planning-uat">Implementation planning, UAT and production deployment</h2>
+<div class="tbl"><table><thead><tr><th>Sprint</th><th>Goal</th><th>Demo at sprint review</th></tr></thead><tbody>
+<tr><td>Sprint 0</td><td>Access, licences, environments, profiling</td><td>Profiling report, signed metric definitions</td></tr>
+<tr><td>Sprint 1</td><td>Streams and data model</td><td>All 8 sources visible as DLOs and mapped DMOs; record counts reconciled</td></tr>
+<tr><td>Sprint 2</td><td>Identity resolution</td><td>John Smith unified from 3 sources; false-merge tests pass</td></tr>
+<tr><td>Sprint 3</td><td>Calculated Insights and CRM surfacing</td><td>Investor 360 component with 10 metrics</td></tr>
+<tr><td>Sprint 4</td><td>Segments, activation, data actions</td><td>Six segments published; MCE shared data extension populated; tasks created</td></tr>
+<tr><td>Sprint 5</td><td>Agentforce, hardening, UAT</td><td>Agent answers the six RM questions; guardrail tests pass; UAT sign-off</td></tr>
+</tbody></table></div>
+<p><b>UAT (user acceptance testing)</b> is run by real users on realistic data against the acceptance criteria. Give UAT testers scripts with expected values (for example "John Smith: Net Invested €1,300,000") and a defect form. <b>Production deployment</b> follows a runbook: deploy metadata, create connections with production credentials, run streams, run identity resolution, run CIs, publish segments, switch on data actions last (to avoid flooding RMs with tasks), then hypercare. Release mechanics are covered in <a href="#l12">Level 12</a>.</p>

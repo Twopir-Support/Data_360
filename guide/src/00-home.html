@@ -1,0 +1,114 @@
+<section class="chapter" id="home" data-group="Start" data-num="00" data-title="Start here">
+  <div class="hero">
+    <div class="hero-grid" aria-hidden="true"></div>
+    <div class="eyebrow">Self-study course · Implementation guide · Interview handbook</div>
+    <h1>Salesforce Data Cloud Expert – Complete Learning, Hands-on Implementation &amp; Interview Preparation Guide</h1>
+    <p class="sub">From Fundamentals to Advanced Enterprise Implementation | Asset Management 360 Case Study</p>
+    <p class="muted" style="font-size:14px">Content checked against Salesforce documentation as of December 2026. Salesforce renamed Data Cloud to <b>Data 360</b> in October 2025. This guide uses both names, because many Setup labels and documentation URLs still say "Data Cloud".</p>
+  </div>
+
+  <h2 id="home-goal">What this guide is for</h2>
+  <p>The guide takes you from no Data 360 knowledge to being able to <b>design, configure, validate, troubleshoot and defend</b> an enterprise Data 360 solution in a technical interview. It is written for the role of <b>Salesforce Data Cloud Expert</b> at a European technology company (100% remote, long term). Every chapter is tied to that job description and to one running project.</p>
+  <p>The project is <b>Asset Management 360 – Unified Investor Intelligence</b>. A fictional European asset manager, Meridian Crest Capital, holds investor data in Google BigQuery, Sales Cloud, Service Cloud and Marketing Cloud. Data 360 unifies that data. Agentforce and a Lightning Web Component show the result to relationship managers.</p>
+
+  <h3>The investor at the centre of every example</h3>
+  <p>Every chapter uses the same synthetic investor, John Smith, and the same numbers. By the end you should be able to derive each figure below from source data, using SQL and Data 360 configuration.</p>
+  <div class="profile-card" aria-label="Example unified investor profile">
+    <div class="pc-head"><div class="avatar" aria-hidden="true">JS</div><div><b style="font-size:17px">John Smith</b><div class="muted" style="font-size:13px">Individual investor · Dublin, IE · RM: Priya Nair · 3 source IDs unified: INV-000123 · 003Wx000004JsMiAAK · MC-SK-104577</div></div><span class="tag org" style="margin-left:auto">Synthetic data · as of 2026-12-01</span></div>
+    <div class="pc-grid">
+      <div><div class="k">Total commitment</div><div class="v">€2,000,000</div></div>
+      <div><div class="k">Net invested</div><div class="v">€1,300,000</div></div>
+      <div><div class="k">Funds</div><div class="v">3</div></div>
+      <div><div class="k">Active opportunity</div><div class="v">€500,000</div></div>
+      <div><div class="k">Engagement score (90 d)</div><div class="v">33</div></div>
+      <div><div class="k">Open service cases</div><div class="v">1 · HIGH</div></div>
+      <div><div class="k">Nearest fund maturity</div><div class="v">104 days</div></div>
+      <div><div class="k">Relationship risk</div><div class="v">MEDIUM</div></div>
+    </div>
+  </div>
+  <p class="muted" style="font-size:14px">Net invested is €1,450,000 of settled contributions, minus a €100,000 reversal, minus a €50,000 redemption. The €150,000 pending capital call and the €80,000 distribution are excluded. <a href="#l6">Level 6</a> builds each of these metrics as a Calculated Insight.</p>
+
+  <h2 id="home-arch">The solution at a glance</h2>
+  <div class="diagram">
+    <p class="diagram-t">Asset Management 360 · end-to-end flow</p>
+    <div class="flow">
+      <div class="node src"><b>Google BigQuery</b><small>investors, funds, commitments, transactions</small></div>
+      <div class="node crm"><b>Sales &amp; Service Cloud</b><small>Accounts, Contacts, Opportunities, Cases</small></div>
+      <div class="node mc"><b>Marketing Cloud Engagement</b><small>campaigns, email &amp; webinar engagement</small></div>
+    </div>
+    <div class="flow" style="justify-content:center"><span class="arr">↓ data streams (ingestion) or zero-copy federation ↓</span></div>
+    <div class="flow nowrap">
+      <div class="node dc"><b>Data Lake Objects</b><small>raw, source-shaped</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Data Model Objects</b><small>harmonized, Customer 360 model</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Identity Resolution</b><small>Unified Individual / Account</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Calculated Insights</b><small>commitment, net invested, score…</small></div>
+    </div>
+    <div class="flow" style="justify-content:center"><span class="arr">↓ used by ↓</span></div>
+    <div class="flow">
+      <div class="node mc"><b>Segments → Activation</b><small>Shared Data Extensions in MCE</small></div>
+      <div class="node crm"><b>Data Actions</b><small>Platform Event → Flow → Task / escalation</small></div>
+      <div class="node crm"><b>Investor 360 LWC</b><small>enrichments + Query API</small></div>
+      <div class="node ai"><b>Agentforce</b><small>Investor Intelligence Agent</small></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--violet)"></i>External data platform</span><span><i style="background:var(--teal)"></i>Salesforce CRM</span><span><i style="background:var(--amber)"></i>Marketing Cloud</span><span><i style="background:var(--accent)"></i>Data 360</span><span><i style="background:var(--rose)"></i>Agentforce</span></div>
+  </div>
+
+  <h2 id="home-jd">Job description coverage map</h2>
+  <p>The employer asks candidates to rate themselves from 0 to 10 in fourteen areas. This table shows where each area is taught, practised and tested.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Interview self-assessment area</th><th>Learn</th><th>Practise</th><th>Test yourself</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Data Cloud (Data 360) in general</td><td><a href="#l1">L1</a>, <a href="#l2">L2</a></td><td><a href="#labs">Lab 1</a></td><td><a href="#qbank">Question bank</a> · Data 360 fundamentals</td></tr>
+      <tr><td>2</td><td>Data Streams and Data Ingestion</td><td><a href="#l3">L3</a></td><td>Labs 2–4</td><td>Data streams, Zero copy</td></tr>
+      <tr><td>3</td><td>Data Modelling and Harmonization</td><td><a href="#l4">L4</a></td><td>Labs 5–6</td><td>Data modelling</td></tr>
+      <tr><td>4</td><td>Identity Resolution</td><td><a href="#l5">L5</a></td><td>Lab 7</td><td>Identity resolution</td></tr>
+      <tr><td>5</td><td>Calculated Insights</td><td><a href="#l6">L6</a></td><td>Lab 8</td><td>Calculated insights</td></tr>
+      <tr><td>6</td><td>SQL</td><td><a href="#l6">L6</a></td><td><a href="#sqlx">32 SQL exercises</a>, Lab 9</td><td>SQL, <a href="#mock">mock SQL round</a></td></tr>
+      <tr><td>7</td><td>Segmentation and Activation</td><td><a href="#l7">L7</a>, <a href="#l8">L8</a></td><td>Labs 10–12</td><td>Segmentation, Data actions</td></tr>
+      <tr><td>8</td><td>Sales Cloud / Service Cloud</td><td><a href="#l9">L9 A–B</a></td><td>Lab 13</td><td>Sales &amp; Service Cloud</td></tr>
+      <tr><td>9</td><td>Marketing Cloud</td><td><a href="#l9">L9 C</a>, <a href="#l7">L7</a></td><td>Lab 11</td><td>Marketing Cloud</td></tr>
+      <tr><td>10</td><td>Agentforce</td><td><a href="#l9">L9 D</a></td><td>Lab 14</td><td>Agentforce</td></tr>
+      <tr><td>11</td><td>Snowflake / Databricks</td><td><a href="#l3">L3</a>, <a href="#l9">L9 E</a></td><td>Lab 2 (BigQuery)<br><span class="muted">Concepts only for Snowflake and Databricks</span></td><td>Snowflake, Databricks &amp; BigQuery</td></tr>
+      <tr><td>12</td><td>Requirement Engineering and Business Analysis</td><td><a href="#l10">L10</a></td><td>L10 exercise</td><td>Business analysis, <a href="#mock">mock BA round</a></td></tr>
+      <tr><td>13</td><td>Salesforce Certifications</td><td><a href="#roadmap">Roadmap</a>, <a href="#assess">Assessment</a></td><td>Data 360 Consultant exam prep</td><td>Certification &amp; career</td></tr>
+      <tr><td>14</td><td>Other Salesforce tools and technologies</td><td><a href="#l9">L9</a>, <a href="#l11">L11</a> (Flow, LWC, Apex, Platform Events)</td><td>Labs 12–15</td><td>Other Salesforce tools</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="home-how">How to use this guide</h2>
+  <div class="grid3">
+    <div class="card"><h4>New to Data 360</h4><p>Read Levels 1–4 in order and do each level's assignment. Then start the <a href="#roadmap">8-week roadmap</a> from week 1.</p></div>
+    <div class="card"><h4>Some Salesforce experience</h4><p>Skim L1, then work through L2–L9 alongside the labs. Use the SQL exercises every day.</p></div>
+    <div class="card"><h4>Interview in two weeks</h4><p>Rate yourself honestly in the <a href="#assess">self-assessment</a>. Study the levels behind your weakest areas, then drill the <a href="#qbank">question bank</a>, the <a href="#scenarios">scenarios</a> and the <a href="#mock">mock interview</a>.</p></div>
+  </div>
+  <h3>Reading the labels</h3>
+  <dl class="kv">
+    <dt><span class="tag verified">Verified in docs</span></dt><dd>Checked against current official Salesforce, Google, Snowflake or Databricks documentation.</dd>
+    <dt><span class="tag org">Validate in org</span></dt><dd>Behaviour, menu labels or limits can vary by release, edition, licence or region. Check them in your own org before you rely on them.</dd>
+    <dt><span class="tag lic">Licence-dependent</span></dt><dd>Needs a specific licence, add-on or entitlement.</dd>
+    <dt><span class="tag illus">Illustrative</span></dt><dd>An example that teaches a pattern, such as SQL, payloads or code. Adapt it and test it before using it in production.</dd>
+    <dt><span class="tag concept">Conceptual</span></dt><dd>Taught as knowledge only. The lab does not implement it (for example, Snowflake and Databricks).</dd>
+    <dt><span class="tag lab">Lab</span></dt><dd>Something you build yourself in the hands-on project.</dd>
+  </dl>
+
+  <aside class="callout warn">
+    <p class="callout-t">Integrity in interviews</p>
+    <p>The Asset Management 360 project is <b>lab experience</b> on synthetic data, not production delivery. Describe it as a lab. If you built the BigQuery integration, say so, and say that your Snowflake and Databricks knowledge is conceptual. Interviewers probe high self-ratings first. "I designed and built this in a lab, and here is what I would do differently in production" is a strong answer. An overstated claim that collapses under a follow-up question is not. The <a href="#assess">self-assessment</a> flags ratings that your evidence does not support.</p>
+  </aside>
+
+  <h2 id="home-map">Course map</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Part</th><th>Chapters</th><th>What you will be able to do</th></tr></thead>
+    <tbody>
+      <tr><td>Foundations</td><td><a href="#l1">L1 Fundamentals</a> · <a href="#l2">L2 Architecture</a></td><td>Explain what Data 360 is, why it exists and how every component fits together.</td></tr>
+      <tr><td>Data in</td><td><a href="#l3">L3 Ingestion</a> · <a href="#l4">L4 Modelling</a> · <a href="#l5">L5 Identity</a></td><td>Connect BigQuery, design and map the investor model, and unify John Smith across three systems.</td></tr>
+      <tr><td>Insight</td><td><a href="#l6">L6 SQL &amp; Calculated Insights</a></td><td>Write the SQL behind ten investor metrics and know the Data 360 SQL constraints.</td></tr>
+      <tr><td>Data out</td><td><a href="#l7">L7 Segments</a> · <a href="#l8">L8 Data Actions</a> · <a href="#l9">L9 Integrations</a></td><td>Build audiences, activate them to Marketing Cloud, trigger CRM workflows and ground Agentforce.</td></tr>
+      <tr><td>Delivery</td><td><a href="#l10">L10 Business Analysis</a> · <a href="#l11">L11 End-to-End</a> · <a href="#l12">L12 Advanced</a></td><td>Turn business requirements into a design, implement it, then secure, monitor and troubleshoot it.</td></tr>
+      <tr><td>Practice</td><td><a href="#sqlx">SQL exercises</a> · <a href="#labs">15 labs</a></td><td>Build the solution yourself.</td></tr>
+      <tr><td>Interview</td><td><a href="#qbank">Question bank</a> · <a href="#scenarios">25 scenarios</a> · <a href="#mock">Mock interview</a></td><td>Answer at beginner, intermediate, advanced, expert and scenario level.</td></tr>
+      <tr><td>Plan</td><td><a href="#roadmap">8-week roadmap</a> · <a href="#assess">Readiness assessment</a> · <a href="#refs">References</a></td><td>Pace your study, measure readiness and find official sources.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted" style="font-size:14px">This browser remembers your progress: which chapters you have opened, your roadmap checkboxes and your self-ratings. Nothing is sent anywhere.</p>
+</section>

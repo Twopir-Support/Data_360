@@ -1,0 +1,231 @@
+<section class="chapter" id="l3" data-group="Levels" data-num="L3" data-title="Data Streams &amp; Ingestion">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 3 · Core interview topic</div>
+    <h1>Data Streams and Data Ingestion</h1>
+    <p class="lead">This chapter covers how data gets into Data 360 (formerly Data Cloud): what a data stream is, which connectors exist, how refresh modes and schedules work, and how to connect Google BigQuery for Asset Management 360 step by step. It closes with Zero Copy query federation, which lets Data 360 read external data without copying it. Interviewers spend a lot of time here because every later feature depends on getting ingestion right.</p>
+  </header>
+
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Menu labels in this chapter are typical navigation. Labels change between releases, and connectors, refresh modes and federation depend on your licence, edition and region. Check each path in your own org and in the current connector documentation before you treat it as a fixed instruction.</p></aside>
+
+  <h2 id="l3-what">What a data stream is</h2>
+  <p>A <b>data stream</b> is a configured, repeating flow of data from one source object into Data 360. You create one stream per source table, file or object. For example, the BigQuery table <code>am360_raw.commitments</code> gets one stream and the Sales Cloud <code>Opportunity</code> object gets another.</p>
+  <p>A data stream defines five things:</p>
+  <dl class="kv">
+    <dt>Source</dt><dd>Which connection (data source) and which object, table or file pattern to read.</dd>
+    <dt>Category</dt><dd><b>Profile</b> (who someone is), <b>Engagement</b> (a timestamped event), or <b>Other</b> (anything else, such as funds, commitments or transactions). You can't change the category after the stream is created.</dd>
+    <dt>Primary key</dt><dd>The field that uniquely identifies each source record. Every stream needs one.</dd>
+    <dt>Refresh</dt><dd>The refresh mode (Upsert, Full Refresh, Incremental or Partial, depending on the connector) and the schedule.</dd>
+    <dt>Target</dt><dd>The Data Lake Object (DLO, suffix <code>__dlo</code>) that holds the ingested rows. You then map the DLO to Data Model Objects (DMOs, suffix <code>__dlm</code>).</dd>
+  </dl>
+
+  <div class="diagram"><p class="diagram-t">Where a data stream sits in the pipeline</p>
+    <div class="flow nowrap">
+      <div class="node src"><b>Source system</b><small>BigQuery table, CRM object, file, API</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Connection / Data source</b><small>credentials + endpoint</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Data stream</b><small>category, PK, refresh, schedule</small></div><span class="arr">→</span>
+      <div class="node dc"><b>DLO</b><small>am360_commitments__dlo<br>raw, source-shaped</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Mapping</b><small>field-to-field</small></div><span class="arr">→</span>
+      <div class="node dc"><b>DMO</b><small>Investment_Commitment__dlm<br>harmonized</small></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--violet)"></i>External source</span><span><i style="background:var(--accent)"></i>Data 360</span></div>
+  </div>
+
+  <h3>What happens internally after you create a stream</h3>
+  <ol class="steps">
+    <li><b>Schema capture</b>Data 360 reads the source schema (columns and types) and builds the DLO definition. You can include or exclude fields and add formula fields at this point.</li>
+    <li><b>DLO creation</b>The DLO is created as a physical table in the Data 360 lake. It is stored in an open table format on Salesforce-managed storage. For ingestion it holds a copy of the data. For federation it is an external DLO that points to the source.</li>
+    <li><b>First run</b>The first run loads the full dataset. Later runs follow the refresh mode.</li>
+    <li><b>Processing history</b>Each run records status, rows read, rows processed and errors. You check this in the stream's detail page and its refresh history.</li>
+    <li><b>Downstream readiness</b>The DLO stays isolated until you map it to DMOs. Identity resolution, calculated insights and segments read only DMOs.</li>
+  </ol>
+
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"A data stream is the configured pipeline from one source object into a Data Lake Object. When I create it I choose the connection, the object, the category (Profile, Engagement or Other), the primary key and, for engagement data, the event time field, then the refresh mode and schedule. Data 360 creates the DLO and loads the data. Nothing downstream uses it until I map the DLO to DMOs. For Asset Management 360 I created one stream per BigQuery table, for example investors, commitments and transactions, and categorized engagements as Engagement using <code>engagement_timestamp</code> as the event time."</p></aside>
+
+  <h2 id="l3-sources">Supported source types</h2>
+  <p>Connectors fall into five families. Availability depends on your licence and changes by release, so treat this as a map and check the connector list in your org.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Family</th><th>Examples</th><th>Typical mode</th><th>AM360 use</th></tr></thead>
+    <tbody>
+      <tr><td>Salesforce clouds</td><td>Salesforce CRM (Sales, Service), Marketing Cloud Engagement, Marketing Cloud Personalization, B2C Commerce</td><td>Ingestion (CRM supports batch and streaming)</td><td>Accounts, Contacts, Opportunities, Cases, email engagement (Option A)</td></tr>
+      <tr><td>Cloud data warehouses and lakehouses</td><td>Google BigQuery, Snowflake, Databricks, Amazon Redshift</td><td>BigQuery: ingestion or zero-copy federation. Snowflake: zero copy only. Databricks: zero copy (query and file federation).</td><td>BigQuery is the investment data platform.</td></tr>
+      <tr><td>Cloud file storage</td><td>Amazon S3, Google Cloud Storage, Azure Blob/ADLS, SFTP</td><td>Batch file ingestion (CSV, Parquet, depending on connector)</td><td>Optional: monthly custodian statements as files</td></tr>
+      <tr><td>APIs</td><td>Ingestion API (streaming and bulk), Web/Mobile SDK</td><td>Streaming micro-batches or bulk CSV jobs</td><td>Real-time portal login events (extension)</td></tr>
+      <tr><td>Partner / MuleSoft</td><td>MuleSoft connectors, AppExchange partner connectors</td><td>Varies</td><td>Not used in the core lab</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="l3-crm">Salesforce CRM connector</h3>
+  <p>The CRM connector ingests standard and custom objects from a connected Salesforce org. The Data 360 home org is connected automatically, and you can add other orgs.</p>
+  <ul>
+    <li><b>Starter bundles</b> for Sales Cloud and Service Cloud create prebuilt streams (Account, Contact, Lead, Opportunity, Case and so on) with DMO mappings already in place. Use them first, then adjust.</li>
+    <li><b>Refresh:</b> incremental, about every 10 minutes (batch mode runs every 10–15 minutes). An optional <b>streaming mode</b> gives near-real-time change capture.</li>
+    <li><b>Full refresh:</b> periodic full refresh is <b>off by default</b> on new streams. You can enable it to repair drift, for example after hard deletes or a bulk data fix.</li>
+    <li><b>Permissions:</b> the connector reads through the Data 360 integration user's access. Field-level security on the CRM side controls which fields you can select.</li>
+  </ul>
+  <aside class="callout example"><p class="callout-t">Asset Management 360 example</p><p>In Option A (full stack), the Sales Cloud starter bundle brings in Account, Contact and Opportunity. John Smith's Contact <code>003Wx000004JsMiAAK</code> lands in the Contact DLO and maps to Individual, Contact Point Email and Contact Point Phone. His opportunity <code>OPP-7781</code> lands in Opportunity. The Service Cloud bundle brings in Case <code>CS-00001234</code>.</p></aside>
+
+  <h3 id="l3-warehouses">BigQuery, Snowflake and Databricks at a glance</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Google BigQuery</th><th>Snowflake</th><th>Databricks</th></tr></thead>
+    <tbody>
+      <tr><td>Batch ingestion (copy)</td><td>Yes, through data streams <span class="tag org">Validate in org</span></td><td>No ingestion connector. Zero copy only.</td><td>Not the primary pattern. Use federation.</td></tr>
+      <tr><td>Query federation (zero copy)</td><td>Yes (GA, commercial)</td><td>Yes</td><td>Yes (SQL warehouse host + HTTP path)</td></tr>
+      <tr><td>File federation</td><td>See connector doc</td><td>Yes, Iceberg through Open Catalog (Polaris). Iceberg V1 only, no views.</td><td>Yes, Unity Catalog Iceberg REST endpoint. Hive Metastore is not supported.</td></tr>
+      <tr><td>Data share out of Data 360</td><td>Yes, Data Share Target through BigQuery sharing (Analytics Hub)</td><td>Yes</td><td>Yes, through a UC connection of type "Salesforce Data 360 File Sharing"</td></tr>
+      <tr><td>Authentication</td><td>Service account JSON key, or Workload Identity Federation (Salesforce IDP)</td><td>Key-pair or Salesforce IDP/OIDC. Snowflake has deprecated password auth.</td><td>Service principal client ID/secret, personal access token (PAT), or Salesforce IDP</td></tr>
+      <tr><td>In this guide</td><td><span class="tag lab">Lab</span> Hands-on</td><td><span class="tag concept">Conceptual</span></td><td><span class="tag concept">Conceptual</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>Full Snowflake and Databricks architecture is covered in <a href="#l9">Level 9</a>. In an interview, say: "My hands-on implementation was with BigQuery. I understand the Snowflake and Databricks patterns from documentation and design work."</p>
+
+  <h3 id="l3-files">File-based ingestion</h3>
+  <p>Cloud storage connectors (Amazon S3, Google Cloud Storage, Azure Blob/ADLS, SFTP) read files that match a directory and file-name pattern. Things to get right:</p>
+  <ul>
+    <li><b>File format and header row</b>: the column header defines the schema. Keep the header stable.</li>
+    <li><b>File naming</b>: use a wildcard pattern such as <code>custodian_positions_*.csv</code> and a dated naming convention.</li>
+    <li><b>Refresh mode</b>: Upsert merges on the primary key. Full Refresh replaces the DLO with the latest file set.</li>
+    <li><b>Credentials</b>: an IAM user, role or access key for S3, a service account for GCS, a SAS token or service principal for Azure, and a key or password for SFTP. Validate the options for each connector.</li>
+  </ul>
+
+  <h3 id="l3-api">Ingestion API: streaming vs bulk</h3>
+  <p>Use the Ingestion API when no connector exists, for example a custom investor portal. Setup steps:</p>
+  <ol class="steps">
+    <li><b>Create an Ingestion API connector</b>Upload a schema file (OpenAPI/YAML) that defines the objects and fields.</li>
+    <li><b>Create a connected app</b>Use OAuth with the <code>cdp_ingest_api</code> and related scopes. <span class="tag org">Validate scopes in org</span></li>
+    <li><b>Create a data stream from the connector</b>Choose the object, category and primary key.</li>
+    <li><b>Send data</b>Use the streaming endpoint (JSON) or a bulk job (CSV).</li>
+  </ol>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Streaming Ingestion API</th><th>Bulk Ingestion API</th></tr></thead>
+    <tbody>
+      <tr><td>Payload</td><td>JSON micro-batches, ≤200 KB per request</td><td>CSV files, ≤150 MB per file, ≤100 files per job</td></tr>
+      <tr><td>Processing</td><td>Asynchronous, about every 3 minutes</td><td>Job-based (open, upload, close)</td></tr>
+      <tr><td>Update semantics</td><td>Inserts, upserts, partial updates</td><td>Full replacement of the object's data for that job pattern</td></tr>
+      <tr><td>Best for</td><td>Events (logins, clicks, portal actions)</td><td>Initial loads, nightly extracts, backfills</td></tr>
+      <tr><td>AM360 example</td><td>"Investor downloaded quarterly report" events</td><td>One-off history of 2019–2023 transactions</td></tr>
+    </tbody>
+  </table></div>
+  <pre class="code" data-lang="json" data-note="Illustrative payload — field names follow your uploaded schema"><code>POST /api/v1/ingest/sources/AM360_Portal/portal_events
+{
+  "data": [
+    {
+      "event_id": "EVT-55120",
+      "investor_id": "INV-000123",
+      "event_type": "REPORT_DOWNLOAD",
+      "document": "Q3-2026-capital-account-statement.pdf",
+      "event_time": "2026-11-27T09:14:02Z"
+    }
+  ]
+}</code></pre>
+
+  <h2 id="l3-modes">Batch, streaming and change data capture</h2>
+  <p><b>Batch processing</b> moves data on a schedule in chunks, for example every hour or once a day. <b>Streaming</b> moves each change shortly after it happens, within seconds to minutes. <b>Change Data Capture (CDC)</b> is the technique of sending only rows that changed. A source can expose changes through a change log (Salesforce CDC events) or through a "last modified" column that the reader filters on.</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Batch</th><th>Streaming</th></tr></thead>
+    <tbody>
+      <tr><td>Latency</td><td>Minutes to hours (schedule-bound)</td><td>Seconds to a few minutes</td></tr>
+      <tr><td>Cost and credits</td><td>Lower per row; efficient for large volumes</td><td>Higher; continuous processing</td></tr>
+      <tr><td>Data 360 examples</td><td>BigQuery streams, file streams, Bulk Ingestion API, CRM batch mode</td><td>Ingestion API streaming, Web/Mobile SDK, CRM streaming mode</td></tr>
+      <tr><td>Downstream</td><td>Batch calculated insights, standard segments</td><td>Streaming insights, data actions, real-time segments and data graphs</td></tr>
+      <tr><td>AM360 choice</td><td>Commitments, transactions, funds (change daily)</td><td>Only where an action must fire in near real time, for example a critical case escalation</td></tr>
+    </tbody>
+  </table></div>
+  <p>Where CDC applies in this project:</p>
+  <ul>
+    <li><b>Salesforce CRM</b>: the connector reads changes incrementally, and streaming mode uses change events. You don't build CDC yourself.</li>
+    <li><b>BigQuery</b>: incremental refresh relies on a record-modified datetime column (<code>updated_at</code>). This is "query-based CDC": it captures inserts and updates, but <b>not hard deletes</b>.</li>
+    <li><b>Hard deletes</b>: run a periodic Full Refresh, or use soft deletes in the source (an <code>is_deleted</code> flag) that you filter downstream.</li>
+  </ul>
+
+  <h2 id="l3-refresh">Refresh modes, schedules and freshness</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Mode</th><th>What it does</th><th>Requirement</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td><b>Full Refresh</b></td><td>Replaces all DLO data with the current source snapshot</td><td>None. It is the default where nothing else is available.</td><td>Small reference tables (funds, campaigns). Repairing deletes and drift.</td></tr>
+      <tr><td><b>Incremental</b></td><td>Reads only rows changed since the last run</td><td>A reliable last-modified datetime field, plus a primary key</td><td>Large, growing tables (transactions, engagements)</td></tr>
+      <tr><td><b>Upsert</b></td><td>Inserts new rows and updates existing rows on the primary key</td><td>Primary key. Used by file connectors. Engagement upserts merge on PK.</td><td>File drops that contain new and changed rows</td></tr>
+      <tr><td><b>Partial</b></td><td>Updates only the supplied fields of a record</td><td>Ingestion API (streaming)</td><td>Event or profile patches from an app</td></tr>
+    </tbody>
+  </table></div>
+  <p>The refresh mode is chosen when you create the stream, and each connector offers only some modes. Schedules can be <b>hourly, daily, weekly or monthly</b>, in <b>UTC</b>. Remember the time zone when you promise business users "overnight" data. For a Dublin-based relationship manager team, a 02:00 UTC daily run is 02:00 in winter and 03:00 in summer.</p>
+
+  <h3>Full vs incremental refresh</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Full refresh</th><th>Incremental refresh</th></tr></thead>
+    <tbody>
+      <tr><td>Data read per run</td><td>Entire table</td><td>Only rows with <code>updated_at</code> &gt; last watermark</td></tr>
+      <tr><td>Deletes handled</td><td>Yes (rows absent from source disappear)</td><td>No (hard deletes stay in the DLO)</td></tr>
+      <tr><td>Cost and run time</td><td>Grows with table size</td><td>Grows with change volume</td></tr>
+      <tr><td>Failure mode</td><td>Long runs, BigQuery slot and scan cost</td><td>Missed updates if <code>updated_at</code> isn't maintained by every writer</td></tr>
+      <tr><td>AM360</td><td><code>funds</code>, <code>campaigns</code></td><td><code>transactions</code>, <code>engagements</code>, <code>commitments</code>, investor views</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Data freshness is end-to-end</h3>
+  <p>Freshness is the delay between a change in the source and that change being usable. Business users feel the total of every stage:</p>
+  <div class="diagram"><p class="diagram-t">Freshness budget for "a new capital call appears in John Smith's net invested amount"</p>
+    <div class="flow nowrap">
+      <div class="node src"><b>Fund admin load to BigQuery</b><small>nightly, 01:00 UTC</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Stream refresh</b><small>daily 02:00 UTC</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Identity resolution</b><small>≤ once daily (scheduled)</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Calculated insight</b><small>every 6 h</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Segment publish</b><small>every 12/24 h</small></div><span class="arr">→</span>
+      <div class="node mc"><b>Activation</b><small>after publish</small></div>
+    </div>
+  </div>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>Agree a freshness service-level agreement (SLA) per use case, not per platform. "RM sees yesterday's transactions by 08:00 CET" is testable. "Real-time Customer 360" is not. Then order the schedules so each stage starts after the previous one usually finishes. Stream runs, identity resolution, insights and segment publishes are not automatically chained. Check whether your org supports orchestrating them (for example with Flow or scheduled sequences) and validate it in the org.</p></aside>
+
+  <h2 id="l3-compare">Key distinctions interviewers test</h2>
+
+  <h3>Data stream vs data source (connection)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Data source / connection</th><th>Data stream</th></tr></thead>
+    <tbody>
+      <tr><td>What it is</td><td>Authenticated link to a system (credentials, endpoint, project)</td><td>Pipeline for one object/table through that connection</td></tr>
+      <tr><td>Cardinality</td><td>One per system (or per environment/project)</td><td>Many per connection</td></tr>
+      <tr><td>Configured</td><td>Data Cloud Setup › Connectors / Other Connectors (label varies)</td><td>Data Streams tab › New</td></tr>
+      <tr><td>AM360</td><td>One BigQuery connection "AM360 BigQuery EU" to project <code>am360-demo</code></td><td>Ten streams: 2 investor views + 7 other tables (Option B) — see below</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>DLO vs DMO</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Data Lake Object (DLO)</th><th>Data Model Object (DMO)</th></tr></thead>
+    <tbody>
+      <tr><td>Shape</td><td>Source-shaped (column names as in BigQuery)</td><td>Canonical Customer 360 shape (Individual, Account, custom Fund…)</td></tr>
+      <tr><td>Suffix</td><td><code>__dlo</code></td><td><code>__dlm</code></td></tr>
+      <tr><td>Storage</td><td>Physical table (ingested) or external pointer (federated)</td><td>A virtual view over mapped DLOs, not a separate copy</td></tr>
+      <tr><td>Created by</td><td>Data stream (or a data transform output)</td><td>Standard model, or you (custom DMO)</td></tr>
+      <tr><td>Used by</td><td>Data transforms, mapping</td><td>Identity resolution, calculated insights, segments, activation, data graphs</td></tr>
+      <tr><td>Example</td><td><code>am360_commitments__dlo.commitment_amount</code></td><td><code>Investment_Commitment__dlm.Commitment_Amount__c</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Ingestion vs zero-copy federation</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Ingestion (copy)</th><th>Zero Copy federation</th></tr></thead>
+    <tbody>
+      <tr><td>Where data lives</td><td>Copied into the Data 360 lake (DLO stores rows)</td><td>Stays in BigQuery/Snowflake/Databricks. The DLO is an external reference.</td></tr>
+      <tr><td>Freshness</td><td>As fresh as the last refresh</td><td>Live at query time, or as fresh as the last acceleration refresh if acceleration is on</td></tr>
+      <tr><td>Compute</td><td>Data 360 processes stored data</td><td>Query is pushed to the source warehouse, which uses its compute (cost on the warehouse side too)</td></tr>
+      <tr><td>Governance</td><td>Second copy needs retention and deletion control in Data 360</td><td>Single copy; source governance applies</td></tr>
+      <tr><td>Performance</td><td>Predictable</td><td>Depends on source performance and network; acceleration helps</td></tr>
+      <tr><td>Licensing</td><td>Standard ingestion credits</td><td>Federation entitlement, connector and region dependent; consumes credits <span class="tag lic">Licence-dependent</span></td></tr>
+      <tr><td>Downstream use</td><td>All features</td><td>Mapping, insights and segments work on federated DLOs, but check feature-level support for your connector (for example real-time features)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Physical storage vs federated access (and acceleration)</h3>
+  <div class="grid3">
+    <div class="card"><h4>Ingested DLO</h4><p>Rows physically stored in Data 360. Refresh mode and schedule decide freshness.</p><p class="muted">AM360: <code>transactions</code> in the ingestion design.</p></div>
+    <div class="card"><h4>Federated DLO (live)</h4><p>No rows stored. Every query is translated and pushed to BigQuery.</p><p class="muted">AM360: <code>funds</code> reference data, read live.</p></div>
+    <div class="card"><h4>Federated DLO with acceleration</h4><p>Results are cached in Data 360 on a schedule. Faster and cheaper repeated reads, but freshness becomes schedule-bound, like ingestion.</p><p class="muted">AM360: <code>engagements</code> federated but accelerated hourly.</p></div>
+  </div>
+
+  <aside class="callout mistake"><p class="callout-t">Common interview mistakes</p><ul>
+    <li>Saying "zero copy means real time". It is live at query time, but downstream insights, segments and acceleration still run on schedules.</li>
+    <li>Saying Snowflake data can be "ingested with the Snowflake connector". The connector is zero copy only.</li>
+    <li>Confusing the connection with the stream, or saying segments run on DLOs. They run on DMOs.</li>
+    <li>Choosing incremental refresh on a table with no reliable last-modified column.</li>
+    <li>Forgetting that the stream category can't be changed later. A wrong category means deleting and recreating the stream.</li>
+  </ul></aside>

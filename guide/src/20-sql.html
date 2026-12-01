@@ -1,0 +1,48 @@
+<section class="chapter" id="sqlx" data-group="Practice" data-num="P1" data-title="SQL Exercises">
+  <header class="chapter-head">
+    <div class="eyebrow">Practice 1 · 35 exercises on the Asset Management 360 dataset</div>
+    <h1>SQL Exercises</h1>
+    <p class="lead">These exercises run against the synthetic BigQuery dataset <code>am360-demo.am360_raw</code>. The answers match the canonical numbers used everywhere in this guide, so you can check your work against John Smith and the rest of the cast. About ten exercises also show the same logic as Data 360 SQL in a Calculated Insight, so you can see what changes when the query moves from the warehouse into Data 360 (formerly Data Cloud).</p>
+  </header>
+
+  <h2 id="sqlx-how">How to use these exercises</h2>
+  <ol class="steps">
+    <li><b>Load the dataset</b>Run the generator and load the eight tables into BigQuery (see <a href="#labs">Lab 2</a> and <a href="#l4">Level 4</a> for the schema). The cast rows (John Smith, Maria Rossi, Lukas Becker, Nordlicht Pensionskasse AG, Sophie Martin) are seeded with fixed values. Faker adds more random investors around them.</li>
+    <li><b>Try before you look</b>Read the problem, write your query in the BigQuery console, then open "Show solution".</li>
+    <li><b>Use a fixed as-of date</b>All expected results assume the as-of date <b>2026-12-01</b>. The solutions use <code>DATE '2026-12-01'</code> instead of <code>CURRENT_DATE()</code>, so they always return the same answer. In production you would use the current date.</li>
+    <li><b>Check against the cast</b>The expected output tables show only cast rows. Extra Faker rows in your result are fine; different numbers for the cast are not.</li>
+  </ol>
+
+  <h2 id="sqlx-dialects">BigQuery SQL versus Data 360 SQL</h2>
+  <p>You will write SQL in two different places, and they are two different dialects. <b>BigQuery</b> uses GoogleSQL (Google's Standard SQL). <b>Data 360 SQL</b>, used in Calculated Insights, the Query Editor and the Query API, runs on the <b>Hyper</b> engine. Its reference is shared with Tableau Hyper and is close to PostgreSQL. It is not Trino and it is not BigQuery SQL. A query that runs in BigQuery will often need changes before it runs in Data 360.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Topic</th><th>BigQuery (GoogleSQL)</th><th>Data 360 SQL (Calculated Insights)</th></tr></thead>
+    <tbody>
+      <tr><td>Objects you query</td><td>Tables and views: <code>`am360-demo.am360_raw.investors`</code></td><td>DMOs (<code>__dlm</code>), DLOs (<code>__dlo</code>), CIs (<code>__cio</code>). Fields end in <code>__c</code>; standard fields use the <code>ssot__</code> prefix.</td></tr>
+      <tr><td>Identifier case</td><td>Column names are case-insensitive</td><td>Unquoted identifiers are lower-cased. Use the exact API names; quote them if a tool asks you to.</td></tr>
+      <tr><td>Purpose</td><td>Ad-hoc analysis, views, data preparation before ingestion</td><td>A CI must produce <b>dimensions</b> and <b>aggregated measures</b> keyed to a profile (usually the Unified Individual)</td></tr>
+      <tr><td>Aggregation rules</td><td>Any valid query</td><td>Every measure must be an aggregate (SUM, COUNT, AVG, MIN, MAX), and GROUP BY must list every dimension</td></tr>
+      <tr><td>Window functions (RANK, ROW_NUMBER, LAG, running SUM)</td><td>Fully supported, plus <code>QUALIFY</code></td><td><b>Not confirmed for Calculated Insights. Don't rely on them.</b> Do ranking in BigQuery, in a segment sort, or in the consuming app.</td></tr>
+      <tr><td>Subqueries and CTEs</td><td>Fully supported</td><td>Subqueries in WHERE and JOIN are documented. Check CTE and FROM-subquery support in the SQL reference before using them.</td></tr>
+      <tr><td>Date functions</td><td><code>DATE_DIFF</code>, <code>DATE_SUB</code>, <code>DATE_TRUNC</code>, <code>FORMAT_DATE</code></td><td>Hyper/PostgreSQL-style date arithmetic and functions, with different names and signatures. Look each one up in the Data 360 SQL reference.</td></tr>
+      <tr><td>Safe division</td><td><code>SAFE_DIVIDE(a, b)</code></td><td>No <code>SAFE_DIVIDE</code>. Use <code>a / NULLIF(b, 0)</code>.</td></tr>
+      <tr><td>Currency</td><td>Your own logic</td><td>In multi-currency orgs, currency measures may need <code>TRY_CONVERT_CURRENCY</code></td></tr>
+      <tr><td>Streaming</td><td>N/A</td><td>Streaming insights use a <code>WINDOW</code> aggregate over engagement data and support COUNT and SUM only</td></tr>
+      <tr><td>Where results go</td><td>A result grid, a table or a view</td><td>A <code>__cio</code> object you can use in segments, enrichments, data actions and the query API</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Every Data 360 SQL block in this chapter is <b>illustrative</b>. Object names such as <code>UnifiedssotIndividualAm36__dlm</code> depend on your identity resolution ruleset ID, and function support changes between releases. Check names in Data Cloud's Data Model tab and functions in the <a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html">Data 360 SQL reference</a>. Test each query in Query Editor before you save it as a Calculated Insight.</p></aside>
+
+  <h3 id="sqlx-ci-pattern">The Calculated Insight join pattern you will reuse</h3>
+  <p>Source records such as commitments point at a <i>source</i> investor ID (<code>INV-000123</code>). Calculated Insights usually aggregate per <i>Unified</i> Individual, so every CI joins through the identity link object:</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT
+  u.ssot__Id__c                 AS unified_individual_id__c,   -- dimension
+  SUM(c.Commitment_Amount__c)   AS total_commitment__c         -- measure
+FROM Investment_Commitment__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l
+  ON c.Investor_Id__c = l.SourceRecordId__c                    -- source id -&gt; link
+JOIN UnifiedssotIndividualAm36__dlm u
+  ON l.UnifiedRecordId__c = u.ssot__Id__c                      -- link -&gt; unified profile
+WHERE c.Commitment_Status__c = 'ACTIVE'
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>This matters for John Smith. His BigQuery, Sales Cloud and Marketing Cloud records all link to one unified ID, so anything joined through the link object rolls up to a single profile.</p>
