@@ -46,3 +46,887 @@ JOIN UnifiedssotIndividualAm36__dlm u
 WHERE c.Commitment_Status__c = 'ACTIVE'
 GROUP BY u.ssot__Id__c</code></pre>
   <p>This matters for John Smith. His BigQuery, Sales Cloud and Marketing Cloud records all link to one unified ID, so anything joined through the link object rolls up to a single profile.</p>
+
+  <h2 id="sqlx-beginner">Beginner exercises (B1–B11)</h2>
+  <p>These cover SELECT, FROM, WHERE, ORDER BY, DISTINCT, GROUP BY, HAVING, NULL handling and simple aggregates. They use one table each.</p>
+
+  <h3 id="sqlx-b01">B1 · Find investors by country</h3>
+  <p><b>Problem.</b> List the ID, name and city of every investor based in Ireland (<code>IE</code>), sorted by last name.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id, first_name, last_name, city
+FROM `am360-demo.am360_raw.investors`
+WHERE country_code = 'IE'
+ORDER BY last_name, first_name;</code></pre>
+  <p><b>Explanation.</b> <code>WHERE</code> filters rows before anything else happens and <code>ORDER BY</code> sorts the final result. Country is stored as an ISO-3166 alpha-2 code, so you filter on <code>'IE'</code>, not "Ireland". Normalizing country values like this before they reach Data 360 is part of harmonization (<a href="#l4">Level 4</a>).</p>
+  <p class="qa-label">Expected output (cast rows)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th>first_name</th><th>last_name</th><th>city</th></tr></thead><tbody><tr><td>INV-000123</td><td>John</td><td>Smith</td><td>Dublin</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>This is an attribute filter. In a segment it becomes a rule such as <i>Country Code equals IE</i> on the Unified Individual or its Contact Point Address. Country can only be filtered reliably once it is standardized to one format.</p>
+  </div></details>
+
+  <h3 id="sqlx-b02">B2 · List institutional investors</h3>
+  <p><b>Problem.</b> Return the ID, organization name, LEI (Legal Entity Identifier) and country of every institutional investor.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id, organization_name, legal_entity_identifier, country_code
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INSTITUTIONAL'
+ORDER BY organization_name;</code></pre>
+  <p><b>Explanation.</b> A simple filter on a categorical column. Institutional rows have <code>organization_name</code> and <code>legal_entity_identifier</code> filled in, and their <code>first_name</code> and <code>last_name</code> are empty.</p>
+  <p class="qa-label">Expected output (cast rows)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th>organization_name</th><th>legal_entity_identifier</th><th>country_code</th></tr></thead><tbody><tr><td>INV-000452</td><td>Nordlicht Pensionskasse AG</td><td>5299000NORDLICHT0042</td><td>DE</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>This filter defines the BigQuery view <code>v_investor_institutions</code>. That view feeds a separate data stream mapped to the <b>Account</b> DMO, with the LEI stored in Party Identification. Individual investors go through <code>v_investor_individuals</code> to the Individual DMO. Splitting them this way stops a company from being treated as a person.</p>
+  </div></details>
+
+  <h3 id="sqlx-b03">B3 · Distinct asset classes</h3>
+  <p><b>Problem.</b> Which asset classes does the firm offer? Return each one once.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT DISTINCT asset_class
+FROM `am360-demo.am360_raw.funds`
+ORDER BY asset_class;</code></pre>
+  <p><b>Explanation.</b> <code>DISTINCT</code> removes duplicate rows from the result. It applies to the whole selected row, not just the first column.</p>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>asset_class</th></tr></thead><tbody><tr><td>INFRASTRUCTURE</td></tr><tr><td>PRIVATE_CREDIT</td></tr><tr><td>PRIVATE_EQUITY</td></tr><tr><td>REAL_ESTATE</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>Running a quick DISTINCT before you build a DMO mapping shows you every value a picklist-like field can hold. That tells you whether you need a transform to standardize the values.</p>
+  </div></details>
+
+  <h3 id="sqlx-b04">B4 · Funds by maturity date</h3>
+  <p><b>Problem.</b> List every fund maturing before 1 January 2030, earliest first, with its asset class.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT fund_id, fund_name, asset_class, maturity_date
+FROM `am360-demo.am360_raw.funds`
+WHERE maturity_date &lt; DATE '2030-01-01'
+ORDER BY maturity_date ASC;</code></pre>
+  <p><b>Explanation.</b> Compare DATE columns with DATE literals. Don't compare them with strings, which can behave unexpectedly in other dialects.</p>
+  <p class="qa-label">Expected output (cast funds)</p>
+  <div class="tbl"><table><thead><tr><th>fund_id</th><th>fund_name</th><th>asset_class</th><th>maturity_date</th></tr></thead><tbody>
+  <tr><td>FND-RE-03</td><td>Meridian Real Estate Income Fund</td><td>REAL_ESTATE</td><td>2027-03-15</td></tr>
+  <tr><td>FND-PC-05</td><td>Helios Private Credit Fund I</td><td>PRIVATE_CREDIT</td><td>2029-09-30</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>Fund maturity lives on the custom <code>Fund__dlm</code> DMO. The Maturity Candidates segment reaches it through a related-object path: Unified Individual → Investment Commitment → Fund.</p>
+  </div></details>
+
+  <h3 id="sqlx-b05">B5 · Count investors by country</h3>
+  <p><b>Problem.</b> How many investors are there in each country? Show the largest countries first.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT country_code, COUNT(*) AS investor_count
+FROM `am360-demo.am360_raw.investors`
+GROUP BY country_code
+ORDER BY investor_count DESC;</code></pre>
+  <p><b>Explanation.</b> <code>GROUP BY</code> makes one output row per country, and <code>COUNT(*)</code> counts the rows in each group. Every non-aggregated column in SELECT must also appear in GROUP BY.</p>
+  <p class="qa-label">Expected output</p><p>The counts depend on how many Faker investors you generated. Looking only at the cast: IE 1, IT 1, DE 2 (Lukas Becker and Nordlicht), FR 1.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>This is the same dimension-and-measure shape that every Calculated Insight uses. Country is the dimension and the count is the measure.</p>
+  </div></details>
+
+  <h3 id="sqlx-b06">B6 · Total commitments per investor</h3>
+  <p><b>Problem.</b> Calculate total ACTIVE commitments per investor, largest first.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id,
+       SUM(commitment_amount) AS total_commitment_eur
+FROM `am360-demo.am360_raw.commitments`
+WHERE commitment_status = 'ACTIVE'
+GROUP BY investor_id
+ORDER BY total_commitment_eur DESC;</code></pre>
+  <p><b>Explanation.</b> Filter on status first, then sum per investor. Leaving out the status filter would also count cancelled commitments.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">total_commitment_eur</th></tr></thead><tbody>
+  <tr><td>INV-000452</td><td class="num">25,000,000</td></tr><tr><td>INV-000123</td><td class="num">2,000,000</td></tr><tr><td>INV-000318</td><td class="num">1,200,000</td></tr><tr><td>INV-000207</td><td class="num">750,000</td></tr><tr><td>INV-000509</td><td class="num">300,000</td></tr></tbody></table></div>
+  <p class="qa-label">Data 360 equivalent: Total Investor Commitment CI</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT u.ssot__Id__c               AS unified_individual_id__c,
+       SUM(c.Commitment_Amount__c) AS total_commitment__c
+FROM Investment_Commitment__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON c.Investor_Id__c = l.SourceRecordId__c
+JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
+WHERE c.Commitment_Status__c = 'ACTIVE'
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>Key difference: BigQuery groups by the <i>source</i> <code>investor_id</code>, while the CI groups by the <i>unified</i> ID. Nordlicht is an Account, so its total comes from an Account-level CI joined through the Unified Account link object, not this Individual CI.</p>
+  </div></details>
+
+  <h3 id="sqlx-b07">B7 · Open service cases</h3>
+  <p><b>Problem.</b> List every case that is not closed, with its priority and status.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT case_number, investor_id, subject, priority, case_status, opened_at
+FROM `am360-demo.am360_raw.investor_service_history`
+WHERE case_status != 'CLOSED'
+ORDER BY opened_at;</code></pre>
+  <p><b>Explanation.</b> Defining "open" as <i>status is not CLOSED</i> covers NEW, IN_PROGRESS and ESCALATED, including any status added later. Another approach is to test <code>closed_at IS NULL</code>. In real data, check that both definitions agree, because they are a data-quality signal.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>case_number</th><th>investor_id</th><th>subject</th><th>priority</th><th>case_status</th></tr></thead><tbody>
+  <tr><td>CS-00001234</td><td>INV-000123</td><td>Q3 capital account statement discrepancy</td><td>HIGH</td><td>ESCALATED</td></tr>
+  <tr><td>CS-00001302</td><td>INV-000452</td><td>Capital call notice not received</td><td>CRITICAL</td><td>ESCALATED</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>In the full-stack option (Option A), cases come from Service Cloud through the CRM connector into <code>ssot__Case__dlm</code>, where the field you check is the status. Map statuses to an "is closed" flag rather than hard-coding status labels in segments.</p>
+  </div></details>
+
+  <h3 id="sqlx-b08">B8 · Open opportunities by value</h3>
+  <p><b>Problem.</b> List open opportunities from largest to smallest.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT opportunity_id, investor_id, opportunity_name, stage, amount, close_date
+FROM `am360-demo.am360_raw.opportunities`
+WHERE is_closed = FALSE
+ORDER BY amount DESC;</code></pre>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>opportunity_id</th><th>investor_id</th><th>stage</th><th class="num">amount</th><th>close_date</th></tr></thead><tbody>
+  <tr><td>OPP-7902</td><td>INV-000509</td><td>NEGOTIATION</td><td class="num">900,000</td><td>—</td></tr>
+  <tr><td>OPP-7781</td><td>INV-000123</td><td>PROPOSAL</td><td class="num">500,000</td><td>2027-01-31</td></tr></tbody></table></div>
+  <p>John's older CLOSED_WON opportunity does not appear because <code>is_closed = TRUE</code>.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>Filtering on a boolean is more robust than listing stage names. Salesforce's Opportunity object has an IsClosed field, which maps to the Opportunity DMO.</p>
+  </div></details>
+
+  <h3 id="sqlx-b09">B9 · Investors with missing contact data (NULL handling)</h3>
+  <p><b>Problem.</b> Find investors with no phone number, and show "(none)" instead of NULL. Also count how many are missing an email.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id,
+       COALESCE(phone, '(none)') AS phone_display
+FROM `am360-demo.am360_raw.investors`
+WHERE phone IS NULL OR TRIM(phone) = '';
+
+SELECT COUNTIF(email IS NULL OR TRIM(email) = '') AS missing_email,
+       COUNT(*)                                   AS total_investors
+FROM `am360-demo.am360_raw.investors`;</code></pre>
+  <p><b>Explanation.</b> <code>NULL</code> means "unknown". It is never equal to anything, including another NULL, so you must test it with <code>IS NULL</code>. Treat empty strings as missing too. <code>COALESCE</code> returns its first non-null argument. <code>COUNTIF</code> is specific to BigQuery; the portable form is <code>SUM(CASE WHEN … THEN 1 ELSE 0 END)</code>.</p>
+  <p class="qa-label">Expected output</p><p>None of the cast rows are missing values. The Faker generator deliberately blanks around 3% of phones, so you should see a handful of synthetic rows.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>Identity resolution never matches on blank values. An investor with no email or phone can only be unified by name rules or Party Identification. Profile the missing-value rates before you design match rules (<a href="#l5">Level 5</a>).</p>
+  </div></details>
+
+  <h3 id="sqlx-b10">B10 · John Smith's transactions</h3>
+  <p><b>Problem.</b> List all of John Smith's transactions in date order.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT transaction_id, fund_id, transaction_type, amount,
+       transaction_date, transaction_status, reverses_transaction_id
+FROM `am360-demo.am360_raw.transactions`
+WHERE investor_id = 'INV-000123'
+ORDER BY transaction_date;</code></pre>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>id</th><th>fund</th><th>type</th><th class="num">amount</th><th>date</th><th>status</th><th>reverses</th></tr></thead><tbody>
+  <tr><td>TXN-9004</td><td>FND-RE-03</td><td>SUBSCRIPTION</td><td class="num">400,000</td><td>2024-11-20</td><td>SETTLED</td><td></td></tr>
+  <tr><td>TXN-9001</td><td>FND-PE-01</td><td>CAPITAL_CALL</td><td class="num">400,000</td><td>2025-02-14</td><td>SETTLED</td><td></td></tr>
+  <tr><td>TXN-9003</td><td>FND-INF-02</td><td>CAPITAL_CALL</td><td class="num">300,000</td><td>2025-04-02</td><td>SETTLED</td><td></td></tr>
+  <tr><td>TXN-9002</td><td>FND-PE-01</td><td>CAPITAL_CALL</td><td class="num">250,000</td><td>2025-09-10</td><td>SETTLED</td><td></td></tr>
+  <tr><td>TXN-9005</td><td>FND-INF-02</td><td>CAPITAL_CALL</td><td class="num">100,000</td><td>2026-03-05</td><td>SETTLED</td><td></td></tr>
+  <tr><td>TXN-9006</td><td>FND-INF-02</td><td>REVERSAL</td><td class="num">100,000</td><td>2026-03-09</td><td>SETTLED</td><td>TXN-9005</td></tr>
+  <tr><td>TXN-9009</td><td>FND-PE-01</td><td>DISTRIBUTION</td><td class="num">80,000</td><td>2026-06-30</td><td>SETTLED</td><td></td></tr>
+  <tr><td>TXN-9008</td><td>FND-RE-03</td><td>REDEMPTION</td><td class="num">50,000</td><td>2026-08-18</td><td>SETTLED</td><td></td></tr>
+  <tr><td>TXN-9007</td><td>FND-PE-01</td><td>CAPITAL_CALL</td><td class="num">150,000</td><td>2026-11-25</td><td>PENDING</td><td></td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>Every amount is stored as a positive number and the <i>type</i> tells you the direction. When you check a Calculated Insight, you compare its result against a raw listing like this one.</p>
+  </div></details>
+
+  <h3 id="sqlx-b11">B11 · Investors committing at least €1 million (HAVING)</h3>
+  <p><b>Problem.</b> Return only investors whose total ACTIVE commitment is at least €1,000,000.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id, SUM(commitment_amount) AS total_commitment_eur
+FROM `am360-demo.am360_raw.commitments`
+WHERE commitment_status = 'ACTIVE'
+GROUP BY investor_id
+HAVING SUM(commitment_amount) &gt;= 1000000
+ORDER BY total_commitment_eur DESC;</code></pre>
+  <p><b>Explanation.</b> <code>WHERE</code> filters rows <i>before</i> grouping. <code>HAVING</code> filters groups <i>after</i> aggregation. You can't put <code>SUM(...)</code> in a WHERE clause.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">total_commitment_eur</th></tr></thead><tbody><tr><td>INV-000452</td><td class="num">25,000,000</td></tr><tr><td>INV-000123</td><td class="num">2,000,000</td></tr><tr><td>INV-000318</td><td class="num">1,200,000</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>This is the High-Value Investors segment (<a href="#l7">Level 7</a>). In Data 360 you don't add the threshold to the CI. The CI calculates <code>total_commitment__c</code> for everyone, and the segment applies <i>Total Commitment ≥ 1,000,000</i>. That keeps the CI reusable.</p>
+  </div></details>
+
+  <h2 id="sqlx-intermediate">Intermediate exercises (I1–I12)</h2>
+  <p>These cover joins across tables, CASE expressions, conditional aggregation, LEFT JOIN with NULL checks, subqueries and date arithmetic. Most of the project metrics start here.</p>
+
+  <h3 id="sqlx-i01">I1 · Join investors, commitments and funds</h3>
+  <p><b>Problem.</b> For John Smith, show each commitment with the fund name, asset class, amount and maturity date.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT i.investor_id,
+       CONCAT(i.first_name, ' ', i.last_name) AS investor_name,
+       c.commitment_id, f.fund_name, f.asset_class,
+       c.commitment_amount, f.maturity_date
+FROM `am360-demo.am360_raw.investors`   AS i
+JOIN `am360-demo.am360_raw.commitments` AS c ON c.investor_id = i.investor_id
+JOIN `am360-demo.am360_raw.funds`       AS f ON f.fund_id     = c.fund_id
+WHERE i.investor_id = 'INV-000123'
+ORDER BY c.commitment_amount DESC;</code></pre>
+  <p><b>Explanation.</b> <code>JOIN</code> (an INNER JOIN) keeps a row only when both sides match. Commitments is the bridge table that resolves the many-to-many relationship between investors and funds: one investor has many funds and one fund has many investors.</p>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>commitment_id</th><th>fund_name</th><th>asset_class</th><th class="num">amount</th><th>maturity</th></tr></thead><tbody>
+  <tr><td>CMT-0451</td><td>Aurora Private Equity Fund III</td><td>PRIVATE_EQUITY</td><td class="num">1,000,000</td><td>2031-06-30</td></tr>
+  <tr><td>CMT-0452</td><td>Northbridge Infrastructure Fund II</td><td>INFRASTRUCTURE</td><td class="num">600,000</td><td>2033-12-31</td></tr>
+  <tr><td>CMT-0453</td><td>Meridian Real Estate Income Fund</td><td>REAL_ESTATE</td><td class="num">400,000</td><td>2027-03-15</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>In Data 360 these joins become <b>DMO relationships</b>: Investment Commitment → Individual (N:1) and Investment Commitment → Fund (N:1). Once the relationships are defined, segments and data graphs can follow the path without hand-written joins. Missing relationships are the most common reason related-object segment filters appear empty.</p>
+  </div></details>
+
+  <h3 id="sqlx-i02">I2 · Total invested amount (gross settled contributions)</h3>
+  <p><b>Problem.</b> Calculate each investor's gross settled contributions. Count only capital calls and subscriptions with status SETTLED.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id,
+       SUM(amount) AS gross_settled_contributions
+FROM `am360-demo.am360_raw.transactions`
+WHERE transaction_status = 'SETTLED'
+  AND transaction_type IN ('CAPITAL_CALL', 'SUBSCRIPTION')
+GROUP BY investor_id;</code></pre>
+  <p><b>Explanation.</b> This is the <i>gross</i> figure. For John it is 400,000 + 250,000 + 300,000 + 400,000 + 100,000 = <b>€1,450,000</b>. It still includes TXN-9005 (booked in error) and excludes TXN-9007 (pending, €150,000). The gross figure is not what a relationship manager should see as "invested". I3 shows the correct net figure.</p>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">gross_settled_contributions</th></tr></thead><tbody><tr><td>INV-000123</td><td class="num">1,450,000</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>A common interview trap is the question "How do you calculate total investment?". Answering "SUM(amount)" is wrong. Ask about statuses, transaction types and reversals first.</p>
+  </div></details>
+
+  <h3 id="sqlx-i03">I3 · Net invested amount with CASE</h3>
+  <p><b>Problem.</b> Calculate Net Invested Amount = settled contributions − settled reversals − settled redemptions. Show distributions in a separate column, and show the excluded pending amount too.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id,
+  SUM(CASE WHEN transaction_status = 'SETTLED'
+            AND transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION') THEN amount ELSE 0 END) AS contributions,
+  SUM(CASE WHEN transaction_status = 'SETTLED'
+            AND transaction_type = 'REVERSAL'   THEN amount ELSE 0 END)                  AS reversals,
+  SUM(CASE WHEN transaction_status = 'SETTLED'
+            AND transaction_type = 'REDEMPTION' THEN amount ELSE 0 END)                  AS redemptions,
+  SUM(CASE WHEN transaction_status = 'SETTLED'
+            AND transaction_type = 'DISTRIBUTION' THEN amount ELSE 0 END)                AS distributions,
+  SUM(CASE WHEN transaction_status = 'PENDING' THEN amount ELSE 0 END)                  AS pending_excluded,
+  SUM(CASE WHEN transaction_status = 'SETTLED' THEN
+        CASE transaction_type
+          WHEN 'CAPITAL_CALL' THEN amount
+          WHEN 'SUBSCRIPTION' THEN amount
+          WHEN 'REVERSAL'     THEN -amount
+          WHEN 'REDEMPTION'   THEN -amount
+          ELSE 0                                -- DISTRIBUTION reported separately
+        END ELSE 0 END)                                                                   AS net_invested
+FROM `am360-demo.am360_raw.transactions`
+GROUP BY investor_id
+ORDER BY net_invested DESC;</code></pre>
+  <p><b>Explanation.</b> This is <b>conditional aggregation</b>: one pass over the table, with a CASE expression inside each SUM. Because every amount is stored as a positive number, the sign has to come from the transaction type. Distributions return capital and gains to the investor. They are <i>not</i> subtracted from net invested; you report them separately.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">contributions</th><th class="num">reversals</th><th class="num">redemptions</th><th class="num">distributions</th><th class="num">pending</th><th class="num">net_invested</th></tr></thead><tbody>
+  <tr><td>INV-000452</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">17,500,000</td></tr>
+  <tr><td>INV-000123</td><td class="num">1,450,000</td><td class="num">100,000</td><td class="num">50,000</td><td class="num">80,000</td><td class="num">150,000</td><td class="num">1,300,000</td></tr>
+  <tr><td>INV-000318</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">980,000</td></tr>
+  <tr><td>INV-000207</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">450,000</td></tr>
+  <tr><td>INV-000509</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">300,000</td></tr></tbody></table></div>
+  <p class="muted">"—" means the component breakdown depends on the generated transactions for that investor. Only the net figure is fixed in the cast.</p>
+  <p class="qa-label">Data 360 equivalent: Actual Invested Amount CI</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT u.ssot__Id__c AS unified_individual_id__c,
+  SUM(CASE WHEN t.Transaction_Status__c = 'SETTLED'
+            AND t.Transaction_Type__c IN ('CAPITAL_CALL','SUBSCRIPTION') THEN t.Amount__c
+           WHEN t.Transaction_Status__c = 'SETTLED'
+            AND t.Transaction_Type__c IN ('REVERSAL','REDEMPTION')       THEN -t.Amount__c
+           ELSE 0 END)                                                    AS net_invested__c,
+  SUM(CASE WHEN t.Transaction_Status__c = 'SETTLED'
+            AND t.Transaction_Type__c = 'DISTRIBUTION' THEN t.Amount__c ELSE 0 END) AS total_distributions__c
+FROM Investment_Transaction__dlm t
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON t.Investor_Id__c = l.SourceRecordId__c
+JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>Two measures in one CI is fine because both are aggregates and both share the same dimension. If your org is multi-currency, check whether currency measures need <code>TRY_CONVERT_CURRENCY</code>.</p>
+  </div></details>
+
+  <h3 id="sqlx-i04">I4 · Investors in three or more funds</h3>
+  <p><b>Problem.</b> Find investors with ACTIVE commitments in at least three distinct funds.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id, COUNT(DISTINCT fund_id) AS fund_count
+FROM `am360-demo.am360_raw.commitments`
+WHERE commitment_status = 'ACTIVE'
+GROUP BY investor_id
+HAVING COUNT(DISTINCT fund_id) &gt;= 3
+ORDER BY fund_count DESC;</code></pre>
+  <p><b>Explanation.</b> Use <code>COUNT(DISTINCT fund_id)</code>, not <code>COUNT(*)</code>. An investor with two commitments to the same fund would otherwise be counted twice.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">fund_count</th></tr></thead><tbody><tr><td>INV-000318</td><td class="num">4</td></tr><tr><td>INV-000123</td><td class="num">3</td></tr><tr><td>INV-000452</td><td class="num">3</td></tr></tbody></table></div>
+  <p class="qa-label">Data 360 equivalent: Number of Funds CI</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT u.ssot__Id__c                     AS unified_individual_id__c,
+       COUNT(DISTINCT c.Fund_Id__c)      AS fund_count__c
+FROM Investment_Commitment__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON c.Investor_Id__c = l.SourceRecordId__c
+JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
+WHERE c.Commitment_Status__c = 'ACTIVE'
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>The Diversified Investors segment then filters on <i>fund_count__c ≥ 3</i>. Nordlicht is an institution, so it qualifies through an Account-level version of this CI.</p>
+  </div></details>
+
+  <h3 id="sqlx-i05">I5 · Investors with no transactions</h3>
+  <p><b>Problem.</b> Find investors who have never had a transaction of any kind, for example newly onboarded investors.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>-- Option 1: anti-join with LEFT JOIN
+SELECT i.investor_id, i.first_name, i.last_name, i.organization_name, i.kyc_status
+FROM `am360-demo.am360_raw.investors` AS i
+LEFT JOIN `am360-demo.am360_raw.transactions` AS t
+       ON t.investor_id = i.investor_id
+WHERE t.transaction_id IS NULL;
+
+-- Option 2: NOT EXISTS (often clearer, and safe with NULLs)
+SELECT i.investor_id
+FROM `am360-demo.am360_raw.investors` AS i
+WHERE NOT EXISTS (
+  SELECT 1 FROM `am360-demo.am360_raw.transactions` t
+  WHERE t.investor_id = i.investor_id);</code></pre>
+  <p><b>Explanation.</b> A <code>LEFT JOIN</code> keeps every investor and fills transaction columns with NULL when there's no match. Testing the transaction's primary key for NULL leaves only the unmatched investors. Avoid <code>NOT IN (subquery)</code>: if the subquery returns a NULL, the whole condition returns no rows.</p>
+  <p class="qa-label">Expected output</p><p>No cast member appears, because every cast investor has transactions. The rows you see are Faker investors that the generator created with commitments but no capital calls yet, typically with <code>kyc_status = 'PENDING'</code>.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>In a segment this is an <i>exclusion</i> or a "has no related records" condition on Investment Transaction. It also works as a pipeline check: if every investor suddenly shows no transactions, the transactions data stream or its relationship is broken.</p>
+  </div></details>
+
+  <h3 id="sqlx-i06">I6 · Active opportunities per investor</h3>
+  <p><b>Problem.</b> Calculate Total Active Opportunity Value per investor, counting open opportunities only.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id,
+       COUNT(*)    AS open_opportunities,
+       SUM(amount) AS active_opportunity_value
+FROM `am360-demo.am360_raw.opportunities`
+WHERE is_closed = FALSE
+GROUP BY investor_id
+ORDER BY active_opportunity_value DESC;</code></pre>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">open_opportunities</th><th class="num">active_opportunity_value</th></tr></thead><tbody><tr><td>INV-000509</td><td class="num">1</td><td class="num">900,000</td></tr><tr><td>INV-000123</td><td class="num">1</td><td class="num">500,000</td></tr></tbody></table></div>
+  <p class="qa-label">Data 360 equivalent</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>-- Option A (full stack): Opportunity comes from Sales Cloud via the CRM connector.
+-- Assumes the Opportunity DMO is related to the investor's Individual/Contact; check field names in your org.
+SELECT u.ssot__Id__c                 AS unified_individual_id__c,
+       SUM(o.ssot__TotalAmount__c)   AS active_opportunity_value__c
+FROM ssot__Opportunity__dlm o
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON o.Investor_Id__c = l.SourceRecordId__c
+JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
+WHERE o.ssot__IsClosed__c = false
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>The field names on the standard Opportunity DMO (for example the amount field and how it relates to Account versus Contact) <b>must be confirmed in your org</b>. Opportunities in Sales Cloud usually hang off an <i>Account</i>, so in practice you may need to go through the Account and its contact relationship to reach the Individual. Decide that path during design (<a href="#l4">Level 4</a>).</p>
+  </div></details>
+
+  <h3 id="sqlx-i07">I7 · Engagement score (last 90 days)</h3>
+  <p><b>Problem.</b> Score each investor's engagement in the 90 days up to 2026-12-01 using these weights: open 1, click 3, webinar registered 5, webinar attended 10, unsubscribe −10, send 0. Include investors with no engagement, giving them a score of 0.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>DECLARE as_of DATE DEFAULT DATE '2026-12-01';
+
+WITH scored AS (
+  SELECT investor_id,
+         SUM(CASE engagement_type
+               WHEN 'EMAIL_OPEN'         THEN 1
+               WHEN 'EMAIL_CLICK'        THEN 3
+               WHEN 'WEBINAR_REGISTERED' THEN 5
+               WHEN 'WEBINAR_ATTENDED'   THEN 10
+               WHEN 'UNSUBSCRIBE'        THEN -10
+               ELSE 0 END) AS engagement_score
+  FROM `am360-demo.am360_raw.engagements`
+  WHERE DATE(engagement_timestamp) &gt;= DATE_SUB(as_of, INTERVAL 90 DAY)   -- 2026-09-02
+    AND DATE(engagement_timestamp) &lt;= as_of
+  GROUP BY investor_id
+)
+SELECT i.investor_id, COALESCE(s.engagement_score, 0) AS engagement_score
+FROM `am360-demo.am360_raw.investors` i
+LEFT JOIN scored s USING (investor_id)
+ORDER BY engagement_score DESC;</code></pre>
+  <p><b>Explanation.</b> The CTE (<code>WITH</code>) scores only the investors who have events. The LEFT JOIN brings back everyone else, and COALESCE turns their NULL into 0. John's score: 6 opens (6) + 4 clicks (12) + 1 registration (5) + 1 attendance (10) = <b>33</b>.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">engagement_score</th></tr></thead><tbody><tr><td>INV-000509</td><td class="num">41</td></tr><tr><td>INV-000123</td><td class="num">33</td></tr><tr><td>INV-000452</td><td class="num">18</td></tr><tr><td>INV-000318</td><td class="num">12</td></tr><tr><td>INV-000207</td><td class="num">0</td></tr></tbody></table></div>
+  <p class="muted">Nordlicht's 18 comes from its contact Anna Weber. At institution level, you roll it up through the Account–contact relationship.</p>
+  <p class="qa-label">Data 360 equivalent: Investor Engagement Score CI</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate date syntax in org"><code>SELECT u.ssot__Id__c AS unified_individual_id__c,
+  SUM(CASE e.Engagement_Type__c
+        WHEN 'EMAIL_OPEN'         THEN 1
+        WHEN 'EMAIL_CLICK'        THEN 3
+        WHEN 'WEBINAR_REGISTERED' THEN 5
+        WHEN 'WEBINAR_ATTENDED'   THEN 10
+        WHEN 'UNSUBSCRIBE'        THEN -10
+        ELSE 0 END)   AS engagement_score_90d__c
+FROM Investor_Engagement__dlm e
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON e.Investor_Id__c = l.SourceRecordId__c
+JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
+WHERE e.Engagement_Timestamp__c &gt;= CURRENT_DATE - INTERVAL '90' DAY   -- check Hyper date syntax
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>Differences from the BigQuery version: the CI uses the real current date, so values change daily. Investors with no events produce <b>no CI row</b> rather than a 0, so a segment rule "score &lt; 10" won't find them. Handle "no engagement" with a separate rule (see Dormant Investors). In Option A, email events come from Marketing Cloud into <code>ssot__EmailEngagement__dlm</code>, and you would union or score both engagement DMOs.</p>
+  </div></details>
+
+  <h3 id="sqlx-i08">I8 · Dormant investors</h3>
+  <p><b>Problem.</b> Find investors whose most recent engagement was more than 90 days before 2026-12-01, or who have never engaged.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>DECLARE as_of DATE DEFAULT DATE '2026-12-01';
+
+SELECT i.investor_id,
+       MAX(DATE(e.engagement_timestamp))                         AS last_engagement,
+       DATE_DIFF(as_of, MAX(DATE(e.engagement_timestamp)), DAY)  AS days_since
+FROM `am360-demo.am360_raw.investors` i
+LEFT JOIN `am360-demo.am360_raw.engagements` e USING (investor_id)
+GROUP BY i.investor_id
+HAVING MAX(DATE(e.engagement_timestamp)) IS NULL
+    OR MAX(DATE(e.engagement_timestamp)) &lt; DATE_SUB(as_of, INTERVAL 90 DAY)
+ORDER BY days_since DESC;</code></pre>
+  <p><b>Explanation.</b> Find the latest event per investor with MAX, then keep investors whose latest event is too old or missing. Should you count EMAIL_SENT as engagement? No. A send is something <i>we</i> did, not something the investor did. Filter sends out if your table contains them, and agree that definition with the business.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th>last_engagement</th><th class="num">days_since</th></tr></thead><tbody><tr><td>INV-000207</td><td>2026-07-14</td><td class="num">140</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>In the segment builder, Dormant Investors is usually built as an <b>exclusion</b>: include all investors, then exclude anyone with an engagement event in the last 90 days. Alternatively, use a CI measure <code>MAX(event time)</code> and filter on it. Exclusion handles "never engaged" automatically.</p>
+  </div></details>
+
+  <h3 id="sqlx-i09">I9 · Unresolved high-priority service cases</h3>
+  <p><b>Problem.</b> List investors with an unresolved case of priority HIGH or CRITICAL, with the investor's name.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT i.investor_id,
+       COALESCE(i.organization_name, CONCAT(i.first_name, ' ', i.last_name)) AS investor_name,
+       s.case_number, s.priority, s.case_status, DATE(s.opened_at) AS opened
+FROM `am360-demo.am360_raw.investor_service_history` s
+JOIN `am360-demo.am360_raw.investors` i USING (investor_id)
+WHERE s.case_status != 'CLOSED'
+  AND s.priority IN ('HIGH', 'CRITICAL')
+ORDER BY CASE s.priority WHEN 'CRITICAL' THEN 1 ELSE 2 END, s.opened_at;</code></pre>
+  <p><b>Explanation.</b> A CASE expression in ORDER BY lets you sort by business importance instead of alphabetical order. COALESCE picks the organization name for institutions and the personal name for individuals.</p>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>investor_name</th><th>case_number</th><th>priority</th><th>status</th><th>opened</th></tr></thead><tbody>
+  <tr><td>Nordlicht Pensionskasse AG</td><td>CS-00001302</td><td>CRITICAL</td><td>ESCALATED</td><td>—</td></tr>
+  <tr><td>John Smith</td><td>CS-00001234</td><td>HIGH</td><td>ESCALATED</td><td>2026-11-12</td></tr></tbody></table></div>
+  <p class="qa-label">Data 360 equivalent: Open Service Case Count CI</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>SELECT u.ssot__Id__c AS unified_individual_id__c,
+       COUNT(c.ssot__Id__c) AS open_case_count__c,
+       SUM(CASE WHEN c.ssot__CasePriority__c IN ('HIGH','CRITICAL') THEN 1 ELSE 0 END) AS open_high_case_count__c
+FROM ssot__Case__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON c.Investor_Id__c = l.SourceRecordId__c   -- or the Contact id in Option A
+JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
+WHERE c.ssot__CaseStatus__c != 'CLOSED'      -- confirm status/priority field names and values in your org
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>John: open_case_count 1, open_high_case_count 1. This feeds the Service-Risk segment and Data Action 2. Data Action 2 requires CRITICAL, so it fires for Nordlicht but not for John.</p>
+  </div></details>
+
+  <h3 id="sqlx-i10">I10 · Upcoming fund maturities (within 120 days)</h3>
+  <p><b>Problem.</b> For each investor, find the nearest maturity date of any ACTIVE commitment and flag investors where that date is within 120 days.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>DECLARE as_of DATE DEFAULT DATE '2026-12-01';
+
+SELECT c.investor_id,
+       MIN(f.maturity_date)                          AS nearest_maturity,
+       DATE_DIFF(MIN(f.maturity_date), as_of, DAY)   AS days_to_maturity
+FROM `am360-demo.am360_raw.commitments` c
+JOIN `am360-demo.am360_raw.funds` f USING (fund_id)
+WHERE c.commitment_status = 'ACTIVE'
+  AND f.maturity_date &gt;= as_of                     -- ignore matured funds
+GROUP BY c.investor_id
+HAVING DATE_DIFF(MIN(f.maturity_date), as_of, DAY) &lt;= 120
+ORDER BY days_to_maturity;</code></pre>
+  <p><b>Explanation.</b> <code>DATE_DIFF(later, earlier, DAY)</code> returns whole days: 1 December 2026 to 15 March 2027 is 30 + 31 + 28 + 15 = <b>104</b>. The SPEC stores maturity on both the fund and the commitment. Here we use the fund's date. If commitment-level maturities can differ, decide which one the business means.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th>nearest_maturity</th><th class="num">days_to_maturity</th></tr></thead><tbody><tr><td>INV-000123</td><td>2027-03-15</td><td class="num">104</td></tr><tr><td>INV-000318</td><td>2027-03-15</td><td class="num">104</td></tr></tbody></table></div>
+  <p class="qa-label">Data 360 equivalent: Upcoming Fund Maturity CI</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate date functions in org"><code>SELECT u.ssot__Id__c           AS unified_individual_id__c,
+       MIN(f.Maturity_Date__c)   AS nearest_maturity_date__c
+FROM Investment_Commitment__dlm c
+JOIN Fund__dlm f                          ON c.Fund_Id__c = f.Fund_Id__c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON c.Investor_Id__c = l.SourceRecordId__c
+JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
+WHERE c.Commitment_Status__c = 'ACTIVE'
+  AND f.Maturity_Date__c &gt;= CURRENT_DATE
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>Store the <b>date</b> in the CI, not "days to maturity". The segment then applies a relative-date rule ("is within the next 120 days"), so the value stays correct between CI refreshes. Check whether your segment builder exposes MIN of a date as a usable measure; if it doesn't, apply the date filter directly on the related Fund attribute.</p>
+  </div></details>
+
+  <h3 id="sqlx-i11">I11 · Unfunded commitment per commitment</h3>
+  <p><b>Problem.</b> For John, calculate the unfunded amount per commitment: commitment − paid-in, where paid-in = settled contributions − settled reversals. Redemptions do <i>not</i> restore unfunded capital.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>WITH paid_in AS (
+  SELECT commitment_id,
+         SUM(CASE WHEN transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION') THEN amount
+                  WHEN transaction_type = 'REVERSAL' THEN -amount
+                  ELSE 0 END) AS paid_in
+  FROM `am360-demo.am360_raw.transactions`
+  WHERE transaction_status = 'SETTLED'
+  GROUP BY commitment_id
+)
+SELECT c.commitment_id, c.fund_id, c.commitment_amount,
+       COALESCE(p.paid_in, 0)                       AS paid_in,
+       c.commitment_amount - COALESCE(p.paid_in, 0) AS unfunded
+FROM `am360-demo.am360_raw.commitments` c
+LEFT JOIN paid_in p USING (commitment_id)
+WHERE c.investor_id = 'INV-000123'
+ORDER BY c.commitment_id;</code></pre>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>commitment_id</th><th>fund_id</th><th class="num">commitment</th><th class="num">paid_in</th><th class="num">unfunded</th></tr></thead><tbody>
+  <tr><td>CMT-0451</td><td>FND-PE-01</td><td class="num">1,000,000</td><td class="num">650,000</td><td class="num">350,000</td></tr>
+  <tr><td>CMT-0452</td><td>FND-INF-02</td><td class="num">600,000</td><td class="num">300,000</td><td class="num">300,000</td></tr>
+  <tr><td>CMT-0453</td><td>FND-RE-03</td><td class="num">400,000</td><td class="num">400,000</td><td class="num">0</td></tr>
+  <tr><td colspan="2"><b>Total</b></td><td class="num"><b>2,000,000</b></td><td class="num"><b>1,350,000</b></td><td class="num"><b>650,000</b></td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>This is the clearest way to explain the difference between commitment and investment in an interview. John has <b>committed</b> €2M, <b>paid in</b> €1.35M, has a <b>net invested</b> amount of €1.3M after his €50k redemption, and has <b>€650k still callable</b>. Each figure can be its own CI measure.</p>
+  </div></details>
+
+  <h3 id="sqlx-i12">I12 · Open case count per investor, including zero</h3>
+  <p><b>Problem.</b> Return every investor with their count of open cases, showing 0 for investors with none.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT i.investor_id,
+       COUNT(s.case_id) AS open_case_count     -- COUNT(column) ignores NULLs
+FROM `am360-demo.am360_raw.investors` i
+LEFT JOIN `am360-demo.am360_raw.investor_service_history` s
+       ON s.investor_id = i.investor_id
+      AND s.case_status != 'CLOSED'            -- filter in ON, not WHERE!
+GROUP BY i.investor_id
+ORDER BY open_case_count DESC;</code></pre>
+  <p><b>Explanation.</b> This is a classic trap. If you put <code>s.case_status != 'CLOSED'</code> in the <b>WHERE</b> clause, the NULL rows created by the LEFT JOIN fail the test, investors with no cases disappear, and the LEFT JOIN quietly becomes an INNER JOIN. Put conditions on the optional table in the <b>ON</b> clause. Also use <code>COUNT(s.case_id)</code> rather than <code>COUNT(*)</code>, because <code>COUNT(*)</code> would count the NULL row as 1.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">open_case_count</th></tr></thead><tbody><tr><td>INV-000123</td><td class="num">1</td></tr><tr><td>INV-000452</td><td class="num">1</td></tr><tr><td>INV-000207</td><td class="num">0</td></tr><tr><td>INV-000318</td><td class="num">0</td></tr><tr><td>INV-000509</td><td class="num">0</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>A CI built from Case rows has no row for investors without cases. In segments, model "has no open cases" as an exclusion, not as "count = 0".</p>
+  </div></details>
+
+  <h2 id="sqlx-advanced">Advanced exercises (A1–A12)</h2>
+  <p>These cover window functions, CTE pipelines, self-joins, deduplication, data-quality profiling and multi-metric summaries. Window functions are taught here in <b>BigQuery</b>. Don't assume they work in Calculated Insights.</p>
+
+  <h3 id="sqlx-a01">A1 · Rank investors by total commitment</h3>
+  <p><b>Problem.</b> Rank all investors by total ACTIVE commitment. Equal totals should share a rank.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>WITH totals AS (
+  SELECT investor_id, SUM(commitment_amount) AS total_commitment
+  FROM `am360-demo.am360_raw.commitments`
+  WHERE commitment_status = 'ACTIVE'
+  GROUP BY investor_id
+)
+SELECT investor_id, total_commitment,
+       RANK()       OVER (ORDER BY total_commitment DESC) AS rnk,
+       DENSE_RANK() OVER (ORDER BY total_commitment DESC) AS dense_rnk,
+       ROW_NUMBER() OVER (ORDER BY total_commitment DESC) AS row_num
+FROM totals
+ORDER BY rnk;</code></pre>
+  <p><b>Explanation.</b> Window functions calculate a value for each row using other rows, without collapsing them the way GROUP BY does. <code>RANK</code> leaves gaps after ties (1, 2, 2, 4), <code>DENSE_RANK</code> doesn't (1, 2, 2, 3), and <code>ROW_NUMBER</code> always gives unique numbers.</p>
+  <p class="qa-label">Expected output (cast only)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">total_commitment</th><th class="num">rank (cast)</th></tr></thead><tbody>
+  <tr><td>INV-000452</td><td class="num">25,000,000</td><td class="num">1</td></tr><tr><td>INV-000123</td><td class="num">2,000,000</td><td class="num">2</td></tr><tr><td>INV-000318</td><td class="num">1,200,000</td><td class="num">3</td></tr><tr><td>INV-000207</td><td class="num">750,000</td><td class="num">4</td></tr><tr><td>INV-000509</td><td class="num">300,000</td><td class="num">5</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>Window-function support in Calculated Insights is not confirmed. Don't promise a "rank" CI in an interview. Instead, store the total as a CI measure and rank where it is consumed: segment sort order, a CRM report, the LWC, or upstream in BigQuery before ingestion. If ranking really has to live in Data 360, prototype it in Query Editor first and check the documentation.</p>
+  </div></details>
+
+  <h3 id="sqlx-a02">A2 · Monthly investment trend</h3>
+  <p><b>Problem.</b> Show John Smith's settled net cash flow into funds by month (contributions minus reversals minus redemptions).</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT DATE_TRUNC(transaction_date, MONTH) AS month,
+       SUM(CASE WHEN transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION') THEN amount
+                WHEN transaction_type IN ('REVERSAL','REDEMPTION')       THEN -amount
+                ELSE 0 END) AS net_flow
+FROM `am360-demo.am360_raw.transactions`
+WHERE investor_id = 'INV-000123'
+  AND transaction_status = 'SETTLED'
+GROUP BY month
+HAVING net_flow != 0 OR COUNT(*) &gt; 0
+ORDER BY month;</code></pre>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>month</th><th class="num">net_flow</th><th>note</th></tr></thead><tbody>
+  <tr><td>2024-11-01</td><td class="num">400,000</td><td>RE-03 subscription</td></tr>
+  <tr><td>2025-02-01</td><td class="num">400,000</td><td>PE-01 call</td></tr>
+  <tr><td>2025-04-01</td><td class="num">300,000</td><td>INF-02 call</td></tr>
+  <tr><td>2025-09-01</td><td class="num">250,000</td><td>PE-01 call</td></tr>
+  <tr><td>2026-03-01</td><td class="num">0</td><td>call + reversal cancel out</td></tr>
+  <tr><td>2026-06-01</td><td class="num">0</td><td>distribution only (not a flow into funds)</td></tr>
+  <tr><td>2026-08-01</td><td class="num">−50,000</td><td>RE-03 redemption</td></tr></tbody></table></div>
+  <p>The sum of the column is €1,300,000, which matches Net Invested Amount. <code>DATE_TRUNC(date, MONTH)</code> is BigQuery's argument order; the PostgreSQL/Hyper style is <code>DATE_TRUNC('month', date)</code>.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>A month dimension in a CI is possible (a dimension can be a truncated date), but per-month trend analysis normally belongs in CRM Analytics, Tableau or BigQuery rather than in a profile-level CI. CIs are designed to produce attributes per profile.</p>
+  </div></details>
+
+  <h3 id="sqlx-a03">A3 · Running total of net invested</h3>
+  <p><b>Problem.</b> Using the monthly flows from A2, show a running total of John's net invested amount.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>WITH monthly AS (
+  SELECT DATE_TRUNC(transaction_date, MONTH) AS month,
+         SUM(CASE WHEN transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION') THEN amount
+                  WHEN transaction_type IN ('REVERSAL','REDEMPTION')       THEN -amount
+                  ELSE 0 END) AS net_flow
+  FROM `am360-demo.am360_raw.transactions`
+  WHERE investor_id = 'INV-000123' AND transaction_status = 'SETTLED'
+  GROUP BY month
+)
+SELECT month, net_flow,
+       SUM(net_flow) OVER (ORDER BY month
+                           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_net_invested
+FROM monthly
+ORDER BY month;</code></pre>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>month</th><th class="num">net_flow</th><th class="num">cumulative</th></tr></thead><tbody>
+  <tr><td>2024-11</td><td class="num">400,000</td><td class="num">400,000</td></tr><tr><td>2025-02</td><td class="num">400,000</td><td class="num">800,000</td></tr><tr><td>2025-04</td><td class="num">300,000</td><td class="num">1,100,000</td></tr><tr><td>2025-09</td><td class="num">250,000</td><td class="num">1,350,000</td></tr><tr><td>2026-03</td><td class="num">0</td><td class="num">1,350,000</td></tr><tr><td>2026-06</td><td class="num">0</td><td class="num">1,350,000</td></tr><tr><td>2026-08</td><td class="num">−50,000</td><td class="num">1,300,000</td></tr></tbody></table></div>
+  <p><b>Explanation.</b> A window <i>frame</i> (<code>ROWS BETWEEN … AND CURRENT ROW</code>) makes SUM cumulative. The final value reconciles to the CI result of €1,300,000. That reconciliation check is exactly how you validate a Calculated Insight.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>Use this query in BigQuery as the "expected value" generator in your CI test plan. Don't try to reproduce it in a CI.</p>
+  </div></details>
+
+  <h3 id="sqlx-a04">A4 · Fund diversification score (HHI)</h3>
+  <p><b>Problem.</b> Calculate each investor's diversification score as 1 − HHI, where HHI (Herfindahl–Hirschman Index) is the sum of squared commitment shares across funds.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>WITH per_fund AS (
+  SELECT investor_id, fund_id, SUM(commitment_amount) AS amt
+  FROM `am360-demo.am360_raw.commitments`
+  WHERE commitment_status = 'ACTIVE'
+  GROUP BY investor_id, fund_id
+),
+shares AS (
+  SELECT investor_id, fund_id,
+         SAFE_DIVIDE(amt, SUM(amt) OVER (PARTITION BY investor_id)) AS share
+  FROM per_fund
+)
+SELECT investor_id,
+       COUNT(*)                         AS funds,
+       ROUND(SUM(share * share), 2)     AS hhi,
+       ROUND(1 - SUM(share * share), 2) AS diversification_score
+FROM shares
+GROUP BY investor_id
+ORDER BY diversification_score DESC;</code></pre>
+  <p><b>Explanation.</b> John's shares are 1.0M/2.0M = 0.5, 0.6M/2.0M = 0.3 and 0.4M/2.0M = 0.2. HHI = 0.25 + 0.09 + 0.04 = 0.38, so the score is <b>0.62</b>. A single-fund investor scores 0. Equal splits across n funds score 1 − 1/n.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">funds</th><th class="num">hhi</th><th class="num">diversification_score</th></tr></thead><tbody>
+  <tr><td>INV-000123</td><td class="num">3</td><td class="num">0.38</td><td class="num">0.62</td></tr>
+  <tr><td>INV-000207</td><td class="num">1</td><td class="num">1.00</td><td class="num">0.00</td></tr>
+  <tr><td>INV-000509</td><td class="num">1</td><td class="num">1.00</td><td class="num">0.00</td></tr></tbody></table></div>
+  <p class="muted">Lukas's and Nordlicht's scores depend on their per-fund split, which the SPEC does not fix.</p>
+  <p class="qa-label">Data 360 equivalent: avoid the window</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate in org"><code>-- HHI = SUM(amt_f^2) / (SUM(amt_f))^2 ; needs per-fund amounts first.
+-- Approach: CI #1 aggregates per (unified individual, fund); CI #2 (or a batch data transform)
+-- aggregates those rows per individual. If commitments are one row per investor+fund,
+-- a single pass works:
+SELECT u.ssot__Id__c AS unified_individual_id__c,
+       1 - SUM(c.Commitment_Amount__c * c.Commitment_Amount__c)
+           / NULLIF(SUM(c.Commitment_Amount__c) * SUM(c.Commitment_Amount__c), 0) AS diversification_score__c
+FROM Investment_Commitment__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l ON c.Investor_Id__c = l.SourceRecordId__c
+JOIN UnifiedssotIndividualAm36__dlm u     ON l.UnifiedRecordId__c = u.ssot__Id__c
+WHERE c.Commitment_Status__c = 'ACTIVE'
+GROUP BY u.ssot__Id__c</code></pre>
+  <p>Rewriting the formula as SUM(x²)/(SUM x)² removes the need for a window function, provided each investor has only one active commitment per fund. That's a nice point to raise in an interview: you can restate a metric algebraically to fit the platform's constraints. If an investor can have several commitments to the same fund, aggregate per fund first, either in a batch data transform or in BigQuery.</p>
+  </div></details>
+
+  <h3 id="sqlx-a05">A5 · One-row Investor 360 summary</h3>
+  <p><b>Problem.</b> Produce a single row for John Smith containing total commitment, net invested, distributions, number of funds, active opportunity value, 90-day engagement score, open cases and nearest maturity. This is what the relationship manager's dashboard shows.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>DECLARE as_of DATE DEFAULT DATE '2026-12-01';
+DECLARE inv STRING DEFAULT 'INV-000123';
+
+WITH cm AS (
+  SELECT investor_id, SUM(commitment_amount) AS total_commitment,
+         COUNT(DISTINCT fund_id) AS funds
+  FROM `am360-demo.am360_raw.commitments`
+  WHERE commitment_status = 'ACTIVE' GROUP BY investor_id),
+tx AS (
+  SELECT investor_id,
+    SUM(CASE WHEN transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION') THEN amount
+             WHEN transaction_type IN ('REVERSAL','REDEMPTION') THEN -amount ELSE 0 END) AS net_invested,
+    SUM(CASE WHEN transaction_type = 'DISTRIBUTION' THEN amount ELSE 0 END)             AS distributions
+  FROM `am360-demo.am360_raw.transactions`
+  WHERE transaction_status = 'SETTLED' GROUP BY investor_id),
+op AS (
+  SELECT investor_id, SUM(amount) AS active_opp_value
+  FROM `am360-demo.am360_raw.opportunities` WHERE is_closed = FALSE GROUP BY investor_id),
+en AS (
+  SELECT investor_id,
+    SUM(CASE engagement_type WHEN 'EMAIL_OPEN' THEN 1 WHEN 'EMAIL_CLICK' THEN 3
+         WHEN 'WEBINAR_REGISTERED' THEN 5 WHEN 'WEBINAR_ATTENDED' THEN 10
+         WHEN 'UNSUBSCRIBE' THEN -10 ELSE 0 END) AS engagement_score
+  FROM `am360-demo.am360_raw.engagements`
+  WHERE DATE(engagement_timestamp) BETWEEN DATE_SUB(as_of, INTERVAL 90 DAY) AND as_of
+  GROUP BY investor_id),
+cs AS (
+  SELECT investor_id, COUNT(*) AS open_cases
+  FROM `am360-demo.am360_raw.investor_service_history`
+  WHERE case_status != 'CLOSED' GROUP BY investor_id),
+mt AS (
+  SELECT c.investor_id, MIN(f.maturity_date) AS nearest_maturity
+  FROM `am360-demo.am360_raw.commitments` c JOIN `am360-demo.am360_raw.funds` f USING (fund_id)
+  WHERE c.commitment_status = 'ACTIVE' AND f.maturity_date &gt;= as_of GROUP BY c.investor_id)
+SELECT i.investor_id, CONCAT(i.first_name,' ',i.last_name) AS name,
+       cm.total_commitment, tx.net_invested, tx.distributions, cm.funds,
+       COALESCE(op.active_opp_value,0) AS active_opp_value,
+       COALESCE(en.engagement_score,0) AS engagement_score,
+       COALESCE(cs.open_cases,0)       AS open_cases,
+       mt.nearest_maturity, DATE_DIFF(mt.nearest_maturity, as_of, DAY) AS days_to_maturity
+FROM `am360-demo.am360_raw.investors` i
+LEFT JOIN cm USING (investor_id) LEFT JOIN tx USING (investor_id)
+LEFT JOIN op USING (investor_id) LEFT JOIN en USING (investor_id)
+LEFT JOIN cs USING (investor_id) LEFT JOIN mt USING (investor_id)
+WHERE i.investor_id = inv;</code></pre>
+  <p><b>Explanation.</b> Aggregate each fact table <i>separately</i> in its own CTE, then join the one-row-per-investor results. If you join the raw fact tables together first, the rows multiply (a "fan-out"). Three commitments × nine transactions gives 27 rows, and every SUM would be inflated.</p>
+  <p class="qa-label">Expected output</p>
+  <div class="tbl"><table><thead><tr><th>total_commitment</th><th>net_invested</th><th>distributions</th><th>funds</th><th>active_opp</th><th>eng_score</th><th>open_cases</th><th>nearest_maturity</th><th>days</th></tr></thead><tbody><tr><td class="num">2,000,000</td><td class="num">1,300,000</td><td class="num">80,000</td><td class="num">3</td><td class="num">500,000</td><td class="num">33</td><td class="num">1</td><td>2027-03-15</td><td class="num">104</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>In Data 360 you don't build this as one giant CI. Each metric is its own CI (or a few related measures share one), all keyed by the unified individual ID. The combined profile is then assembled by a <b>data graph</b>, Copy Field enrichments, or the LWC's query (<a href="#l11">Level 11</a>). Separate CIs are easier to validate, refresh and reuse. Fan-out is also the top cause of inflated CI values, so mention it whenever you're asked about CI troubleshooting.</p>
+  </div></details>
+
+  <h3 id="sqlx-a06">A6 · Reversal integrity check (self-join)</h3>
+  <p><b>Problem.</b> Find REVERSAL transactions that point to a missing original, or whose amount, investor or fund doesn't match the original.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT r.transaction_id      AS reversal_id,
+       r.reverses_transaction_id,
+       o.transaction_id      AS original_found,
+       r.amount AS reversal_amount, o.amount AS original_amount,
+       CASE
+         WHEN o.transaction_id IS NULL        THEN 'ORIGINAL_MISSING'
+         WHEN r.amount != o.amount            THEN 'AMOUNT_MISMATCH'
+         WHEN r.investor_id != o.investor_id  THEN 'INVESTOR_MISMATCH'
+         WHEN r.fund_id != o.fund_id          THEN 'FUND_MISMATCH'
+         ELSE 'OK' END AS check_result
+FROM `am360-demo.am360_raw.transactions` r
+LEFT JOIN `am360-demo.am360_raw.transactions` o
+       ON o.transaction_id = r.reverses_transaction_id
+WHERE r.transaction_type = 'REVERSAL';</code></pre>
+  <p><b>Explanation.</b> A self-join joins a table to itself using two aliases. Here it checks a business rule: every reversal must exactly offset a real transaction.</p>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>reversal_id</th><th>reverses</th><th>original_found</th><th class="num">rev</th><th class="num">orig</th><th>check_result</th></tr></thead><tbody><tr><td>TXN-9006</td><td>TXN-9005</td><td>TXN-9005</td><td class="num">100,000</td><td class="num">100,000</td><td>OK</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>Run data-quality checks like this in the source, or as a validation query, <b>before</b> trusting a CI. Data 360 calculates exactly what it receives. If a reversal's original is missing, net invested will be understated, and no Data 360 setting will warn you.</p>
+  </div></details>
+
+  <h3 id="sqlx-a07">A7 · Cross-source duplicate detection (preview of identity resolution)</h3>
+  <p><b>Problem.</b> Engagement records capture the email address as typed in Marketing Cloud. Find investors whose investor email and engagement email match only <i>after</i> normalization (trim and lower-case).</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT DISTINCT i.investor_id,
+       i.email               AS investor_email,
+       e.email_address       AS engagement_email,
+       i.email = e.email_address                              AS raw_match,
+       LOWER(TRIM(i.email)) = LOWER(TRIM(e.email_address))    AS normalized_match
+FROM `am360-demo.am360_raw.investors` i
+JOIN `am360-demo.am360_raw.engagements` e USING (investor_id)
+WHERE i.email != e.email_address
+  AND LOWER(TRIM(i.email)) = LOWER(TRIM(e.email_address));</code></pre>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th>investor_email</th><th>engagement_email</th><th>raw_match</th><th>normalized_match</th></tr></thead><tbody><tr><td>INV-000123</td><td>John.Smith@Example.com</td><td>john.smith@example.com</td><td>false</td><td>true</td></tr></tbody></table></div>
+  <p class="qa-label">How this relates to Data 360</p><p>This is exactly why identity resolution offers <b>Exact Normalized</b> matching for email, phone and address. In the lab, the engagements table conveniently carries <code>investor_id</code>. In reality the Marketing Cloud record only has Subscriber Key <code>MC-SK-104577</code> and the email, and Data 360 must work out from the normalized email that it is the same person (<a href="#l5">Level 5</a>). The same applies to phone: <code>+353 1 555 0123</code> and <code>01 555 0123</code> need country-aware normalization.</p>
+  </div></details>
+
+  <h3 id="sqlx-a08">A8 · Investor Risk Indicator</h3>
+  <p><b>Problem.</b> Calculate the relationship-risk score: +2 for an open HIGH or CRITICAL case, +2 for no engagement in 90 days, +1 for a settled redemption in the last 180 days, +1 if KYC is not VERIFIED. Band the result: 0–1 LOW, 2–3 MEDIUM, ≥4 HIGH.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>DECLARE as_of DATE DEFAULT DATE '2026-12-01';
+
+WITH flags AS (
+  SELECT i.investor_id,
+    IF(EXISTS(SELECT 1 FROM `am360-demo.am360_raw.investor_service_history` s
+              WHERE s.investor_id = i.investor_id AND s.case_status != 'CLOSED'
+                AND s.priority IN ('HIGH','CRITICAL')), 2, 0)                     AS f_case,
+    IF(NOT EXISTS(SELECT 1 FROM `am360-demo.am360_raw.engagements` e
+              WHERE e.investor_id = i.investor_id
+                AND DATE(e.engagement_timestamp) &gt;= DATE_SUB(as_of, INTERVAL 90 DAY)), 2, 0) AS f_dormant,
+    IF(EXISTS(SELECT 1 FROM `am360-demo.am360_raw.transactions` t
+              WHERE t.investor_id = i.investor_id AND t.transaction_type = 'REDEMPTION'
+                AND t.transaction_status = 'SETTLED'
+                AND t.transaction_date &gt;= DATE_SUB(as_of, INTERVAL 180 DAY)), 1, 0)    AS f_redemption,
+    IF(i.kyc_status != 'VERIFIED', 1, 0)                                            AS f_kyc
+  FROM `am360-demo.am360_raw.investors` i
+)
+SELECT investor_id, f_case, f_dormant, f_redemption, f_kyc,
+       f_case + f_dormant + f_redemption + f_kyc AS risk_score,
+       CASE WHEN f_case + f_dormant + f_redemption + f_kyc &gt;= 4 THEN 'HIGH'
+            WHEN f_case + f_dormant + f_redemption + f_kyc &gt;= 2 THEN 'MEDIUM'
+            ELSE 'LOW' END AS risk_band
+FROM flags
+ORDER BY risk_score DESC;</code></pre>
+  <p><b>Explanation.</b> <code>EXISTS</code> subqueries make each flag easy to read and avoid fan-out. John's redemption on 2026-08-18 is 105 days before the as-of date, inside the 180-day window.</p>
+  <p class="qa-label">Expected output (cast; others assume KYC VERIFIED and no recent redemption)</p>
+  <div class="tbl"><table><thead><tr><th>investor</th><th class="num">case</th><th class="num">dormant</th><th class="num">redemption</th><th class="num">kyc</th><th class="num">score</th><th>band</th></tr></thead><tbody>
+  <tr><td>INV-000123 John</td><td class="num">2</td><td class="num">0</td><td class="num">1</td><td class="num">0</td><td class="num">3</td><td>MEDIUM</td></tr>
+  <tr><td>INV-000207 Maria</td><td class="num">0</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">2</td><td>MEDIUM</td></tr>
+  <tr><td>INV-000452 Nordlicht</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">2</td><td>MEDIUM</td></tr>
+  <tr><td>INV-000318 Lukas</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td>LOW</td></tr>
+  <tr><td>INV-000509 Sophie</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td>LOW</td></tr></tbody></table></div>
+  <aside class="callout warn"><p class="callout-t">Name it carefully</p><p>This is a <b>relationship and service</b> risk indicator. It is not investment risk, and it is not a suitability assessment. Say so in the requirements, in the CI description and in the Agentforce instructions.</p></aside>
+  <p class="qa-label">How this relates to Data 360</p><p>In Data 360, build the inputs as separate CI measures (open high-priority case count, last engagement date, recent redemption count) and either combine them in a final CI or score them in the segment. Keep the weights in one documented place so the business can change them without a rebuild.</p>
+  </div></details>
+
+  <h3 id="sqlx-a09">A9 · Segment membership matrix</h3>
+  <p><b>Problem.</b> Produce one row per investor with a TRUE/FALSE column for each of the six project segments. You'll use it as the expected-results sheet for segment testing.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>DECLARE as_of DATE DEFAULT DATE '2026-12-01';
+
+WITH cm AS (SELECT investor_id, SUM(commitment_amount) total, COUNT(DISTINCT fund_id) funds
+            FROM `am360-demo.am360_raw.commitments` WHERE commitment_status='ACTIVE' GROUP BY 1),
+op AS (SELECT investor_id, SUM(amount) opp FROM `am360-demo.am360_raw.opportunities`
+       WHERE is_closed = FALSE GROUP BY 1),
+en AS (SELECT investor_id,
+         SUM(IF(DATE(engagement_timestamp) &gt;= DATE_SUB(as_of, INTERVAL 90 DAY),
+           CASE engagement_type WHEN 'EMAIL_OPEN' THEN 1 WHEN 'EMAIL_CLICK' THEN 3
+             WHEN 'WEBINAR_REGISTERED' THEN 5 WHEN 'WEBINAR_ATTENDED' THEN 10
+             WHEN 'UNSUBSCRIBE' THEN -10 ELSE 0 END, 0)) score,
+         MAX(DATE(engagement_timestamp)) last_eng
+       FROM `am360-demo.am360_raw.engagements` WHERE engagement_type != 'EMAIL_SENT' GROUP BY 1),
+cs AS (SELECT investor_id, COUNT(*) hi FROM `am360-demo.am360_raw.investor_service_history`
+       WHERE case_status != 'CLOSED' AND priority IN ('HIGH','CRITICAL') GROUP BY 1),
+mt AS (SELECT c.investor_id, MIN(f.maturity_date) m FROM `am360-demo.am360_raw.commitments` c
+       JOIN `am360-demo.am360_raw.funds` f USING (fund_id)
+       WHERE c.commitment_status='ACTIVE' AND f.maturity_date &gt;= as_of GROUP BY 1)
+SELECT i.investor_id,
+  COALESCE(cm.total,0) &gt;= 1000000                                          AS high_value,
+  COALESCE(en.score,0) &gt;= 30 AND COALESCE(op.opp,0) &gt; 0                   AS high_potential,
+  en.last_eng IS NULL OR en.last_eng &lt; DATE_SUB(as_of, INTERVAL 90 DAY)     AS dormant,
+  COALESCE(cm.funds,0) &gt;= 3                                                AS diversified,
+  COALESCE(cs.hi,0) &gt; 0                                                    AS service_risk,
+  mt.m IS NOT NULL AND DATE_DIFF(mt.m, as_of, DAY) &lt;= 120                  AS maturity_candidate
+FROM `am360-demo.am360_raw.investors` i
+LEFT JOIN cm USING (investor_id) LEFT JOIN op USING (investor_id)
+LEFT JOIN en USING (investor_id) LEFT JOIN cs USING (investor_id)
+LEFT JOIN mt USING (investor_id);</code></pre>
+  <p class="qa-label">Expected output (cast)</p>
+  <div class="tbl"><table><thead><tr><th>investor</th><th>High-Value</th><th>High-Potential</th><th>Dormant</th><th>Diversified</th><th>Service-Risk</th><th>Maturity</th></tr></thead><tbody>
+  <tr><td>John Smith</td><td>✔</td><td>✔</td><td></td><td>✔</td><td>✔</td><td>✔</td></tr>
+  <tr><td>Maria Rossi</td><td></td><td></td><td>✔</td><td></td><td></td><td></td></tr>
+  <tr><td>Lukas Becker</td><td>✔</td><td></td><td></td><td>✔</td><td></td><td>✔</td></tr>
+  <tr><td>Nordlicht Pensionskasse AG</td><td>✔*</td><td></td><td></td><td>✔*</td><td>✔*</td><td></td></tr>
+  <tr><td>Sophie Martin</td><td></td><td>✔</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
+  <p class="muted">* Nordlicht qualifies in Account-based (Unified Account) segments. In Individual segments it only appears if you deliberately roll account facts down to contacts such as Anna Weber.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>Before you publish segments, agree this matrix with the business as the UAT (user acceptance testing) baseline. After publishing, compare segment membership counts and named members against it. A mismatch tells you exactly which rule or CI to investigate.</p>
+  </div></details>
+
+  <h3 id="sqlx-a10">A10 · Keep only the latest version of each record</h3>
+  <p><b>Problem.</b> A daily export appended snapshots to a staging table <code>investors_snapshots</code>, so each investor appears several times. Return only the latest row per <code>investor_id</code> based on <code>updated_at</code>.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>-- Portable version
+SELECT * EXCEPT(rn) FROM (
+  SELECT s.*, ROW_NUMBER() OVER (PARTITION BY investor_id ORDER BY updated_at DESC) AS rn
+  FROM `am360-demo.am360_raw.investors_snapshots` s)
+WHERE rn = 1;
+
+-- BigQuery shorthand with QUALIFY
+SELECT *
+FROM `am360-demo.am360_raw.investors_snapshots`
+WHERE TRUE
+QUALIFY ROW_NUMBER() OVER (PARTITION BY investor_id ORDER BY updated_at DESC) = 1;</code></pre>
+  <p><b>Explanation.</b> <code>PARTITION BY</code> restarts numbering for each investor and <code>ORDER BY updated_at DESC</code> puts the newest row first. <code>QUALIFY</code> filters on a window result, the same way HAVING filters on an aggregate. BigQuery needs a WHERE, GROUP BY or HAVING clause alongside QUALIFY, so <code>WHERE TRUE</code> is a common idiom.</p>
+  <p class="qa-label">Expected output</p><p>Exactly one row per investor. For John, the row carries his most recent <code>updated_at</code>.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>Data 360 data streams <b>upsert on the primary key</b>, so if you point a stream at a snapshot table with duplicate keys, the last record processed wins, unpredictably. Expose a deduplicated <b>view</b> to the connector, with a true primary key and a reliable <code>updated_at</code> for incremental refresh. This is one of the most valuable practical tips in the BigQuery integration.</p>
+  </div></details>
+
+  <h3 id="sqlx-a11">A11 · Gaps between engagements (LAG)</h3>
+  <p><b>Problem.</b> For John, list his non-send engagements in the last 90 days with the number of days since his previous engagement, and calculate his average gap.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>DECLARE as_of DATE DEFAULT DATE '2026-12-01';
+
+WITH ev AS (
+  SELECT engagement_id, engagement_type, engagement_timestamp,
+         LAG(engagement_timestamp) OVER (ORDER BY engagement_timestamp) AS prev_ts
+  FROM `am360-demo.am360_raw.engagements`
+  WHERE investor_id = 'INV-000123'
+    AND engagement_type != 'EMAIL_SENT'
+    AND DATE(engagement_timestamp) &gt;= DATE_SUB(as_of, INTERVAL 90 DAY)
+)
+SELECT engagement_id, engagement_type, engagement_timestamp,
+       TIMESTAMP_DIFF(engagement_timestamp, prev_ts, DAY) AS days_since_previous,
+       AVG(TIMESTAMP_DIFF(engagement_timestamp, prev_ts, DAY)) OVER () AS avg_gap_days
+FROM ev
+ORDER BY engagement_timestamp;</code></pre>
+  <p><b>Explanation.</b> <code>LAG</code> reads a value from the previous row in the window order. The first row has no previous row, so its gap is NULL, and AVG ignores NULLs. <code>OVER ()</code> with an empty window applies the average across the whole result.</p>
+  <p class="qa-label">Expected output</p><p>12 rows (6 opens, 4 clicks, 1 registration, 1 attendance). The last row is dated 2026-11-27. The exact gaps depend on the generated timestamps.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>Sequence analysis like this belongs in BigQuery or an analytics tool. If you need "events in a sliding window" inside Data 360 for real-time reactions, look at <b>streaming insights</b> instead (WINDOW aggregate, COUNT and SUM only, engagement data), which can trigger Data Actions.</p>
+  </div></details>
+
+  <h3 id="sqlx-a12">A12 · Data-quality profiling before ingestion</h3>
+  <p><b>Problem.</b> Profile the investors table. Report the null rate of email and phone, the count of invalid country codes (not two upper-case letters), duplicate emails after normalization, and individual rows missing a last name.</p>
+  <details class="qa"><summary>Show solution</summary><div class="qa-body">
+  <pre class="code" data-lang="bigquery sql"><code>SELECT
+  COUNT(*)                                                                   AS rows_total,
+  ROUND(100 * COUNTIF(email IS NULL OR TRIM(email) = '') / COUNT(*), 1)      AS pct_email_missing,
+  ROUND(100 * COUNTIF(phone IS NULL OR TRIM(phone) = '') / COUNT(*), 1)      AS pct_phone_missing,
+  COUNTIF(NOT REGEXP_CONTAINS(COALESCE(country_code,''), r'^[A-Z]{2}$'))     AS bad_country_codes,
+  COUNT(DISTINCT LOWER(TRIM(email)))                                         AS distinct_norm_emails,
+  COUNTIF(email IS NOT NULL) - COUNT(DISTINCT LOWER(TRIM(email)))            AS duplicate_email_rows,
+  COUNTIF(investor_type = 'INDIVIDUAL' AND (last_name IS NULL OR last_name = '')) AS individuals_no_last_name
+FROM `am360-demo.am360_raw.investors`;</code></pre>
+  <p><b>Explanation.</b> One aggregate pass gives a data-quality scorecard. <code>REGEXP_CONTAINS</code> is BigQuery syntax; Hyper/PostgreSQL uses <code>~</code> or <code>regexp_like</code>-style functions, so check the reference.</p>
+  <p class="qa-label">Expected output</p><p>The cast is clean. Synthetic noise from the generator should produce roughly 3% missing phones, a few lower-case country codes such as <code>de</code>, and a small number of deliberately duplicated emails, which are useful test cases for identity resolution.</p>
+  <p class="qa-label">How this relates to Data 360</p><p>Profiling is step one of any Data 360 implementation (<a href="#l10">Level 10</a>). The results decide your match rules: a high duplicate-email rate means email alone is risky, and shared mailboxes need exclusion. They also decide your transforms (country normalization) and your acceptance criteria (for example, "≥ 95% of individuals have a matchable contact point").</p>
+  </div></details>
+
+  <h2 id="sqlx-ci-checklist">Checklist: moving a BigQuery query into a Calculated Insight</h2>
+  <ul class="check">
+    <li>Replace tables with DMO API names (<code>__dlm</code>) and fields with <code>__c</code> names from the Data Model tab.</li>
+    <li>Join through the unified link object so results are keyed by the unified ID, not the source ID.</li>
+    <li>Make sure every output column is either a dimension in GROUP BY or an aggregate measure. Alias both with a <code>__c</code> suffix.</li>
+    <li>Remove window functions, <code>QUALIFY</code>, <code>SAFE_DIVIDE</code>, <code>COUNTIF</code>, <code>IF()</code> and BigQuery date functions. Rewrite them with CASE, NULLIF and Hyper date syntax.</li>
+    <li>Replace the fixed <code>as_of</code> date with the current date, and prefer storing dates over "days until" values.</li>
+    <li>Aggregate each fact separately to avoid fan-out. Prefer several small CIs over one huge one.</li>
+    <li>Run the query in Query Editor and compare John Smith's values with the BigQuery results before you save and schedule it.</li>
+    <li>Remember that profiles with no source rows get <b>no CI row</b>. Use exclusions in segments for "has none".</li>
+  </ul>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>WHERE filters rows, HAVING filters groups. Conditions on the optional side of a LEFT JOIN go in ON.</li>
+    <li>Net invested ≠ SUM(amount). Use settled status, signed types and reversals, and report distributions separately. John: committed €2.0M, paid-in €1.35M, net invested €1.3M, unfunded €650k.</li>
+    <li>Aggregate before joining to avoid fan-out.</li>
+    <li>BigQuery is GoogleSQL. Data 360 is the Hyper dialect. Every Data 360 example here is illustrative and must be tested in Query Editor.</li>
+    <li>Window functions: use them freely in BigQuery, but don't assume them in CIs.</li>
+  </ul></aside>
+
+  <h2 id="sqlx-refs">Official references</h2>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html">Data 360 SQL reference</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_a_streaming_insight_using_sql.htm&amp;language=en_US">Create a streaming insight using SQL</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Data 360 object model (__dlo, __dlm, __cio)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Data 360 limits and guidelines</a></li>
+    <li><a href="https://cloud.google.com/bigquery/docs">Google BigQuery documentation</a> (GoogleSQL functions, window functions, QUALIFY)</li>
+  </ul>
+</section>

@@ -1,0 +1,270 @@
+<section class="chapter" id="roadmap" data-group="Plan" data-num="R1" data-title="8-Week Roadmap">
+  <header class="chapter-head">
+    <div class="eyebrow">Plan · Study schedule</div>
+    <h1>Eight-Week Learning Roadmap</h1>
+    <p class="lead">A structured plan that takes a Salesforce developer, administrator or consultant from Data 360 (formerly Data Cloud) beginner to interview-ready in eight weeks, building the Asset Management 360 project as you go. Tick tasks as you finish them; your progress is saved in this browser only.</p>
+  </header>
+
+  <h2 id="roadmap-overview">How the plan works</h2>
+  <div class="grid3">
+    <div class="card"><h4>Time budget</h4><p>About 10–12 hours a week: 4 hours reading, 5 hours of labs, 1–2 hours of SQL, 1 hour of interview practice.</p></div>
+    <div class="card"><h4>Rhythm</h4><p>Read the chapter early in the week, build the lab mid-week, then answer the matching questions aloud at the end of the week.</p></div>
+    <div class="card"><h4>Evidence</h4><p>Each week ends with a short assessment. Record the result in your evidence sheet so your 0–10 self-ratings rest on facts.</p></div>
+  </div>
+  <div class="tbl"><table><thead><tr><th>Week</th><th>Theme</th><th>JD categories covered</th><th>Main lab output</th></tr></thead><tbody>
+    <tr><td class="num">1</td><td>Foundations and setup</td><td>1, 13, 14</td><td>Org access, permission sets, GCP project</td></tr>
+    <tr><td class="num">2</td><td>Data streams and ingestion</td><td>2, 11</td><td>Eight BigQuery data streams</td></tr>
+    <tr><td class="num">3</td><td>Data modelling and harmonization</td><td>3</td><td>Mapped DMOs and relationships</td></tr>
+    <tr><td class="num">4</td><td>Identity resolution</td><td>4</td><td>Ruleset AM36, John unified</td></tr>
+    <tr><td class="num">5</td><td>SQL and calculated insights</td><td>5, 6</td><td>Ten calculated insights</td></tr>
+    <tr><td class="num">6</td><td>Segmentation, activation, data actions</td><td>7, 9</td><td>Six segments, one activation, three data actions</td></tr>
+    <tr><td class="num">7</td><td>Integrations, Agentforce, business analysis</td><td>8, 9, 10, 11, 12</td><td>Enrichments, agent, LWC, BRD/TSD</td></tr>
+    <tr><td class="num">8</td><td>Advanced, end-to-end, readiness</td><td>All 14</td><td>Test report, mock interview score</td></tr>
+  </tbody></table></div>
+  <aside class="callout verify"><p class="callout-t">Org access</p><p>Some features (zero-copy federation, Marketing Cloud activation, Agentforce, extra data spaces) depend on licences, edition, region and connector. Where your org cannot run a lab, write down what you observed and why. "I couldn't enable federation in my developer org because it wasn't provisioned; here's how it would be configured" is an honest, useful interview answer.</p></aside>
+
+  <div class="week" id="roadmap-w1">
+    <h3>Week 1 · Foundations and setup</h3>
+    <p class="muted">Chapters: <a href="#l1">L1 Fundamentals</a> · <a href="#l2">L2 Architecture</a></p>
+    <h4>Topics to study</h4>
+    <p>What Data 360 is and why it exists; Customer 360 and unified profiles; data lake vs warehouse vs lakehouse vs CDP; batch vs streaming; ingestion vs zero copy; the end-to-end architecture (stream → DLO → DMO → identity resolution → insights → segments → activation/data actions); data spaces and permission sets.</p>
+    <h4>Practical implementation tasks</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w1t1" data-track="w1t1"> Read Level 1 end to end and answer every concept-card interview question aloud</label>
+      <label><input type="checkbox" id="w1t2" data-track="w1t2"> Read Level 2 and redraw the master architecture diagram from memory</label>
+      <label><input type="checkbox" id="w1t3" data-track="w1t3"> Get access to a Data 360-enabled org or Trailhead playground and record which features and connectors are visible in Setup</label>
+      <label><input type="checkbox" id="w1t4" data-track="w1t4"> Lab 1: assign Data 360 permission sets and confirm the default data space</label>
+      <label><input type="checkbox" id="w1t5" data-track="w1t5"> Create a GCP project am360-demo and BigQuery dataset am360_raw (region EU)</label>
+      <label><input type="checkbox" id="w1t6" data-track="w1t6"> Start your evidence sheet: one line per JD category, updated weekly</label>
+    </div>
+    <h4>SQL practice</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w1s1" data-track="w1s1"> SQL exercises 1–5 (SELECT, WHERE, ORDER BY, DISTINCT) in BigQuery</label>
+    </div>
+    <h4>Interview questions to complete</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w1q1" data-track="w1q1"> Question bank: all Beginner questions on Data 360 fundamentals and Architecture (filter by level = beginner). <a href="#qbank">Open question bank</a></label>
+    </div>
+    <dl class="kv">
+      <dt>Expected outcome</dt><dd>You can explain Data 360 to a non-technical stakeholder in two minutes and draw the data flow correctly.</dd>
+      <dt>Assessment</dt><dd>Explain the architecture on a whiteboard in five minutes to a peer; peer scores vocabulary and order using the Round 2 rubric in the mock interview.</dd>
+    </dl>
+  </div>
+  <div class="week" id="roadmap-w2">
+    <h3>Week 2 · Data streams and ingestion</h3>
+    <p class="muted">Chapters: <a href="#l3">L3 Data Streams &amp; Ingestion</a></p>
+    <h4>Topics to study</h4>
+    <p>Connectors (CRM, BigQuery, Snowflake, Databricks, file, Ingestion API); Profile/Engagement/Other categories; primary keys and event time; Upsert, Full Refresh, Incremental and Partial refresh modes; schedules; monitoring; schema changes; zero-copy query federation, file federation, acceleration and data sharing; entitlement and region caveats.</p>
+    <h4>Practical implementation tasks</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w2t1" data-track="w2t1"> Generate the eight synthetic tables with Python Faker (include the John Smith cast exactly as specified)</label>
+      <label><input type="checkbox" id="w2t2" data-track="w2t2"> Load the tables into BigQuery and create views v_investor_individuals and v_investor_institutions</label>
+      <label><input type="checkbox" id="w2t3" data-track="w2t3"> Lab 2: create the service account with the four least-privilege BigQuery roles and set up the connection</label>
+      <label><input type="checkbox" id="w2t4" data-track="w2t4"> Lab 3: create data streams for all eight sources with correct categories and keys</label>
+      <label><input type="checkbox" id="w2t5" data-track="w2t5"> Lab 4: validate DLO row counts against BigQuery counts; record results</label>
+      <label><input type="checkbox" id="w2t6" data-track="w2t6"> If your org allows it, compare a federated BigQuery object with an ingested one (freshness, query time); otherwise document why it was unavailable</label>
+    </div>
+    <h4>SQL practice</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w2s1" data-track="w2s1"> SQL exercises 6–10 (aggregation, GROUP BY, HAVING)</label>
+      <label><input type="checkbox" id="w2s2" data-track="w2s2"> Write a row-count reconciliation query per table</label>
+    </div>
+    <h4>Interview questions to complete</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w2q1" data-track="w2q1"> Question bank: Data streams &amp; ingestion and Zero copy &amp; federation (beginner + intermediate). <a href="#qbank">Open question bank</a></label>
+    </div>
+    <dl class="kv">
+      <dt>Expected outcome</dt><dd>You can configure a BigQuery data stream from scratch and explain each refresh mode and when it applies.</dd>
+      <dt>Assessment</dt><dd>Timed task (45 min): connect a new BigQuery table and validate it. Explain ingestion vs federation trade-offs in 2 minutes.</dd>
+    </dl>
+  </div>
+  <div class="week" id="roadmap-w3">
+    <h3>Week 3 · Data modelling and harmonization</h3>
+    <p class="muted">Chapters: <a href="#l4">L4 Data Modelling &amp; Harmonization</a></p>
+    <h4>Topics to study</h4>
+    <p>Relational modelling, keys and cardinality; normalisation; standard vs custom DMOs; Individual, Account, Contact Point Email/Phone, Party Identification; mapping one DLO to many DMOs; relationships; data quality, standardisation of dates, currency and country; institutional vs individual investors.</p>
+    <h4>Practical implementation tasks</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w3t1" data-track="w3t1"> Complete the source-to-target mapping matrix for all eight tables in your own words</label>
+      <label><input type="checkbox" id="w3t2" data-track="w3t2"> Lab 5: create custom DMOs Fund, Investment Commitment and Investment Transaction and map the DLOs</label>
+      <label><input type="checkbox" id="w3t3" data-track="w3t3"> Lab 6: configure DMO relationships and confirm cardinality</label>
+      <label><input type="checkbox" id="w3t4" data-track="w3t4"> Map institutional investors to Account with LEI in Party Identification</label>
+      <label><input type="checkbox" id="w3t5" data-track="w3t5"> Validate the harmonised model: John has 3 commitments, 9 transactions, 1 active opportunity</label>
+    </div>
+    <h4>SQL practice</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w3s1" data-track="w3s1"> SQL exercises 11–16 (INNER, LEFT, RIGHT JOINs, NULL handling)</label>
+      <label><input type="checkbox" id="w3s2" data-track="w3s2"> Find orphan commitments with no matching investor</label>
+    </div>
+    <h4>Interview questions to complete</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w3q1" data-track="w3q1"> Question bank: Data modelling &amp; harmonization (all levels). <a href="#qbank">Open question bank</a></label>
+    </div>
+    <dl class="kv">
+      <dt>Expected outcome</dt><dd>You can defend every standard-versus-custom mapping decision with a semantic reason.</dd>
+      <dt>Assessment</dt><dd>Peer review of your mapping matrix; explain why investor service history maps to Case only when semantically equivalent.</dd>
+    </dl>
+  </div>
+  <div class="week" id="roadmap-w4">
+    <h3>Week 4 · Identity resolution</h3>
+    <p class="muted">Chapters: <a href="#l5">L5 Identity Resolution</a></p>
+    <h4>Topics to study</h4>
+    <p>Identity graphs; match rules (Exact, Exact Normalized, Fuzzy) and Party Identification matching; reconciliation (Last Updated, Most Frequent, Source Priority); unified and link objects; ruleset IDs; run limits; false positives and negatives; Account rulesets; keeping institutions and their employees apart.</p>
+    <h4>Practical implementation tasks</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w4t1" data-track="w4t1"> Lab 7: build ruleset AM36 with email, phone and investor ID rules</label>
+      <label><input type="checkbox" id="w4t2" data-track="w4t2"> Confirm John Smith unifies across BigQuery, Sales Cloud and Marketing Cloud records</label>
+      <label><input type="checkbox" id="w4t3" data-track="w4t3"> Run the negative tests: shared surname, shared household phone, shared institutional mailbox</label>
+      <label><input type="checkbox" id="w4t4" data-track="w4t4"> Query the unified link object for cluster sizes and inspect the largest clusters</label>
+      <label><input type="checkbox" id="w4t5" data-track="w4t5"> Write down the exact unified object API names from your Data Model tab</label>
+    </div>
+    <h4>SQL practice</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w4s1" data-track="w4s1"> SQL exercises 17–20 (subqueries, CTEs)</label>
+      <label><input type="checkbox" id="w4s2" data-track="w4s2"> Write a query that lists source records per unified ID</label>
+    </div>
+    <h4>Interview questions to complete</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w4q1" data-track="w4q1"> Question bank: Identity resolution (all levels) plus 3 troubleshooting questions. <a href="#qbank">Open question bank</a></label>
+    </div>
+    <dl class="kv">
+      <dt>Expected outcome</dt><dd>You can configure, validate and troubleshoot identity resolution and explain over-merging risks.</dd>
+      <dt>Assessment</dt><dd>Explain matching vs reconciliation with John&#x27;s example in 3 minutes; diagnose a staged over-merge.</dd>
+    </dl>
+  </div>
+  <div class="week" id="roadmap-w5">
+    <h3>Week 5 · SQL and calculated insights</h3>
+    <p class="muted">Chapters: <a href="#l6">L6 SQL &amp; Calculated Insights</a> · <a href="#sqlx">SQL Exercises</a></p>
+    <h4>Topics to study</h4>
+    <p>SQL from SELECT to window functions (BigQuery); Data 360 SQL (Hyper dialect) rules; dimensions and measures; batch vs streaming insights; calculated insight vs data transform vs formula field; refresh schedules; the ten project metrics.</p>
+    <h4>Practical implementation tasks</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w5t1" data-track="w5t1"> Lab 8: build the ten calculated insights and confirm John&#x27;s values (€2M, €1.3M, 3 funds, 0.62, €500k, 33, 1 case, MEDIUM, 104 days)</label>
+      <label><input type="checkbox" id="w5t2" data-track="w5t2"> Lab 9: complete the SQL practice lab</label>
+      <label><input type="checkbox" id="w5t3" data-track="w5t3"> Document every metric definition in business language with the business owner&#x27;s sign-off column</label>
+      <label><input type="checkbox" id="w5t4" data-track="w5t4"> Write one batch data transform and explain why it isn&#x27;t a calculated insight</label>
+    </div>
+    <h4>SQL practice</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w5s1" data-track="w5s1"> SQL exercises 21–32 (window functions, date functions, ranking, trends)</label>
+      <label><input type="checkbox" id="w5s2" data-track="w5s2"> Timed: net invested amount per investor in under 10 minutes</label>
+    </div>
+    <h4>Interview questions to complete</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w5q1" data-track="w5q1"> Question bank: SQL and Calculated insights (all levels). <a href="#qbank">Open question bank</a></label>
+    </div>
+    <dl class="kv">
+      <dt>Expected outcome</dt><dd>You can write correct aggregation SQL, explain dialect differences, and build a calculated insight end to end.</dd>
+      <dt>Assessment</dt><dd>Mock Round 4 (SQL) with a peer; target ≥ 4 of 6.</dd>
+    </dl>
+  </div>
+  <div class="week" id="roadmap-w6">
+    <h3>Week 6 · Segmentation, activation and data actions</h3>
+    <p class="muted">Chapters: <a href="#l7">L7 Segmentation &amp; Activation</a> · <a href="#l8">L8 Data Actions &amp; Events</a></p>
+    <h4>Topics to study</h4>
+    <p>Segments on Unified Individual and Unified Account; attribute, insight and related-object criteria; standard, rapid, waterfall and real-time segments; activation targets; MCE shared data extensions and Subscriber Key; consent; data actions to Platform Events, webhooks, MCE and Kinesis; Flow; idempotency and retries.</p>
+    <h4>Practical implementation tasks</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w6t1" data-track="w6t1"> Lab 10: build the six segments and confirm expected members</label>
+      <label><input type="checkbox" id="w6t2" data-track="w6t2"> Lab 11: activate High-Potential Investors to Marketing Cloud Engagement (or a file storage target if MCE is unavailable)</label>
+      <label><input type="checkbox" id="w6t3" data-track="w6t3"> Lab 12: build the three data actions and platform-event-triggered Flows</label>
+      <label><input type="checkbox" id="w6t4" data-track="w6t4"> Test: escalate John&#x27;s case to CRITICAL and confirm data action 2 fires; revert</label>
+      <label><input type="checkbox" id="w6t5" data-track="w6t5"> Add idempotency to the follow-up task Flow (no duplicate open task within 7 days)</label>
+    </div>
+    <h4>SQL practice</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w6s1" data-track="w6s1"> Rewrite each segment&#x27;s criteria as a BigQuery query and compare membership</label>
+    </div>
+    <h4>Interview questions to complete</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w6q1" data-track="w6q1"> Question bank: Segmentation &amp; activation and Data actions (all levels). <a href="#qbank">Open question bank</a></label>
+    </div>
+    <dl class="kv">
+      <dt>Expected outcome</dt><dd>You can design an audience, activate it, and explain when to use a data action instead.</dd>
+      <dt>Assessment</dt><dd>Explain activation vs data action and Subscriber Key resolution; demo one data action end to end.</dd>
+    </dl>
+  </div>
+  <div class="week" id="roadmap-w7">
+    <h3>Week 7 · Integrations, Agentforce and business analysis</h3>
+    <p class="muted">Chapters: <a href="#l9">L9 Integrations</a> · <a href="#l10">L10 Business Analysis</a></p>
+    <h4>Topics to study</h4>
+    <p>Sales and Service Cloud connectors and starter bundles; enrichments; Marketing Cloud Engagement vs Marketing Cloud Next; Agentforce topics, actions, grounding, retrievers, data graphs and Trust Layer; BigQuery, Snowflake and Databricks patterns; requirements, user stories, acceptance criteria, BRD and TSD.</p>
+    <h4>Practical implementation tasks</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w7t1" data-track="w7t1"> Lab 13: connect Sales and Service Cloud and add copy field and related list enrichments</label>
+      <label><input type="checkbox" id="w7t2" data-track="w7t2"> Lab 14: configure the Investor Intelligence Agent with refusal instructions for investment advice</label>
+      <label><input type="checkbox" id="w7t3" data-track="w7t3"> Build the investor360Dashboard LWC (or document the enrichment-only alternative)</label>
+      <label><input type="checkbox" id="w7t4" data-track="w7t4"> Write a one-page BRD and TSD for the relationship-manager profile requirement</label>
+      <label><input type="checkbox" id="w7t5" data-track="w7t5"> Prepare a 2-minute explanation of Snowflake and Databricks patterns that clearly says it is conceptual</label>
+    </div>
+    <h4>SQL practice</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w7s1" data-track="w7s1"> Review all SQL exercises you got wrong</label>
+    </div>
+    <h4>Interview questions to complete</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w7q1" data-track="w7q1"> Question bank: Sales &amp; Service Cloud, Marketing Cloud, Agentforce, Snowflake/Databricks/BigQuery, Business analysis. <a href="#qbank">Open question bank</a></label>
+    </div>
+    <dl class="kv">
+      <dt>Expected outcome</dt><dd>You can position each integration and convert a business statement into a testable design.</dd>
+      <dt>Assessment</dt><dd>Mock Rounds 5 and 6 with a peer.</dd>
+    </dl>
+  </div>
+  <div class="week" id="roadmap-w8">
+    <h3>Week 8 · Advanced architecture, end-to-end and interview readiness</h3>
+    <p class="muted">Chapters: <a href="#l11">L11 End-to-End</a> · <a href="#l12">L12 Advanced</a> · <a href="#scenarios">Scenarios</a> · <a href="#mock">Mock Interview</a> · <a href="#assess">Readiness</a></p>
+    <h4>Topics to study</h4>
+    <p>The 22-step implementation sequence; data spaces, governance, consent and residency; large data volumes; monitoring; failure modes at every layer; DevOps and release; all 25 scenarios; full mock interview.</p>
+    <h4>Practical implementation tasks</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w8t1" data-track="w8t1"> Lab 15: run the end-to-end test plan and record results</label>
+      <label><input type="checkbox" id="w8t2" data-track="w8t2"> Answer all 25 scenario challenges aloud, timed at 4 minutes each</label>
+      <label><input type="checkbox" id="w8t3" data-track="w8t3"> Complete the full seven-round mock interview with a peer and score it</label>
+      <label><input type="checkbox" id="w8t4" data-track="w8t4"> Complete the readiness assessment and the self-assessment matrix</label>
+      <label><input type="checkbox" id="w8t5" data-track="w8t5"> Book the Data 360 Consultant exam if not yet certified</label>
+      <label><input type="checkbox" id="w8t6" data-track="w8t6"> Finalise your evidence sheet and rehearse the 0–10 self-ratings</label>
+    </div>
+    <h4>SQL practice</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w8s1" data-track="w8s1"> Final timed SQL assessment (see Readiness Assessment)</label>
+    </div>
+    <h4>Interview questions to complete</h4>
+    <div class="track">
+      <label><input type="checkbox" id="w8q1" data-track="w8q1"> Question bank: all Expert and Troubleshooting questions; random-question drill for 30 minutes daily. <a href="#qbank">Open question bank</a></label>
+    </div>
+    <dl class="kv">
+      <dt>Expected outcome</dt><dd>You can explain, design, implement, validate, troubleshoot and defend the solution in an interview.</dd>
+      <dt>Assessment</dt><dd>Mock interview score ≥ 40/52 and readiness score ≥ 75%.</dd>
+    </dl>
+  </div>
+  <h2 id="roadmap-assignments">Practical assignments after each level</h2>
+  <p>Use these to prove understanding without the step-by-step lab instructions. Each takes one to three hours.</p>
+  <div class="tbl"><table><thead><tr><th>After</th><th>Assignment</th><th>Deliverable</th></tr></thead><tbody>
+    <tr><td>L1</td><td>Explain Data 360 to a relationship manager who has never heard of it</td><td>One-page explainer using John Smith</td></tr>
+    <tr><td>L2</td><td>Draw the architecture with every component and the object suffix at each layer</td><td>Diagram</td></tr>
+    <tr><td>L3</td><td>Add a ninth BigQuery table (fund_valuations) and choose category, key and refresh mode</td><td>Configured stream + design note</td></tr>
+    <tr><td>L4</td><td>Model a joint account held by two individuals</td><td>Mapping and cardinality decision</td></tr>
+    <tr><td>L5</td><td>Design a test pack of 10 identity scenarios with expected outcomes</td><td>Test table</td></tr>
+    <tr><td>L6</td><td>Define and build "Capital Call Responsiveness" (days from call to settlement)</td><td>Definition + SQL + John's value</td></tr>
+    <tr><td>L7</td><td>Build a waterfall segment that prioritises Service-Risk over High-Potential</td><td>Segment + rationale</td></tr>
+    <tr><td>L8</td><td>Add retry and duplicate protection to a data action Flow</td><td>Flow design</td></tr>
+    <tr><td>L9</td><td>Write a one-page comparison of BigQuery, Snowflake and Databricks connection options</td><td>Comparison table, honest about hands-on scope</td></tr>
+    <tr><td>L10</td><td>Run a 20-minute requirements interview with a peer acting as head of investor relations</td><td>Requirements list + acceptance criteria</td></tr>
+    <tr><td>L11</td><td>Present the full solution in 15 minutes</td><td>Recorded walkthrough</td></tr>
+    <tr><td>L12</td><td>Write a runbook for the five most likely production incidents</td><td>Runbook</td></tr>
+  </tbody></table></div>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>Build the project as you learn; don't leave labs to the end.</li>
+    <li>Every week ends with a spoken assessment. Speaking is what the interview tests.</li>
+    <li>Keep the evidence sheet current; it drives honest self-ratings.</li>
+  </ul></aside>
+
+  <h2 id="roadmap-refs">Official references</h2>
+  <ul>
+    <li><a href="https://trailhead.salesforce.com/content/learn/trails/prepare-for-your-salesforce-data-360-consultant-exam">Trailhead: prepare for your Data 360 Consultant exam</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=005298940&amp;language=en_US&amp;type=1">Data 360 Consultant exam guide</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Data 360 limits and guidelines</a></li>
+    <li><a href="https://cloud.google.com/bigquery/docs">Google BigQuery documentation</a></li>
+  </ul>
+</section>

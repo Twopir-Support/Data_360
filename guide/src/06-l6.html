@@ -1,0 +1,297 @@
+<section class="chapter" id="l6" data-group="Levels" data-num="L6" data-title="SQL & Calculated Insights">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 6 · Core interview topic</div>
+    <h1>SQL and Calculated Insights</h1>
+    <p class="lead">Part A teaches SQL from zero on the Asset Management 360 BigQuery tables. Part B explains Calculated Insights (CIs), the Data 360 (formerly Data Cloud) feature that turns SQL aggregations into reusable profile metrics. Part C builds the ten project metrics end to end, with John Smith's expected values so you can check your work.</p>
+  </header>
+
+  <aside class="callout warn"><p class="callout-t">Two SQL dialects in this chapter</p><p><b>BigQuery SQL</b> (GoogleSQL) runs in BigQuery against <code>am360_raw</code>; blocks are labelled <code>bigquery sql</code>. <b>Data 360 SQL</b> runs inside Data 360 (Calculated Insights, Query Editor, Query API) on the Hyper engine dialect, against DMOs (<code>__dlm</code>) and fields (<code>__c</code>); blocks are labelled <code>data 360 sql</code> and marked <i>illustrative — validate in org</i>. They are not interchangeable. Functions such as <code>DATE_DIFF</code>, <code>SAFE_DIVIDE</code> and <code>QUALIFY</code> are BigQuery-specific.</p></aside>
+
+  <h2 id="l6-a">Part A · SQL from zero</h2>
+  <p>SQL (Structured Query Language) asks questions of tables. A query names the <b>columns</b> you want, the <b>table</b> they come from, and optional <b>filters</b>, <b>groupings</b> and <b>sort order</b>. Every example below runs against <code>am360-demo.am360_raw</code>.</p>
+
+  <h3 id="l6-select">SELECT and FROM</h3>
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id, first_name, last_name, country_code
+FROM `am360-demo.am360_raw.investors`;</code></pre>
+  <p><code>SELECT</code> lists the columns and <code>FROM</code> names the table. <code>SELECT *</code> returns every column; avoid it in production because BigQuery bills by bytes scanned per column.</p>
+
+  <h3 id="l6-where">WHERE: filtering rows</h3>
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id, first_name, last_name
+FROM `am360-demo.am360_raw.investors`
+WHERE country_code = 'IE' AND investor_type = 'INDIVIDUAL';</code></pre>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th>first_name</th><th>last_name</th></tr></thead><tbody><tr><td>INV-000123</td><td>John</td><td>Smith</td></tr></tbody></table></div>
+  <p>Comparison operators: <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>IN ('IE','DE')</code>, <code>BETWEEN a AND b</code>, <code>LIKE 'Smi%'</code>, <code>IS NULL</code>.</p>
+
+  <h3 id="l6-orderby">ORDER BY and LIMIT</h3>
+  <pre class="code" data-lang="bigquery sql"><code>SELECT commitment_id, investor_id, commitment_amount
+FROM `am360-demo.am360_raw.commitments`
+ORDER BY commitment_amount DESC
+LIMIT 5;</code></pre>
+
+  <h3 id="l6-distinct">DISTINCT</h3>
+  <pre class="code" data-lang="bigquery sql"><code>-- Which asset classes exist?
+SELECT DISTINCT asset_class FROM `am360-demo.am360_raw.funds`;</code></pre>
+  <p>Result: PRIVATE_EQUITY, INFRASTRUCTURE, REAL_ESTATE, PRIVATE_CREDIT. <code>COUNT(DISTINCT fund_id)</code> is the counting form, and it is the one used for "Number of Funds".</p>
+
+  <h3 id="l6-agg">Aggregate functions: COUNT, SUM, AVG, MIN, MAX</h3>
+  <pre class="code" data-lang="bigquery sql"><code>SELECT
+  COUNT(*)               AS commitments,
+  SUM(commitment_amount) AS total_committed,
+  AVG(commitment_amount) AS avg_commitment,
+  MIN(commitment_date)   AS first_commitment,
+  MAX(commitment_date)   AS latest_commitment
+FROM `am360-demo.am360_raw.commitments`
+WHERE investor_id = 'INV-000123';</code></pre>
+  <div class="tbl"><table><thead><tr><th class="num">commitments</th><th class="num">total_committed</th><th class="num">avg_commitment</th></tr></thead><tbody><tr><td class="num">3</td><td class="num">2,000,000</td><td class="num">666,666.67</td></tr></tbody></table></div>
+
+  <h3 id="l6-groupby">GROUP BY and HAVING</h3>
+  <p><code>GROUP BY</code> collapses rows into one row per group, and every non-aggregated column in <code>SELECT</code> must be in <code>GROUP BY</code>. <code>HAVING</code> filters <i>after</i> aggregation, whereas <code>WHERE</code> filters before.</p>
+  <pre class="code" data-lang="bigquery sql"><code>SELECT investor_id, SUM(commitment_amount) AS total_committed
+FROM `am360-demo.am360_raw.commitments`
+WHERE commitment_status = 'ACTIVE'
+GROUP BY investor_id
+HAVING SUM(commitment_amount) &gt;= 1000000
+ORDER BY total_committed DESC;</code></pre>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">total_committed</th></tr></thead><tbody>
+    <tr><td>INV-000452 (Nordlicht)</td><td class="num">25,000,000</td></tr>
+    <tr><td>INV-000123 (John)</td><td class="num">2,000,000</td></tr>
+    <tr><td>INV-000318 (Lukas)</td><td class="num">1,200,000</td></tr></tbody></table></div>
+
+  <h3 id="l6-joins">JOINs</h3>
+  <p>A join combines rows from two tables on a matching key.</p>
+  <div class="tbl"><table><thead><tr><th>Join</th><th>Returns</th><th>AM360 use</th></tr></thead><tbody>
+    <tr><td><code>INNER JOIN</code></td><td>Only rows with a match in both tables</td><td>Commitments with their fund details</td></tr>
+    <tr><td><code>LEFT JOIN</code></td><td>All rows from the left table, NULLs where there is no match</td><td>All investors, including those with no transactions</td></tr>
+    <tr><td><code>RIGHT JOIN</code></td><td>All rows from the right table</td><td>Rarely used; rewrite as LEFT JOIN for readability</td></tr>
+    <tr><td><code>FULL OUTER JOIN</code></td><td>All rows from both</td><td>Reconciling two source extracts</td></tr></tbody></table></div>
+  <pre class="code" data-lang="bigquery sql"><code>-- INNER JOIN: John's commitments with fund names
+SELECT c.commitment_id, f.fund_name, f.asset_class, c.commitment_amount
+FROM `am360-demo.am360_raw.commitments` c
+INNER JOIN `am360-demo.am360_raw.funds` f ON f.fund_id = c.fund_id
+WHERE c.investor_id = 'INV-000123';
+
+-- LEFT JOIN: investors with no transactions at all
+SELECT i.investor_id, i.first_name, i.last_name
+FROM `am360-demo.am360_raw.investors` i
+LEFT JOIN `am360-demo.am360_raw.transactions` t ON t.investor_id = i.investor_id
+WHERE t.transaction_id IS NULL;</code></pre>
+  <div class="tbl"><table><thead><tr><th>commitment_id</th><th>fund_name</th><th>asset_class</th><th class="num">commitment_amount</th></tr></thead><tbody>
+    <tr><td>CMT-0451</td><td>Aurora Private Equity Fund III</td><td>PRIVATE_EQUITY</td><td class="num">1,000,000</td></tr>
+    <tr><td>CMT-0452</td><td>Northbridge Infrastructure Fund II</td><td>INFRASTRUCTURE</td><td class="num">600,000</td></tr>
+    <tr><td>CMT-0453</td><td>Meridian Real Estate Income Fund</td><td>REAL_ESTATE</td><td class="num">400,000</td></tr></tbody></table></div>
+  <aside class="callout mistake"><p class="callout-t">Join fan-out</p><p>Joining commitments (3 rows for John) to transactions (9 rows) on investor_id and then summing <code>commitment_amount</code> counts each commitment once per matching transaction row. The result is wildly inflated. Aggregate each table to the investor level first (in CTEs), then join the aggregates. This is the most common bug in calculated insights.</p></aside>
+
+  <h3 id="l6-case">CASE expressions</h3>
+  <pre class="code" data-lang="bigquery sql"><code>-- Signed amounts: contributions positive, reversals and redemptions negative, distributions excluded
+SELECT transaction_id, transaction_type, amount,
+  CASE
+    WHEN transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION') THEN amount
+    WHEN transaction_type IN ('REVERSAL','REDEMPTION')       THEN -amount
+    ELSE 0
+  END AS net_invested_effect
+FROM `am360-demo.am360_raw.transactions`
+WHERE investor_id = 'INV-000123' AND transaction_status = 'SETTLED';</code></pre>
+  <p>Summing <code>net_invested_effect</code> for John gives 400,000 + 250,000 + 300,000 + 400,000 + 100,000 − 100,000 − 50,000 = <b>1,300,000</b>. The pending TXN-9007 is excluded by the WHERE clause, and the distribution TXN-9009 maps to 0.</p>
+
+  <h3 id="l6-null">NULL handling</h3>
+  <p><code>NULL</code> means "unknown". Any comparison with NULL is unknown, so <code>WHERE closed_at = NULL</code> returns nothing; use <code>IS NULL</code>. Aggregates ignore NULLs (<code>SUM</code> of all-NULL is NULL, not 0), so wrap them with <code>COALESCE(SUM(x), 0)</code>. <code>COUNT(*)</code> counts rows; <code>COUNT(col)</code> counts non-NULL values.</p>
+  <pre class="code" data-lang="bigquery sql"><code>SELECT i.investor_id,
+       COALESCE(SUM(o.amount), 0) AS open_pipeline
+FROM `am360-demo.am360_raw.investors` i
+LEFT JOIN `am360-demo.am360_raw.opportunities` o
+  ON o.investor_id = i.investor_id AND o.is_closed = FALSE   -- filter in ON keeps investors with no opportunity
+GROUP BY i.investor_id;</code></pre>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>Putting <code>o.is_closed = FALSE</code> in the <code>WHERE</code> clause of a LEFT JOIN silently turns it into an INNER JOIN: investors with no opportunity have <code>o.is_closed</code> NULL and are filtered out. Put filters on the right-hand table inside <code>ON</code>.</p></aside>
+
+  <h3 id="l6-subq">Subqueries</h3>
+  <pre class="code" data-lang="bigquery sql"><code>-- Investors who have at least one unresolved HIGH or CRITICAL case
+SELECT investor_id, first_name, last_name, organization_name
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_id IN (
+  SELECT investor_id FROM `am360-demo.am360_raw.investor_service_history`
+  WHERE case_status &lt;&gt; 'CLOSED' AND priority IN ('HIGH','CRITICAL')
+);</code></pre>
+  <p>Result: INV-000123 John Smith (HIGH) and INV-000452 Nordlicht Pensionskasse AG (CRITICAL).</p>
+
+  <h3 id="l6-cte">Common Table Expressions (CTEs)</h3>
+  <p>A CTE (<code>WITH name AS (...)</code>) is a named subquery. It makes multi-step logic readable and avoids fan-out by aggregating before joining.</p>
+  <pre class="code" data-lang="bigquery sql"><code>WITH commit_totals AS (
+  SELECT investor_id, SUM(commitment_amount) AS total_committed, COUNT(DISTINCT fund_id) AS funds
+  FROM `am360-demo.am360_raw.commitments`
+  WHERE commitment_status = 'ACTIVE'
+  GROUP BY investor_id
+),
+invested AS (
+  SELECT investor_id,
+         SUM(CASE WHEN transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION') THEN amount
+                  WHEN transaction_type IN ('REVERSAL','REDEMPTION') THEN -amount ELSE 0 END) AS net_invested
+  FROM `am360-demo.am360_raw.transactions`
+  WHERE transaction_status = 'SETTLED'
+  GROUP BY investor_id
+)
+SELECT c.investor_id, c.total_committed, c.funds, COALESCE(i.net_invested, 0) AS net_invested
+FROM commit_totals c
+LEFT JOIN invested i USING (investor_id)
+ORDER BY c.total_committed DESC;</code></pre>
+  <div class="tbl"><table><thead><tr><th>investor_id</th><th class="num">total_committed</th><th class="num">funds</th><th class="num">net_invested</th></tr></thead><tbody>
+    <tr><td>INV-000452</td><td class="num">25,000,000</td><td class="num">3</td><td class="num">17,500,000</td></tr>
+    <tr><td>INV-000123</td><td class="num">2,000,000</td><td class="num">3</td><td class="num">1,300,000</td></tr>
+    <tr><td>INV-000318</td><td class="num">1,200,000</td><td class="num">4</td><td class="num">980,000</td></tr>
+    <tr><td>INV-000207</td><td class="num">750,000</td><td class="num">1</td><td class="num">450,000</td></tr>
+    <tr><td>INV-000509</td><td class="num">300,000</td><td class="num">1</td><td class="num">300,000</td></tr></tbody></table></div>
+
+  <h3 id="l6-dates">Date functions (BigQuery)</h3>
+  <pre class="code" data-lang="bigquery sql"><code>SELECT
+  DATE '2026-12-01'                                           AS as_of,
+  DATE_DIFF(DATE '2027-03-15', DATE '2026-12-01', DAY)        AS days_to_maturity,   -- 104
+  DATE_SUB(DATE '2026-12-01', INTERVAL 90 DAY)                AS engagement_window_start, -- 2026-09-02
+  DATE_TRUNC(DATE '2026-11-25', MONTH)                        AS month_bucket,       -- 2026-11-01
+  EXTRACT(YEAR FROM DATE '2026-11-25')                        AS yr,                 -- 2026
+  FORMAT_DATE('%Y-%m', DATE '2026-11-25')                     AS yyyymm;             -- '2026-11'</code></pre>
+  <p>In production use <code>CURRENT_DATE()</code> instead of the literal. The literal keeps the examples reproducible for the 2026-12-01 as-of date.</p>
+
+  <h3 id="l6-window">Window functions</h3>
+  <p>A window function computes over a set of rows <i>related</i> to the current row without collapsing them: ranks, running totals, previous values. Syntax: <code>FUNCTION() OVER (PARTITION BY … ORDER BY …)</code>.</p>
+  <pre class="code" data-lang="bigquery sql"><code>-- Rank investors by total commitment, and a running total of John's contributions over time
+WITH totals AS (
+  SELECT investor_id, SUM(commitment_amount) AS total_committed
+  FROM `am360-demo.am360_raw.commitments` GROUP BY investor_id
+)
+SELECT investor_id, total_committed,
+       RANK() OVER (ORDER BY total_committed DESC) AS commitment_rank
+FROM totals;
+
+SELECT transaction_date, transaction_type, amount,
+       SUM(amount) OVER (ORDER BY transaction_date
+                         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS running_contributions
+FROM `am360-demo.am360_raw.transactions`
+WHERE investor_id = 'INV-000123' AND transaction_status = 'SETTLED'
+  AND transaction_type IN ('CAPITAL_CALL','SUBSCRIPTION');
+
+-- Latest engagement per investor with ROW_NUMBER + QUALIFY (BigQuery-specific)
+SELECT investor_id, engagement_type, engagement_timestamp
+FROM `am360-demo.am360_raw.engagements`
+QUALIFY ROW_NUMBER() OVER (PARTITION BY investor_id ORDER BY engagement_timestamp DESC) = 1;</code></pre>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Window-function support inside Calculated Insights is <b>not confirmed</b> in current documentation, so this guide does not use window functions in CI SQL. Use them in BigQuery (before ingestion), in the Query API / Query Editor where supported, or restate the logic with GROUP BY plus MAX/MIN.</p></aside>
+
+  <h3 id="l6-optimize">Query optimization basics</h3>
+  <ul>
+    <li><b>Select only the columns you need.</b> Both BigQuery and Data 360 pricing are driven by data processed.</li>
+    <li><b>Filter early</b> (WHERE before JOIN, inside CTEs). On BigQuery, <b>partition</b> big tables by date (<code>transaction_date</code>, <code>engagement_timestamp</code>) and <b>cluster</b> by <code>investor_id</code>, so filters prune storage.</li>
+    <li><b>Aggregate before joining</b> to avoid fan-out and reduce join size.</li>
+    <li><b>Avoid functions on join keys</b> (for example <code>LOWER(email) = …</code>), because they prevent pruning. Normalize once upstream.</li>
+    <li><b>Use EXISTS</b> rather than <code>IN</code> with large subqueries where the engine benefits from it.</li>
+    <li>In Data 360, keep CIs <b>narrow</b>: few dimensions, and only the DMOs you need. A CI that runs longer than about 2 hours may be terminated.</li>
+  </ul>
+  <aside class="callout revise"><p class="callout-t">Quick revision notes · SQL</p><ul><li>Clause order: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.</li><li>WHERE filters rows; HAVING filters groups.</li><li>LEFT JOIN filters belong in ON.</li><li>NULL needs IS NULL and COALESCE.</li><li>Aggregate before joining to avoid fan-out.</li><li>Window functions keep rows; GROUP BY collapses them.</li></ul></aside>
+
+  <h2 id="l6-b">Part B · Calculated Insights in Data 360</h2>
+
+  <article class="concept" id="l6-ci-what"><h3>What is a Calculated Insight?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>A Calculated Insight (CI) is a saved, scheduled SQL aggregation over DMOs that produces <b>measures</b> (numbers) grouped by <b>dimensions</b> (keys such as the Unified Individual ID). The output is a queryable object with the suffix <code>__cio</code>.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A retailer's "lifetime spend per customer" and "orders in the last 30 days", recalculated every 24 hours.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p><code>Investor_Portfolio_Metrics__cio</code> with Total Commitment, Net Invested Amount and Number of Funds per Unified Individual. John's row reads 2,000,000 · 1,300,000 · 3.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Segments, activations, copy-field enrichments, Agentforce grounding and the Investor 360 LWC (Lightning Web Component) all reuse the same governed definition instead of each recalculating it differently.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p><span class="path">Data Cloud app › Calculated Insights › New</span>, then choose <b>Create with SQL</b> or the visual <b>Insight Builder</b> (typical navigation; verify in your org).</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> When would you use a calculated insight rather than a field on the DMO?<br><b>A:</b> When the value is an aggregation across many rows or objects (sums, counts, distinct counts, scores) at the profile level, and it needs to be reused in segments, activations and enrichments on a schedule. A row-level derived value (for example a signed transaction amount) belongs in a DLO formula field or a data transform instead.</p></div>
+  </div></article>
+
+  <h3 id="l6-ci-compare">Calculated Insight vs formula field vs Data Transform</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>CRM formula field</th><th>DLO formula / Data Transform</th><th>Calculated Insight</th></tr></thead>
+    <tbody>
+      <tr><td>Where</td><td>Sales/Service object in core CRM</td><td>Data 360 data lake layer (DLO → DLO)</td><td>Data 360 on DMOs (output <code>__cio</code>)</td></tr>
+      <tr><td>Granularity</td><td>One record</td><td>Row-level reshaping: clean, join, split, append; batch transforms can also aggregate into a new DLO</td><td>Aggregated to dimensions (usually Unified Individual)</td></tr>
+      <tr><td>Timing</td><td>Computed on read</td><td>Batch (scheduled) or streaming (continuous single SQL)</td><td>Scheduled every 1/6/12/24 h or manual; streaming insights for windows</td></tr>
+      <tr><td>Output used for</td><td>Page layouts, reports</td><td>Feeding the model with clean, mappable data</td><td>Segments, activation attributes, enrichments, agents</td></tr>
+      <tr><td>AM360 example</td><td>Opportunity "Days to close"</td><td>Split investors into individual/institution DLOs; normalize phone to E.164; compute <code>net_invested_effect</code> per transaction</td><td>Net Invested Amount per investor</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"A data transform <i>prepares</i> data. It changes the shape of data in the lake before or alongside mapping, for example splitting institutions from individuals or standardizing phone numbers. A calculated insight <i>measures</i> data. It aggregates harmonized DMOs into profile-level metrics that segments and activations consume. If I need a cleaner input, I use a transform; if I need a KPI per investor, I use a CI."</p></aside>
+
+  <h3 id="l6-ci-types">Batch calculated insights and streaming insights</h3>
+  <div class="grid2">
+    <div class="card"><h4>Batch Calculated Insight</h4><ul>
+      <li>Built in SQL or the visual Insight Builder.</li>
+      <li>Runs on a schedule: every 1, 6, 12 or 24 hours, or manually.</li>
+      <li>Joins profile, engagement and other DMOs, including unified objects.</li>
+      <li>Usable in segmentation, activation and enrichments.</li>
+      <li>Limits (check current docs): about 10 dimensions, 50 measures, around 300 CIs per org, and SQL up to about 131k characters.</li></ul></div>
+    <div class="card"><h4>Streaming Insight</h4><ul>
+      <li>Engagement-category data only.</li>
+      <li>Uses a <code>WINDOW</code> aggregate (<code>window.start</code>/<code>window.end</code>), with windows from 1 minute to 24 hours.</li>
+      <li>Up to 5 measures, COUNT and SUM only.</li>
+      <li><b>Not usable in segmentation or activation.</b> Its purpose is to trigger <a href="#l8">Data Actions</a> in near real time.</li>
+      <li>AM360 use: "3+ email clicks on the Aurora Fund IV campaign within 1 hour" → alert the relationship manager.</li></ul></div>
+  </div>
+
+  <h3 id="l6-ci-dims">Dimensions, measures and aggregation</h3>
+  <dl class="kv">
+    <dt>Dimension</dt><dd>A grouping key: what you are measuring <i>by</i>. For profile metrics the first dimension is the unified ID, aliased for example <code>unified_investor_id__c</code>. Other dimensions: fund ID, asset class, month.</dd>
+    <dt>Measure</dt><dd>An aggregated number: <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>. Every measure <b>must</b> be an aggregate expression.</dd>
+    <dt>Rule</dt><dd><code>GROUP BY</code> must contain every dimension. Aliases end in <code>__c</code>. Subqueries are allowed in WHERE and JOIN. In multi-currency orgs currency measures may need <code>TRY_CONVERT_CURRENCY</code>; we assume single-currency EUR.</dd>
+    <dt>Granularity tip</dt><dd>A CI with dimensions <i>investor + fund</i> can't be used directly as a single value on the profile; segments then need an aggregate over it. Keep profile-level KPIs single-dimension (just the unified ID). That also makes them eligible for copy-field enrichment into CRM.</dd>
+  </dl>
+
+  <h3 id="l6-ci-pattern">The canonical CI SQL pattern</h3>
+  <p>Source facts carry <i>source</i> IDs such as <code>Investor_Id__c = 'INV-000123'</code>. To aggregate per real person, join through the unified link object to the unified individual.</p>
+  <pre class="code" data-lang="data 360 sql" data-note="illustrative — validate object and field names in org"><code>SELECT
+  ui.ssot__Id__c                    AS unified_investor_id__c,      -- dimension
+  SUM(c.Commitment_Amount__c)       AS total_commitment__c          -- measure
+FROM Investment_Commitment__dlm c
+JOIN UnifiedLinkssotIndividualAm36__dlm l
+  ON l.SourceRecordId__c = c.Investor_Id__c
+JOIN UnifiedssotIndividualAm36__dlm ui
+  ON ui.ssot__Id__c = l.UnifiedRecordId__c
+WHERE c.Commitment_Status__c = 'ACTIVE'
+GROUP BY ui.ssot__Id__c</code></pre>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><ul>
+    <li>The join key on the link object must equal the <b>Individual ID that the fact's source used</b>. Commitments carry the BigQuery investor ID, so they join to the link row whose <code>SourceRecordId__c</code> is <code>INV-000123</code>. Sales Cloud opportunities need Contact/Account ID → link object instead.</li>
+    <li>Data 360 SQL is the Hyper dialect: unquoted identifiers are lower-cased, and date functions differ from BigQuery. Check every function against the Data 360 SQL reference.</li>
+    <li>Order your schedules: ingestion → identity resolution → CIs → segments. A CI that runs before identity resolution finishes uses the previous cluster state.</li>
+  </ul></aside>
+
+  <h3 id="l6-ci-config">Configuration walkthrough</h3>
+  <ol class="steps">
+    <li><b>Check inputs</b>Confirm that the DMOs are mapped and populated (Data Explorer) and that the identity resolution ruleset has run.</li>
+    <li><b>Create</b><span class="path">Calculated Insights › New › Create with SQL</span>, then choose the data space.</li>
+    <li><b>Write and validate the SQL</b>Paste the SQL and click <b>Check Syntax</b>. Fix any unknown object or field errors, which usually mean an API name typo or a field that isn't mapped.</li>
+    <li><b>Review dimensions and measures</b>Data 360 infers them from aliases and aggregates. Confirm the data types (number vs text) and set display labels.</li>
+    <li><b>Name and schedule</b>For example "Investor Portfolio Metrics" (API <code>Investor_Portfolio_Metrics__cio</code>), every 24 hours, after the identity resolution run.</li>
+    <li><b>Activate and run</b>Save and enable. The first run populates the <code>__cio</code> object.</li>
+    <li><b>Validate</b>Query the <code>__cio</code> in Data Explorer or Query Editor for John's unified ID, and compare with the BigQuery reconciliation query in Part A.</li>
+  </ol>
+
+  <h3 id="l6-ci-segments">Using insights in segments</h3>
+  <p>In the segment canvas, CI measures appear under the insight's name in the attribute library, for example <i>Investor Portfolio Metrics › total_commitment__c ≥ 1000000</i>. The segment entity (Unified Individual) must match the CI's primary dimension. Segments read the latest completed CI run, so refresh cadence matters: a 24-hour CI feeding a 12-hour segment adds no freshness. Streaming insights cannot be used in segments.</p>
+
+  <h3 id="l6-dialects">BigQuery SQL vs Data 360 SQL</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Aspect</th><th>BigQuery SQL (GoogleSQL)</th><th>Data 360 SQL (Hyper dialect)</th></tr></thead>
+    <tbody>
+      <tr><td>Objects</td><td><code>`project.dataset.table`</code></td><td>DMOs <code>Name__dlm</code>, DLOs <code>Name__dlo</code>, CIs <code>Name__cio</code></td></tr>
+      <tr><td>Columns</td><td>snake_case source columns</td><td>API names: <code>ssot__FirstName__c</code>, <code>Commitment_Amount__c</code></td></tr>
+      <tr><td>Identifier case</td><td>Column names are case-insensitive</td><td>Unquoted identifiers are lower-cased; quote when needed</td></tr>
+      <tr><td>Date difference</td><td><code>DATE_DIFF(d1, d2, DAY)</code></td><td>Different function names and argument order. Check the reference (Hyper supports <code>DATEDIFF</code>-style and interval arithmetic); validate in org</td></tr>
+      <tr><td>Safe division</td><td><code>SAFE_DIVIDE(a,b)</code></td><td><code>a / NULLIF(b,0)</code></td></tr>
+      <tr><td>QUALIFY</td><td>Supported</td><td>Not supported; use a GROUP BY with MAX/MIN</td></tr>
+      <tr><td>Window functions</td><td>Fully supported</td><td>Not confirmed inside CIs; avoid there</td></tr>
+      <tr><td>Output rules</td><td>Any result shape</td><td>CI: aggregated measures plus GROUP BY dimensions, aliases ending <code>__c</code></td></tr>
+      <tr><td>Purpose here</td><td>Profiling, exercises, upstream prep</td><td>Production profile metrics</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="l6-ci-trouble">Troubleshooting calculated insights</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Syntax check fails: unknown field</td><td>Wrong API name, or field not mapped on the DMO</td><td>Copy names from Data Model / Data Explorer and map the field</td></tr>
+      <tr><td>"Measure must be aggregated"</td><td>Non-aggregated numeric column in SELECT</td><td>Wrap it in SUM/MAX or move it into GROUP BY as a dimension</td></tr>
+      <tr><td>Totals inflated (John shows €6,000,000)</td><td>Join fan-out: commitments joined to transactions before aggregating</td><td>Aggregate in subqueries per investor, then join</td></tr>
+      <tr><td>John missing from CI output</td><td>Identity resolution hasn't run, or the link join uses the wrong source ID</td><td>Query the link object for INV-000123; fix the join key</td></tr>
+      <tr><td>John appears twice</td><td>Grouping by source ID instead of unified ID, or an under-merge</td><td>Group by unified ID; review the ruleset</td></tr>
+      <tr><td>Values stale</td><td>Schedule order wrong, or the CI is disabled</td><td>Check run history and align schedules</td></tr>
+      <tr><td>Run terminated</td><td>Exceeded about 2 hours</td><td>Narrow joins, pre-aggregate with a batch transform, split the CI</td></tr>
+      <tr><td>Can't select the CI in a segment</td><td>Dimension isn't the segment entity's ID, or it is a streaming insight</td><td>Rebuild with a unified ID dimension; use a batch CI</td></tr>
+    </tbody>
+  </table></div>

@@ -83,3 +83,209 @@
     <div class="field"><span class="k">Where it is configured</span><p>Data 360 › Identity Resolutions, which creates the Unified Individual and Unified Link objects. Results can be inspected in Profile Explorer and Data Explorer.</p></div>
     <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> Does identity resolution merge or delete the source records?<br><b>A:</b> No. Source records stay unchanged in their DLOs and DMOs. Identity resolution creates new unified objects, a Unified Individual plus a Unified Link object that maps each source record ID to the unified ID. Reconciliation rules decide which source value appears on the unified profile. That's why you can rerun or change rules without losing data.</p></div>
   </div></article>
+
+  <h2 id="l1-compare">How Data 360 differs from what you already know</h2>
+
+  <article class="concept" id="l1-vs-crm"><h3>Data 360 versus a traditional Salesforce CRM</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>CRM (Sales Cloud, Service Cloud) is where people <em>do work</em>: create opportunities, update cases, log calls. Data 360 is where data from many systems is <em>combined and analysed</em> at scale. CRM records are edited by users; Data 360 objects are mostly populated by pipelines and are read-heavy.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>CRM is the shop counter where each sale is recorded. Data 360 is the back office that combines the counter, the website, the warehouse and the loyalty card to understand each customer.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Priya edits <code>OPP-7781</code> (the €500,000 top-up) in Sales Cloud. Data 360 ingests that Opportunity through the CRM connector, combines it with BigQuery commitments, and sends back a computed "Total Active Opportunity Value" and a follow-up signal.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>A common design mistake is trying to make Data 360 the system where users edit records. It is not a transactional CRM replacement.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>CRM objects are set up in Object Manager. Data 360 objects are set up in the Data 360 app (Data Streams, Data Model). The two meet through the Salesforce CRM connector and enrichments.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> How is Data 360 different from Sales Cloud?<br><b>A:</b> Sales Cloud is a transactional system of engagement. Users create and edit records under sharing rules, at record-level volumes. Data 360 is a data platform on a lakehouse architecture. It ingests or federates high volumes from many sources, harmonises them to a canonical model, resolves identities and computes insights and segments. The two complement each other: CRM data flows into Data 360 through the CRM connector, and insights flow back through copy-field and related-list enrichments, data actions and Agentforce.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-vs-dw"><h3>Data 360 versus a data warehouse</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>A data warehouse such as BigQuery, Snowflake or Redshift stores cleaned, structured data for reporting and analytics, owned by data engineering teams. Data 360 has warehouse-like storage underneath, but it adds customer-specific features: a customer data model, identity resolution, consent, segmentation, activation and native use inside Salesforce apps and AI.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>The warehouse answers "what were sales by region last quarter?". Data 360 answers "which customers should get this offer right now, and push them to the email tool."</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>BigQuery remains MCC's analytics warehouse and the system of record for fund transactions. Data 360 does not replace it. It reads from it, through ingestion or zero-copy federation, to power RM-facing and marketing use cases.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Clients often ask "we already have Snowflake, why do we need Data 360?". The answer is activation and action inside Salesforce, not storage.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>The warehouse is configured in its own cloud console, for example Google Cloud for BigQuery. The connection is configured in Data 360 through the BigQuery, Snowflake or Databricks connectors (see <a href="#l3">Level 3</a>).</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> The client already has a Snowflake warehouse. Isn't Data 360 redundant?<br><b>A:</b> Not if the goal is to act on customer data inside Salesforce. Snowflake stays the analytics platform. Data 360 can federate Snowflake tables with zero copy, so there's no duplicate pipeline, and combine them with CRM and marketing data under a customer model. It resolves identities and makes the result usable in segments, activations, data actions, CRM pages and Agentforce. It can also share unified data back to Snowflake. I'd position them as complementary, and decide per dataset whether to federate or ingest.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-lakes"><h3>Data lake, data warehouse, data lakehouse and CDP</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>A <b>data lake</b> stores raw files of any format cheaply. A <b>data warehouse</b> stores structured, modelled tables for SQL analytics. A <b>data lakehouse</b> combines the two: open file formats in cheap storage, plus table features such as schemas, transactions and SQL. A <b>CDP</b> (Customer Data Platform) is an application focused on customer profiles, unification and activation.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>Lake: a bucket of website clickstream logs. Warehouse: a finance reporting schema. Lakehouse: Databricks or Iceberg tables over cloud storage. CDP: a marketing team's customer profile and audience tool.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>MCC's BigQuery is a warehouse. Data 360 is built on a lakehouse architecture (its DLOs are lake objects), and it provides CDP capabilities such as Unified Individual, segments and activation, plus Salesforce-native actions.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Interviewers use this to see if you can position Data 360 accurately: it is more than a classic CDP because it is embedded in the Salesforce platform and supports zero copy.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>Conceptual. See the comparison table below.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> Is Data 360 a CDP, a data lake or a warehouse?<br><b>A:</b> It started as Salesforce's CDP and still has full CDP capabilities: profile unification, segmentation and activation. Technically it runs on a lakehouse architecture, with raw data in Data Lake Objects and modelled data in DMOs. Through zero copy it also federates with external warehouses and lakehouses. So I describe it as the customer data platform layer of Salesforce, built on lakehouse storage, rather than a general-purpose warehouse.</p></div>
+  </div></article>
+
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Data lake</th><th>Data warehouse</th><th>Data lakehouse</th><th>CDP / Data 360</th></tr></thead>
+    <tbody>
+      <tr><td><b>Main purpose</b></td><td>Cheap storage of raw data</td><td>Reporting and BI on modelled data</td><td>Analytics and AI on open, governed tables</td><td>Unified customer profiles and activation</td></tr>
+      <tr><td><b>Data shape</b></td><td>Any: files, JSON, images</td><td>Structured tables, fixed schema</td><td>Structured and semi-structured tables over files</td><td>Customer-centred model (Individual, contact points, engagement)</td></tr>
+      <tr><td><b>Typical users</b></td><td>Data engineers, data scientists</td><td>Analysts, finance</td><td>Engineers, analysts, ML teams</td><td>Marketers, sales/service teams, admins, AI agents</td></tr>
+      <tr><td><b>Identity resolution</b></td><td>No</td><td>Custom-built</td><td>Custom-built</td><td>Built in (match and reconciliation rules)</td></tr>
+      <tr><td><b>Activation to channels</b></td><td>No</td><td>Via reverse-ETL tools</td><td>Via reverse-ETL tools</td><td>Built in (activation targets, data actions)</td></tr>
+      <tr><td><b>Examples</b></td><td>Amazon S3, Google Cloud Storage</td><td>BigQuery, Snowflake, Redshift</td><td>Databricks, Iceberg-based platforms</td><td>Salesforce Data 360</td></tr>
+      <tr><td><b>Role in AM360</b></td><td>Not used</td><td>BigQuery <code>am360_raw</code> (system of record for investments)</td><td>Concept only; Data 360's storage layer</td><td>Unified investor profile, segments, actions</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="l1-data">Data basics</h2>
+
+  <article class="concept" id="l1-sources"><h3>What are source systems?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>A source system is any application or database where data is originally created or kept, such as a CRM, an email platform, a warehouse or a file drop. Data 360 reads from sources; it rarely is the source itself.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>An online shop's order database, its email tool and its call-centre software are three source systems.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Four sources: BigQuery (investors, funds, commitments, transactions), Sales Cloud (accounts, contacts, opportunities), Service Cloud (cases), and Marketing Cloud Engagement (campaign sends, opens, clicks). In the BigQuery-only lab (Option B), BigQuery also holds synthetic copies of opportunities, campaigns, engagements and service history.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>For every field you need to know its system of record, meaning which source owns the truth. Getting this wrong causes double counting, for example ingesting opportunities from both Sales Cloud and BigQuery.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>Connections are set up in <span class="path">Data Cloud Setup › Connectors</span> (some orgs label it "Other Connectors"), and the CRM org connection in <span class="path">Data Cloud Setup › Salesforce CRM</span>. Data streams then read from those connections.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> How do you decide which source is the system of record for a field?<br><b>A:</b> I build a data inventory during discovery that lists every entity, field, owning system, update frequency and data quality. The system of record is where the business process creates and maintains the value. For example, the fund ledger owns transactions, Sales Cloud owns opportunity stage, and Marketing Cloud owns email engagement. That decision drives which stream I ingest, how I set Source Priority in reconciliation, and how I avoid double counting.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-structured"><h3>Structured, semi-structured and unstructured data</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p><b>Structured</b> data fits rows and columns with fixed types, such as a table of transactions. <b>Semi-structured</b> data has labels but a flexible shape, such as JSON or XML events. <b>Unstructured</b> data has no tabular shape, such as PDFs, emails, call transcripts and images.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>Structured: an orders table. Semi-structured: a mobile-app click event in JSON. Unstructured: a scanned contract.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Structured: BigQuery <code>transactions</code> (amount NUMERIC, transaction_date DATE). Semi-structured: webinar platform events sent as JSON through the Ingestion API. Unstructured: fund factsheets and quarterly letters in PDF, which could feed an Agentforce search index for retrieval.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Each type has a different path into Data 360. Structured data uses data streams and DMOs. JSON is flattened to fields by a schema. Unstructured content needs unstructured data handling and a search index for AI grounding.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>Data streams (structured), the Ingestion API schema (semi-structured), and the unstructured data and search index features (unstructured, licence-dependent and validated in your org).</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> How would Data 360 use a PDF fund factsheet?<br><b>A:</b> Not as a DMO row. Unstructured content is ingested as unstructured data, chunked and vectorised into a search index. An Agentforce retriever then pulls the relevant chunks to ground an answer. That's retrieval-augmented generation, or RAG. The structured investor facts, such as commitments, come from DMOs and insights instead. Feature availability depends on licences, so I'd confirm it in the target org.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-batch"><h3>What is batch processing?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Batch processing moves or computes data in scheduled chunks, for example every hour or once a day, rather than record by record as it happens.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A bank runs the nightly interest calculation for all accounts at 02:00.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>The BigQuery <code>transactions</code> data stream refreshes daily. The "Net Invested Amount" calculated insight runs every 24 hours, and the High-Value Investors segment publishes every 24 hours.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Batch is cheaper and simpler, but data is only as fresh as the last run. You must tell stakeholders the real freshness, which is stream schedule + identity resolution run + insight schedule + segment publish.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>Refresh schedule on the data stream, schedule on calculated insights (1, 6, 12 or 24 hours) and segment publish schedule.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> A stakeholder asks why a new commitment isn't in the segment yet. What do you check?<br><b>A:</b> I walk the batch chain in order. Did the BigQuery stream's last refresh include the row? Did identity resolution run after it, given that scheduled runs are at most daily? Did the calculated insight refresh after that? Did the segment publish after the insight? Each step has its own schedule, so end-to-end latency is the sum, and I'd document that latency as a non-functional requirement.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-streaming"><h3>What is streaming?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Streaming means processing data continuously, within seconds or minutes of the event happening, instead of waiting for a scheduled batch.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A fraud system checks each card swipe as it happens.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>When the webinar platform posts a <code>WEBINAR_ATTENDED</code> event through the Ingestion API's streaming pattern, Data 360 processes it within minutes. A streaming insight can count attendances in a time window and trigger a data action.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>"Real time" is often over-promised. In Data 360, streaming exists for specific paths: the CRM connector's streaming mode, Ingestion API streaming (processed roughly every 3 minutes), streaming transforms, streaming insights, data actions and real-time segments. Most of the rest is batch.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>The Ingestion API connector (streaming), CRM connector stream settings, Streaming Insights and Data Actions.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> The business wants "real-time" alerts. How do you respond?<br><b>A:</b> I first ask what latency they actually need, seconds, minutes or hours, and what action follows. For near-real-time alerts I'd use streaming ingestion, such as the Ingestion API streaming pattern or CRM streaming mode, feeding a streaming insight or a DMO change condition that triggers a data action. If an hourly batch meets the need, it's simpler and cheaper. I write the agreed latency into the non-functional requirements.</p></div>
+  </div></article>
+
+  <h2 id="l1-pipeline">The Data 360 pipeline in eight words</h2>
+  <p>The rest of this level follows the order in which data moves: <b>ingest or federate → harmonize → resolve identity → segment → activate</b>. Here is John Smith's journey at a glance.</p>
+
+  <div class="diagram">
+    <p class="diagram-t">Journey of John Smith's data</p>
+    <div class="flow nowrap">
+      <div class="node src"><b>Sources</b><small>BigQuery INV-000123 · Sales Cloud Contact 003Wx… · MC Subscriber MC-SK-104577</small></div>
+      <span class="arr">→</span>
+      <div class="node dc"><b>Ingest / federate</b><small>Data streams create DLOs (__dlo)</small></div>
+      <span class="arr">→</span>
+      <div class="node dc"><b>Harmonize</b><small>Map to DMOs: Individual, Contact Point Email, Investment_Commitment__dlm</small></div>
+      <span class="arr">→</span>
+      <div class="node dc"><b>Resolve identity</b><small>3 records → 1 Unified Individual</small></div>
+      <span class="arr">→</span>
+      <div class="node dc"><b>Insights</b><small>€2.0M committed · €1.3M net invested · score 33</small></div>
+      <span class="arr">→</span>
+      <div class="node dc"><b>Segment</b><small>High-Value, High-Potential, Diversified, Service-Risk, Maturity</small></div>
+      <span class="arr">→</span>
+      <div class="node mc"><b>Activate / act</b><small>MCE journey · RM task via data action · Agentforce answer</small></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--violet)"></i>External source</span><span><i style="background:var(--accent)"></i>Data 360</span><span><i style="background:var(--amber)"></i>Channels and actions</span></div>
+  </div>
+
+  <article class="concept" id="l1-zerocopy"><h3>What is zero-copy data federation?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Zero copy means Data 360 uses data that stays in an external platform, such as BigQuery, Snowflake or Databricks, without copying it into Data 360 storage. With <b>query federation</b>, Data 360 sends a query to the external system when it needs the data. With <b>file federation</b>, it reads open table files such as Iceberg directly from the lakehouse's storage. The reverse direction, <b>data sharing</b>, lets external platforms read Data 360 data without exporting it.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>Instead of photocopying a library book, you read it in the library. The book never leaves the shelf, and you always see the latest edition.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>MCC could federate the BigQuery <code>funds</code> table instead of ingesting it: Data 360 queries BigQuery when a segment or insight needs fund maturity dates. In the lab we <em>ingest</em> most tables and use federation as a comparison exercise (see <a href="#l3">Level 3</a>).</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>It avoids duplicate pipelines and storage, and keeps one copy of governed data. But it is <b>not available in every org</b>. It depends on licence or edition, region and connector, it consumes credits, and query performance depends on the source. Optional acceleration caches results in a DLO, which trades freshness for speed.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>Connect the external platform under <span class="path">Data Cloud Setup › Connectors</span> (connector type BigQuery, Snowflake or Databricks), then create a data stream using a federation or "zero copy" option. Labels vary by release, so validate in your org.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> What's the difference between ingestion and zero copy?<br><b>A:</b> Ingestion physically copies data into Data 360 DLOs on a refresh schedule. You get Data 360-managed storage and predictable performance, at the cost of a pipeline, duplicated storage and refresh latency. Zero-copy federation leaves data in the source and queries it live, or caches it with acceleration. That means one copy and fresher data, but it depends on source performance and availability, consumes credits on both sides, and needs licences and supported connectors. Snowflake, for example, is zero-copy only, with no batch ingestion connector. I choose per table based on volume, freshness, cost and ownership.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-ingestion"><h3>What is data ingestion?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Ingestion is copying data from a source into Data 360 storage. Each ingested source object becomes a data stream that lands in a Data Lake Object (DLO).</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>Uploading a nightly CSV of store sales into a reporting system.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>A data stream reads BigQuery <code>am360_raw.transactions</code> daily, using <code>transaction_id</code> as primary key and <code>updated_at</code> for incremental refresh, and writes into <code>am360_transactions__dlo</code>.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Ingestion choices decide freshness, cost and data quality: category (Profile, Engagement or Other, which cannot be changed later), primary key, refresh mode and schedule.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p><span class="path">Data Cloud app › Data Streams › New</span>, after the source connection exists.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> What decisions do you make when creating a data stream?<br><b>A:</b> Source and object; category (Profile, Engagement or Other), where engagement needs an immutable event-time field; primary key; record-modified field if using incremental refresh; refresh mode (upsert, full or incremental, depending on connector) and schedule; any formula fields; which data space it belongs to; and the DMO mapping after creation. Category and primary key are hard to change later, so I settle them during design.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-harmonization"><h3>What is data harmonization?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Harmonization means making data from different sources speak one language. You map each source's fields to the same standard objects and fields, and standardise formats such as dates, currencies, country codes and phone numbers.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>One system writes "Germany", another "DE", another "Deutschland". Harmonization makes them all "DE".</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>BigQuery <code>email</code>, Sales Cloud <code>Contact.Email</code> and MC email address all map to <code>ssot__ContactPointEmail__dlm.ssot__EmailAddress__c</code>. BigQuery phone <code>+353 1 555 0123</code> and CRM <code>01 555 0123</code> both map to Contact Point Phone, and Exact Normalized matching compares the normalised forms.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>You cannot match, aggregate or segment across sources until fields mean the same thing in the same format.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>The mapping canvas of each data stream (DLO → DMO), formula fields on the stream, and batch or streaming data transforms for heavier reshaping.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> What is harmonization in Data 360?<br><b>A:</b> It's mapping source DLO fields onto the Customer 360 data model, the DMOs, so that all sources share one schema. That includes standardising values such as ISO country codes, E.164 phone numbers, dates and currency. Light fixes happen in stream formula fields, and heavier reshaping, joins or splits happen in data transforms. Good harmonization is the precondition for identity resolution and correct insights.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-ir"><h3>What is identity resolution?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Identity resolution finds records from different sources that belong to the same real person or company and links them into one unified profile, using match rules ("these are the same if…") and reconciliation rules ("when they disagree, show this value").</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>A hospital recognises that "J. Smith, born 1980-02-01" from admissions and "John Smith, 1 Feb 1980" from the lab are one patient.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Rule 1, Exact Normalized email, links all three John Smith records despite the capitalised BigQuery email. Rule 2, fuzzy first name + exact last name + Exact Normalized phone, would also catch MC "Jon". Source Priority makes the CRM first name "John" win over "Jon". Full walkthrough in <a href="#l5">Level 5</a>.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Without it, John is three people: totals are split, he receives three emails, and the agent misses his open case.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p><span class="path">Data Cloud app › Identity Resolutions › New</span>. Choose the primary DMO (Individual or Account), then add match rules and reconciliation rules.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> What's the difference between match rules and reconciliation rules?<br><b>A:</b> Match rules decide <em>whether</em> records are the same entity. They're criteria such as Exact Normalized email, or fuzzy first name plus exact last name plus phone, and a ruleset has several rules OR'ed together. Reconciliation rules decide <em>which value</em> appears on the unified profile when sources disagree: Last Updated, Most Frequent or Source Priority, set per object and overridable per field. Neither changes the source records.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-segmentation"><h3>What is segmentation?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Segmentation is defining a group of profiles that meet criteria, such as "investors with ≥ €1M committed", so you can target, analyse or act on them together.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>An airline segment: "Gold members who have not flown in six months".</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>Six segments, built on the Unified Individual: High-Value (John, Lukas), High-Potential (John, Sophie), Dormant (Maria), Diversified (John, Lukas), Service-Risk (John) and Maturity Candidates (John, Lukas). Nordlicht Pensionskasse is institutional, so it appears in Account-based versions. See <a href="#l7">Level 7</a>.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Segments are how unified data turns into business action. They are what marketing, sales and data actions consume.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p><span class="path">Data Cloud app › Segments › New</span>. Choose "Segment On" (usually Unified Individual), drag attributes and calculated insights onto the canvas, then set the publish schedule.</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> What can you use as segment criteria?<br><b>A:</b> Attributes on the profile DMO (direct attributes), attributes on related DMOs through relationships, such as engagement events or commitments (related attributes), and calculated insight measures, such as Total Commitment ≥ 1,000,000. Streaming insights can't be used in segments. Segments can be Standard, Waterfall, Dynamic or Real-time, and standard segments publish every 12 or 24 hours, or rapid publish every 1 or 4 hours with limitations.</p></div>
+  </div></article>
+
+  <article class="concept" id="l1-activation"><h3>What is activation?</h3><div class="six">
+    <div class="field"><span class="k">Simple definition</span><p>Activation sends a published segment's members, with chosen attributes, to an external destination (an activation target) where they will be used: an email platform, an ad network or a file location.</p></div>
+    <div class="field"><span class="k">Real-world example</span><p>Sending "lapsed customers" with their email address and first name to the email platform for a win-back campaign.</p></div>
+    <div class="field"><span class="k">Asset Management 360 example</span><p>The Maturity Candidates segment (John, Lukas) is activated to Marketing Cloud Engagement. It lands as a Shared Data Extension with Subscriber Key, email, first name and nearest maturity date, and a Journey Builder journey sends a "your fund is approaching maturity – options and next steps" email plus an RM call reminder.</p></div>
+    <div class="field"><span class="k">Why it matters</span><p>Activation is where consent, identity keys (Subscriber Key) and data minimisation matter most, because data leaves Data 360.</p></div>
+    <div class="field"><span class="k">Where it is configured</span><p>First <span class="path">Data Cloud Setup › Activation Targets</span>, then <span class="path">Data Cloud app › Activations › New</span> (choose segment, target, contact point and attributes).</p></div>
+    <div class="field wide"><span class="k">Interview question</span><p><b>Q:</b> What's the difference between activation and a data action?<br><b>A:</b> Activation publishes segment membership, a group of profiles on a schedule, to a target such as MCE, S3 or an ad platform. A data action is event-driven. When a record change or streaming insight meets a condition, it sends a payload to a Platform Event, webhook, Marketing Cloud Engagement or Amazon Kinesis target, where Flow or another system takes the action. For example, activation sends the maturity audience to MCE daily, while a data action creates an RM task the moment John becomes high-value.</p></div>
+  </div></article>
+
+  <aside class="callout mistake">
+    <p class="callout-t">Common beginner mistakes</p>
+    <ul>
+      <li>Saying Data 360 "merges" duplicate records. It links them; sources are unchanged.</li>
+      <li>Treating zero copy and ingestion as the same thing, or assuming zero copy is in every org.</li>
+      <li>Calling everything "real time". Most of the pipeline is scheduled batch.</li>
+      <li>Thinking a data action writes CRM records by itself. It publishes an event; Flow or Apex writes the record.</li>
+      <li>Mixing up Marketing Cloud Engagement (Data Extensions, Journey Builder) with Marketing Cloud Next, which is built natively on the Salesforce Platform with Data 360 as its data layer.</li>
+    </ul>
+  </aside>
+
+  <aside class="callout interview">
+    <p class="callout-t">How to explain this in an interview</p>
+    <p>Use the pipeline sentence: "Data 360 connects sources by ingestion or zero copy, harmonises them to the Customer 360 model, resolves identities into unified profiles, enriches them with calculated insights, and puts them to work through segments, activation, data actions, CRM enrichment and Agentforce." Then give one concrete example, such as John Smith's three records becoming one profile with €2M committed and an open HIGH case.</p>
+  </aside>
+
+  <aside class="callout revise">
+    <p class="callout-t">Quick revision notes</p>
+    <ul>
+      <li>Data Cloud = Data 360 (renamed 14 Oct 2025). Certification: Salesforce Certified Data 360 Consultant.</li>
+      <li>DLO = raw landed data (<code>__dlo</code>); DMO = harmonised model (<code>__dlm</code>); calculated insight object = <code>__cio</code>.</li>
+      <li>Stream categories: Profile, Engagement (needs event-time field), Other. Category is fixed after creation.</li>
+      <li>Ingestion copies; federation queries in place; data sharing exposes Data 360 data to external platforms.</li>
+      <li>Match rules decide <em>whether</em>; reconciliation rules decide <em>which value</em>.</li>
+      <li>Segment = a group; activation = send the group to a destination; data action = react to an event.</li>
+      <li>Only specific paths are streaming; plan end-to-end latency across batch steps.</li>
+    </ul>
+  </aside>
+
+  <h2 id="l1-assignment">Practical assignment</h2>
+  <ol class="steps">
+    <li><b>Draw the journey.</b> On one page, draw John Smith's three source records and label which Data 360 component handles each step until he appears in the Maturity Candidates segment.</li>
+    <li><b>Write your 60-second pitch.</b> Explain Data 360 to a non-technical RM using the AM360 example. Record yourself and keep it under 60 seconds.</li>
+    <li><b>Classify the data.</b> For each of the eight BigQuery tables in <a href="#l4">Level 4</a>, write whether it is structured, its likely category (Profile, Engagement or Other), and whether you would ingest or federate it, with one sentence of reasoning.</li>
+    <li><b>Explore an org.</b> If you have a Data 360-enabled org (a Trailhead Playground or a Developer edition with Data 360), open the Data Cloud app and list the tabs you see. Note any that differ from this guide.</li>
+    <li><b>Answer five card questions aloud</b> without looking. Repeat the ones you hesitate on the next day.</li>
+  </ol>
+
+  <h2 id="l1-refs">Official references</h2>
+  <ul>
+    <li><a href="https://www.salesforce.com/data/guide/" target="_blank" rel="noopener">What is Data 360 (formerly Data Cloud)</a> — Salesforce</li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=005298940&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">Salesforce Certified Data 360 Consultant exam guide</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/trails/prepare-for-your-salesforce-data-360-consultant-exam" target="_blank" rel="noopener">Trailhead: Prepare for your Data 360 Consultant exam</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html" target="_blank" rel="noopener">Data 360 object model (DLO, DMO)</a></li>
+    <li><a href="https://www.salesforce.com/news/press-releases/2024/04/25/zero-copy-partner-network/" target="_blank" rel="noopener">Zero Copy Partner Network announcement</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 limits and guidelines</a></li>
+  </ul>
+</section>

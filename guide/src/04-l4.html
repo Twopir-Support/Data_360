@@ -1,0 +1,238 @@
+<section class="chapter" id="l4" data-group="Levels" data-num="L4" data-title="Data Modelling &amp; Harmonization">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 4 · Data modelling</div>
+    <h1>Data Modelling and Harmonization</h1>
+    <p class="lead">Ingestion brings data in exactly as the source shaped it. Modelling and harmonization turn it into one consistent language: an investor is an Individual or an Account, an email is a Contact Point Email, and a commitment means the same thing whichever system produced it. This chapter starts with relational basics and ends with the full Asset Management 360 source-to-target mapping.</p>
+  </header>
+
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Standard DMO names and fields in this chapter follow the Customer 360 Data Model (<code>ssot__</code> prefix). Exact field availability changes between releases. Before you finalize a mapping, check the Data Model tab in your org and the DMO mapping reference. Menu paths are typical and may vary.</p></aside>
+
+  <h2 id="l4-basics">Relational modelling fundamentals</h2>
+  <h3>Tables, rows and columns</h3>
+  <p>A <b>table</b> stores one kind of thing, such as investors. Each <b>row</b> is one instance (John Smith). Each <b>column</b> is one attribute (email, country) with a <b>data type</b> (STRING, DATE, NUMERIC, TIMESTAMP, BOOL).</p>
+
+  <h3>Primary keys and foreign keys</h3>
+  <dl class="kv">
+    <dt>Primary key (PK)</dt><dd>A column whose value uniquely identifies a row. Example: <code>investors.investor_id = 'INV-000123'</code>.</dd>
+    <dt>Foreign key (FK)</dt><dd>A column in one table that holds the PK of another, creating a relationship. Example: <code>commitments.investor_id</code> points to <code>investors.investor_id</code>.</dd>
+    <dt>Natural vs surrogate key</dt><dd>A natural key has business meaning (an LEI). A surrogate key is system-generated (<code>INV-000123</code>). Data 360 stream PKs are usually surrogate keys from the source.</dd>
+    <dt>Composite key</dt><dd>Several columns that together are unique, used when no single ID exists.</dd>
+  </dl>
+
+  <h3>Cardinality: one-to-one, one-to-many, many-to-many</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Cardinality</th><th>Meaning</th><th>AM360 example</th><th>How it is built</th></tr></thead>
+    <tbody>
+      <tr><td>One-to-one (1:1)</td><td>Each A has at most one B</td><td>Fund ↔ fund's legal entity record (if split)</td><td>FK with a unique constraint, or one table</td></tr>
+      <tr><td>One-to-many (1:N)</td><td>One A has many B</td><td>One investor → many commitments; one commitment → many transactions</td><td>FK on the "many" side</td></tr>
+      <tr><td>Many-to-many (M:N)</td><td>Many A relate to many B</td><td>Investors ↔ funds: John is in 3 funds; Aurora PE III has hundreds of investors</td><td>A <b>bridge (junction) table</b>. In AM360 the bridge is <code>commitments</code>, and it carries its own attributes (amount, date, status).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Normalization and denormalization</h3>
+  <p><b>Normalization</b> splits data so each fact is stored once. For example, fund name lives only in <code>funds</code>, not repeated on every transaction. It prevents update anomalies. <b>Denormalization</b> deliberately copies or pre-joins data to make reads faster or simpler.</p>
+  <div class="grid2">
+    <div class="card"><h4>Keep normalized in Data 360</h4><p>Map source tables to separate DMOs related by keys (Fund, Investment Commitment, Investment Transaction). Identity resolution, calculated insights and segments navigate relationships, and you avoid stale copies.</p></div>
+    <div class="card"><h4>Denormalize deliberately</h4><p>Use calculated insights (aggregated metrics per investor), data graphs (pre-joined profile JSON for real-time and agents) and Copy Field enrichments (a value pushed to CRM). These are the derived, read-optimized layers.</p></div>
+  </div>
+
+  <h2 id="l4-c360">The Customer 360 Data Model and DMOs</h2>
+  <p>The <b>Customer 360 Data Model</b> is Salesforce's canonical model in Data 360. It is organized into subject areas, and each subject area contains standard DMOs.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Subject area</th><th>Key standard DMOs</th><th>AM360 relevance</th></tr></thead>
+    <tbody>
+      <tr><td>Party</td><td>Individual, Account, Party Identification, Account Contact, Contact Point Email / Phone / Address</td><td>Investors, institutions, contacts, identifiers</td></tr>
+      <tr><td>Engagement</td><td>Email Engagement, Engagement-type objects</td><td>Opens, clicks, webinar attendance</td></tr>
+      <tr><td>Sales Order / Opportunity</td><td>Opportunity, Opportunity Product</td><td>Investment pipeline</td></tr>
+      <tr><td>Case</td><td>Case</td><td>Investor service history</td></tr>
+      <tr><td>Campaign</td><td>Campaign, Campaign Member</td><td>Marketing campaigns</td></tr>
+      <tr><td>Privacy / Consent</td><td>Contact Point Consent, Data Use Purpose, Engagement Channel Type Consent…</td><td>Communication consent</td></tr>
+      <tr><td>Product</td><td>Product, Goods Product…</td><td>Not used for funds (see decision below)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Standard vs custom DMOs: the decision rule</h3>
+  <p>Use a <b>standard DMO</b> when the source concept means the same thing as the DMO's definition and its key fields line up. Use a <b>custom DMO</b> when no standard object matches the concept, or when forcing a match would distort its meaning. Standard DMOs bring benefits: identity resolution works only on specific Party objects, and starter bundles, segment templates and partner integrations expect them.</p>
+  <ol class="steps">
+    <li><b>Is it a person or organization (party)?</b>Use Individual or Account plus contact points and Party Identification. This is required for identity resolution.</li>
+    <li><b>Is there a standard object with the same business meaning?</b>Opportunity, Case and Campaign: yes, if the source is truly that concept. Map them, and add custom fields for extras.</li>
+    <li><b>Does it only look similar?</b>For example, "fund as Product" or "commitment as Sales Order". If grain, lifecycle or semantics differ, create a custom DMO.</li>
+    <li><b>Category</b>Custom DMOs take the stream's category (Profile, Engagement or Other). Engagement-category custom DMOs need an event time field.</li>
+  </ol>
+  <aside class="callout mistake"><p class="callout-t">Don't force every table into a standard DMO</p><p>Mapping funds to Product might seem tidy, but a fund has vintage, maturity, NAV and an investor-commitment lifecycle that Product doesn't model. Downstream users would misread Product fields. Mapping <code>investor_service_history</code> to Case is right <b>only</b> if the rows really are service cases (status, priority, opened and closed). In AM360 they are, so Case is correct.</p></aside>
+
+  <h2 id="l4-schema">The eight Asset Management 360 source tables</h2>
+  <p>BigQuery project <code>am360-demo</code>, dataset <code>am360_raw</code>, region <code>EU</code>. The data is synthetic, generated with Python Faker. The cast and amounts are fixed so every chapter's expected results agree.</p>
+
+  <div class="diagram"><p class="diagram-t">Entity relationships (crow's-foot in words: 1 ─&lt; N)</p>
+    <div class="flow">
+      <div class="node src"><b>investors</b><small>PK investor_id</small></div><span class="arr">1 ─&lt; N</span>
+      <div class="node src"><b>commitments</b><small>PK commitment_id<br>FK investor_id, fund_id</small></div><span class="arr">N &gt;─ 1</span>
+      <div class="node src"><b>funds</b><small>PK fund_id</small></div>
+    </div>
+    <div class="flow">
+      <div class="node src"><b>commitments</b><small>PK commitment_id</small></div><span class="arr">1 ─&lt; N</span>
+      <div class="node src"><b>transactions</b><small>PK transaction_id<br>FK commitment_id, investor_id, fund_id<br>self-FK reverses_transaction_id</small></div>
+    </div>
+    <div class="flow">
+      <div class="node src"><b>investors</b></div><span class="arr">1 ─&lt; N</span>
+      <div class="node src"><b>opportunities</b><small>FK investor_id, fund_id</small></div>
+      <div class="node src"><b>engagements</b><small>FK investor_id, campaign_id</small></div>
+      <div class="node src"><b>investor_service_history</b><small>FK investor_id</small></div>
+    </div>
+    <div class="flow">
+      <div class="node src"><b>funds</b></div><span class="arr">1 ─&lt; N (optional)</span>
+      <div class="node src"><b>campaigns</b><small>PK campaign_id, FK fund_id</small></div><span class="arr">1 ─&lt; N</span>
+      <div class="node src"><b>engagements</b></div>
+    </div>
+    <div class="legend"><span>Commitments are the many-to-many bridge between investors and funds.</span></div>
+  </div>
+
+  <h3>1. investors</h3>
+  <p>One row per investor (individual or institution). Master investor data from the investment platform.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Business meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>investor_id</code></td><td>STRING</td><td>PK</td><td>Investor ID, e.g. INV-000123</td></tr>
+      <tr><td><code>investor_type</code></td><td>STRING</td><td></td><td>INDIVIDUAL or INSTITUTIONAL. Drives the Individual vs Account split.</td></tr>
+      <tr><td><code>first_name</code></td><td>STRING</td><td></td><td>Individuals only</td></tr>
+      <tr><td><code>last_name</code></td><td>STRING</td><td></td><td>Individuals only</td></tr>
+      <tr><td><code>organization_name</code></td><td>STRING</td><td></td><td>Institutions only, e.g. Nordlicht Pensionskasse AG</td></tr>
+      <tr><td><code>legal_entity_identifier</code></td><td>STRING</td><td></td><td>LEI (20 chars), institutions only. Synthetic in the lab.</td></tr>
+      <tr><td><code>email</code></td><td>STRING</td><td></td><td>Primary email as captured (John: John.Smith@Example.com)</td></tr>
+      <tr><td><code>phone</code></td><td>STRING</td><td></td><td>Phone, E.164 expected (+353 1 555 0123)</td></tr>
+      <tr><td><code>country_code</code></td><td>STRING</td><td></td><td>ISO-3166 alpha-2 (IE, DE, IT, FR)</td></tr>
+      <tr><td><code>city</code></td><td>STRING</td><td></td><td></td></tr>
+      <tr><td><code>date_of_birth</code></td><td>DATE</td><td></td><td>Individuals only. Sensitive personal data.</td></tr>
+      <tr><td><code>kyc_status</code></td><td>STRING</td><td></td><td>VERIFIED / PENDING / EXPIRED</td></tr>
+      <tr><td><code>risk_profile</code></td><td>STRING</td><td></td><td>CONSERVATIVE / BALANCED / GROWTH (from onboarding questionnaire)</td></tr>
+      <tr><td><code>relationship_manager_email</code></td><td>STRING</td><td></td><td>Owning RM, e.g. priya.nair@meridiancrest.example</td></tr>
+      <tr><td><code>created_at</code></td><td>TIMESTAMP</td><td></td><td>Record creation</td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMP</td><td></td><td>Last modification (incremental refresh watermark)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>2. funds</h3>
+  <p>Fund reference data. Small, slowly changing.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Business meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>fund_id</code></td><td>STRING</td><td>PK</td><td>e.g. FND-PE-01</td></tr>
+      <tr><td><code>fund_name</code></td><td>STRING</td><td></td><td>Aurora Private Equity Fund III</td></tr>
+      <tr><td><code>asset_class</code></td><td>STRING</td><td></td><td>PRIVATE_EQUITY / INFRASTRUCTURE / REAL_ESTATE / PRIVATE_CREDIT</td></tr>
+      <tr><td><code>currency</code></td><td>STRING</td><td></td><td>ISO-4217, EUR</td></tr>
+      <tr><td><code>vintage_year</code></td><td>INT64</td><td></td><td>First close year</td></tr>
+      <tr><td><code>inception_date</code></td><td>DATE</td><td></td><td></td></tr>
+      <tr><td><code>maturity_date</code></td><td>DATE</td><td></td><td>Fund term end, e.g. 2027-03-15 for FND-RE-03</td></tr>
+      <tr><td><code>target_size</code></td><td>NUMERIC</td><td></td><td>Target fund size in fund currency</td></tr>
+      <tr><td><code>fund_status</code></td><td>STRING</td><td></td><td>OPEN / CLOSED / LIQUIDATING</td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMP</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>3. commitments</h3>
+  <p>An investor's legal promise to invest an amount in a fund. The bridge between investors and funds.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Business meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>commitment_id</code></td><td>STRING</td><td>PK</td><td>e.g. CMT-0451</td></tr>
+      <tr><td><code>investor_id</code></td><td>STRING</td><td>FK → investors</td><td>Committing investor</td></tr>
+      <tr><td><code>fund_id</code></td><td>STRING</td><td>FK → funds</td><td>Target fund</td></tr>
+      <tr><td><code>commitment_amount</code></td><td>NUMERIC</td><td></td><td>Committed capital (John: 1,000,000 / 600,000 / 400,000)</td></tr>
+      <tr><td><code>currency</code></td><td>STRING</td><td></td><td>EUR</td></tr>
+      <tr><td><code>commitment_date</code></td><td>DATE</td><td></td><td></td></tr>
+      <tr><td><code>commitment_status</code></td><td>STRING</td><td></td><td>ACTIVE / FULFILLED / CANCELLED</td></tr>
+      <tr><td><code>maturity_date</code></td><td>DATE</td><td></td><td>Commitment end, usually the fund maturity</td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMP</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>4. transactions</h3>
+  <p>Money movements against a commitment. Amount is always positive; type gives the direction.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Business meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>transaction_id</code></td><td>STRING</td><td>PK</td><td>e.g. TXN-9001</td></tr>
+      <tr><td><code>commitment_id</code></td><td>STRING</td><td>FK → commitments</td><td></td></tr>
+      <tr><td><code>investor_id</code></td><td>STRING</td><td>FK → investors</td><td>Denormalized for convenience</td></tr>
+      <tr><td><code>fund_id</code></td><td>STRING</td><td>FK → funds</td><td>Denormalized for convenience</td></tr>
+      <tr><td><code>transaction_type</code></td><td>STRING</td><td></td><td>CAPITAL_CALL / SUBSCRIPTION (money in), DISTRIBUTION / REDEMPTION (money out), REVERSAL (cancels another txn)</td></tr>
+      <tr><td><code>amount</code></td><td>NUMERIC</td><td></td><td>Always positive</td></tr>
+      <tr><td><code>currency</code></td><td>STRING</td><td></td><td>EUR</td></tr>
+      <tr><td><code>transaction_date</code></td><td>DATE</td><td></td><td>Value date</td></tr>
+      <tr><td><code>transaction_status</code></td><td>STRING</td><td></td><td>SETTLED / PENDING / FAILED. Only SETTLED counts in metrics.</td></tr>
+      <tr><td><code>reverses_transaction_id</code></td><td>STRING</td><td>self-FK (nullable)</td><td>For REVERSAL rows: the transaction being cancelled (TXN-9006 → TXN-9005)</td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMP</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>5. opportunities</h3>
+  <p>Investment pipeline. Synthetic stand-in for Sales Cloud Opportunity (Option B).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Business meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>opportunity_id</code></td><td>STRING</td><td>PK</td><td>e.g. OPP-7781</td></tr>
+      <tr><td><code>investor_id</code></td><td>STRING</td><td>FK → investors</td><td></td></tr>
+      <tr><td><code>fund_id</code></td><td>STRING</td><td>FK → funds</td><td>Target fund (can be a planned fund such as FND-PE-04)</td></tr>
+      <tr><td><code>opportunity_name</code></td><td>STRING</td><td></td><td>Aurora PE Fund IV – Top-up</td></tr>
+      <tr><td><code>stage</code></td><td>STRING</td><td></td><td>PROSPECTING / DUE_DILIGENCE / PROPOSAL / NEGOTIATION / CLOSED_WON / CLOSED_LOST</td></tr>
+      <tr><td><code>amount</code></td><td>NUMERIC</td><td></td><td>Expected commitment (John: 500,000)</td></tr>
+      <tr><td><code>currency</code></td><td>STRING</td><td></td><td>EUR</td></tr>
+      <tr><td><code>close_date</code></td><td>DATE</td><td></td><td></td></tr>
+      <tr><td><code>is_closed</code></td><td>BOOL</td><td></td><td>TRUE for CLOSED_WON / CLOSED_LOST</td></tr>
+      <tr><td><code>owner_email</code></td><td>STRING</td><td></td><td>Owning RM</td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMP</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>6. campaigns</h3>
+  <p>Marketing campaigns. Stand-in for Marketing Cloud / Sales Cloud Campaign (Option B).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Business meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>campaign_id</code></td><td>STRING</td><td>PK</td><td>e.g. CMP-2026-Q4-WEB</td></tr>
+      <tr><td><code>campaign_name</code></td><td>STRING</td><td></td><td>Q4 Private Markets Outlook Webinar</td></tr>
+      <tr><td><code>campaign_type</code></td><td>STRING</td><td></td><td>EMAIL / WEBINAR / EVENT</td></tr>
+      <tr><td><code>fund_id</code></td><td>STRING</td><td>FK → funds (nullable)</td><td>Fund promoted, if any</td></tr>
+      <tr><td><code>start_date</code></td><td>DATE</td><td></td><td></td></tr>
+      <tr><td><code>end_date</code></td><td>DATE</td><td></td><td></td></tr>
+      <tr><td><code>campaign_status</code></td><td>STRING</td><td></td><td>PLANNED / ACTIVE / COMPLETED</td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMP</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>7. engagements</h3>
+  <p>Immutable marketing events, one row per event. Engagement category.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Business meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>engagement_id</code></td><td>STRING</td><td>PK</td><td>e.g. ENG-300981</td></tr>
+      <tr><td><code>investor_id</code></td><td>STRING</td><td>FK → investors</td><td>May be null for unknown subscribers</td></tr>
+      <tr><td><code>campaign_id</code></td><td>STRING</td><td>FK → campaigns</td><td></td></tr>
+      <tr><td><code>engagement_type</code></td><td>STRING</td><td></td><td>EMAIL_SENT / EMAIL_OPEN / EMAIL_CLICK / WEBINAR_REGISTERED / WEBINAR_ATTENDED / UNSUBSCRIBE</td></tr>
+      <tr><td><code>engagement_timestamp</code></td><td>TIMESTAMP</td><td></td><td>Event time: when it happened (immutable)</td></tr>
+      <tr><td><code>email_address</code></td><td>STRING</td><td></td><td>Email the event was recorded against</td></tr>
+      <tr><td><code>channel</code></td><td>STRING</td><td></td><td>EMAIL / WEB / EVENT</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>8. investor_service_history</h3>
+  <p>Investor service cases. Stand-in for Service Cloud Case (Option B).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Column</th><th>Type</th><th>Key</th><th>Business meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>case_id</code></td><td>STRING</td><td>PK</td><td></td></tr>
+      <tr><td><code>investor_id</code></td><td>STRING</td><td>FK → investors</td><td></td></tr>
+      <tr><td><code>case_number</code></td><td>STRING</td><td></td><td>CS-00001234</td></tr>
+      <tr><td><code>subject</code></td><td>STRING</td><td></td><td>Q3 capital account statement discrepancy</td></tr>
+      <tr><td><code>category</code></td><td>STRING</td><td></td><td>STATEMENT_QUERY / COMPLAINT / KYC_UPDATE / REDEMPTION_REQUEST</td></tr>
+      <tr><td><code>priority</code></td><td>STRING</td><td></td><td>LOW / MEDIUM / HIGH / CRITICAL</td></tr>
+      <tr><td><code>case_status</code></td><td>STRING</td><td></td><td>NEW / IN_PROGRESS / ESCALATED / CLOSED (unresolved = anything but CLOSED)</td></tr>
+      <tr><td><code>opened_at</code></td><td>TIMESTAMP</td><td></td><td></td></tr>
+      <tr><td><code>closed_at</code></td><td>TIMESTAMP</td><td></td><td>Null while open</td></tr>
+      <tr><td><code>channel</code></td><td>STRING</td><td></td><td>EMAIL / PHONE / PORTAL</td></tr>
+      <tr><td><code>updated_at</code></td><td>TIMESTAMP</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+
+  <aside class="callout note"><p class="callout-t">Source of record: Option A vs Option B</p><p>In production, Opportunities live in <b>Sales Cloud</b>, cases in <b>Service Cloud</b>, and campaigns and email engagement in <b>Marketing Cloud</b>. Each is ingested through its own connector (<b>Option A: full stack</b>). Tables 5–8 in BigQuery are synthetic stand-ins, so learners without those orgs can complete the lab (<b>Option B: BigQuery-only lab</b>). Never ingest both copies into the same unified profile without deduplicating them, or opportunity values and engagement scores will be double counted.</p></aside>

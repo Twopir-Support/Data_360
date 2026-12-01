@@ -1,0 +1,390 @@
+<section class="chapter" id="l2" data-group="Levels" data-num="L2" data-title="Architecture & Components">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 2 · Architecture</div>
+    <h1>Data 360 Architecture and Core Components</h1>
+    <p class="lead">This level gives you the full map. It shows how data moves from BigQuery, Sales Cloud, Service Cloud and Marketing Cloud into a unified investor profile, and what each Data 360 (formerly Data Cloud) component does along the way. For every component it covers what it is, why it exists, what happens internally, where to configure it, how to validate it and what typically goes wrong. Later levels go deeper into each one.</p>
+  </header>
+
+  <aside class="callout verify">
+    <p class="callout-t">Validate in your org</p>
+    <p>Menu paths in this guide are <b>typical navigation</b>. Labels vary by release, licence and org configuration (for example "Connectors" versus "Other Connectors", or "Data Cloud" versus "Data 360" in app names). Limits quoted here come from the current Data 360 Limits and Guidelines page, which changes. Always confirm in your org.</p>
+  </aside>
+
+  <h2 id="l2-master">The master architecture</h2>
+  <p>Read the diagram top to bottom: data arrives in lanes on the left, gets landed, modelled, unified and enriched, and leaves through four kinds of consumption.</p>
+
+  <div class="diagram">
+    <p class="diagram-t">Asset Management 360 · end-to-end Data 360 architecture</p>
+    <div class="lane"><div class="lane-t">1 · Sources</div>
+      <div class="flow">
+        <div class="node src"><b>Google BigQuery</b><small>am360_raw: investors, funds, commitments, transactions (+ Option B stand-ins)</small></div>
+        <div class="node crm"><b>Sales Cloud</b><small>Account, Contact, Opportunity</small></div>
+        <div class="node crm"><b>Service Cloud</b><small>Case</small></div>
+        <div class="node mc"><b>Marketing Cloud Engagement</b><small>Sends, opens, clicks, subscribers</small></div>
+        <div class="node src"><b>Webinar platform</b><small>JSON events via Ingestion API (optional)</small></div>
+      </div>
+    </div>
+    <div class="lane"><div class="lane-t">2 · Connect: connectors and data streams (ingest) or federation (zero copy)</div>
+      <div class="flow">
+        <div class="node dc"><b>BigQuery connector</b><small>Service account JSON key or Salesforce IDP · ingestion or query federation</small></div>
+        <div class="node dc"><b>Salesforce CRM connector</b><small>Starter bundles · incremental ~10 min or streaming mode</small></div>
+        <div class="node dc"><b>Marketing Cloud connector</b><small>Email engagement starter bundle</small></div>
+        <div class="node dc"><b>Ingestion API</b><small>Streaming JSON / bulk CSV</small></div>
+      </div>
+    </div>
+    <div class="lane"><div class="lane-t">3 · Land: Data Lake Objects (source-shaped)</div>
+      <div class="flow">
+        <div class="node dc"><b>am360_investors__dlo</b><small>Profile</small></div>
+        <div class="node dc"><b>am360_transactions__dlo</b><small>Other</small></div>
+        <div class="node dc"><b>Opportunity / Case DLOs</b><small>From CRM bundles</small></div>
+        <div class="node dc"><b>Email engagement DLOs</b><small>Engagement (event time)</small></div>
+        <div class="node dc"><b>Batch / streaming transforms</b><small>Reshape DLO → DLO</small></div>
+      </div>
+    </div>
+    <div class="lane"><div class="lane-t">4 · Harmonize: mapping to Data Model Objects (Customer 360 model) inside a data space</div>
+      <div class="flow">
+        <div class="node dc"><b>Party</b><small>ssot__Individual__dlm, ssot__Account__dlm, Contact Point Email/Phone, Party Identification</small></div>
+        <div class="node dc"><b>Sales and service</b><small>ssot__Opportunity__dlm, ssot__Case__dlm, ssot__Campaign__dlm</small></div>
+        <div class="node dc"><b>Engagement</b><small>ssot__EmailEngagement__dlm, Webinar_Engagement__dlm</small></div>
+        <div class="node dc"><b>Custom investment</b><small>Fund__dlm, Investment_Commitment__dlm, Investment_Transaction__dlm</small></div>
+      </div>
+    </div>
+    <div class="lane"><div class="lane-t">5 · Unify and enrich</div>
+      <div class="flow">
+        <div class="node dc"><b>Identity resolution</b><small>Ruleset AM36 · match + reconciliation rules</small></div>
+        <span class="arr">→</span>
+        <div class="node dc"><b>Unified Individual</b><small>UnifiedssotIndividualAm36__dlm + Unified Link</small></div>
+        <span class="arr">→</span>
+        <div class="node dc"><b>Calculated insights</b><small>Total commitment, net invested, engagement score … (__cio)</small></div>
+        <span class="arr">→</span>
+        <div class="node dc"><b>Segments</b><small>6 AM360 segments</small></div>
+      </div>
+    </div>
+    <div class="lane"><div class="lane-t">6 · Consume</div>
+      <div class="flow">
+        <div class="node mc"><b>Activation</b><small>Segments → MCE Shared Data Extension → Journey Builder</small></div>
+        <div class="node crm"><b>Data actions</b><small>Platform Event → Flow → RM Task / escalation</small></div>
+        <div class="node crm"><b>CRM enrichment</b><small>Copy field + related list enrichments · Investor 360 LWC</small></div>
+        <div class="node ai"><b>Agentforce</b><small>Investor Intelligence Agent grounded on profile and insights</small></div>
+        <div class="node src"><b>Data share out</b><small>Optional: share unified data back to BigQuery</small></div>
+      </div>
+    </div>
+    <div class="legend"><span><i style="background:var(--violet)"></i>External</span><span><i style="background:var(--teal)"></i>Sales / Service Cloud</span><span><i style="background:var(--amber)"></i>Marketing Cloud</span><span><i style="background:var(--accent)"></i>Data 360</span><span><i style="background:var(--rose)"></i>Agentforce</span></div>
+  </div>
+
+  <h2 id="l2-flow">How data moves from source to unified profile</h2>
+  <p>This sequence follows one new BigQuery commitment row for John Smith through the platform. Timing depends on each step's schedule.</p>
+  <ol class="seq">
+    <li><span class="from">Fund admin</span><span class="via">→</span><span class="to">BigQuery</span><span class="msg">Inserts commitment CMT-0453 (€400,000, FND-RE-03) with <code>updated_at</code>.</span></li>
+    <li><span class="from">Data stream</span><span class="via">→</span><span class="to">BigQuery</span><span class="msg">On its schedule (for example daily, UTC) reads new or changed rows, using <code>updated_at</code> for incremental refresh.</span></li>
+    <li><span class="from">Data stream</span><span class="via">→</span><span class="to">DLO</span><span class="msg">Upserts rows into <code>am360_commitments__dlo</code> by primary key <code>commitment_id</code>.</span></li>
+    <li><span class="from">Mapping</span><span class="via">→</span><span class="to">DMO</span><span class="msg">Mapped fields become visible in <code>Investment_Commitment__dlm</code>. A DMO is a view over mapped DLOs, so this is immediate once the DLO is updated.</span></li>
+    <li><span class="from">Identity resolution</span><span class="via">→</span><span class="to">Unified objects</span><span class="msg">Next ruleset run (at most daily when scheduled) re-evaluates changed profile records and updates the Unified Link mapping.</span></li>
+    <li><span class="from">Calculated insight</span><span class="via">→</span><span class="to">__cio</span><span class="msg">On its schedule (1, 6, 12 or 24 h) recomputes Total Investor Commitment = €2,000,000 per unified ID.</span></li>
+    <li><span class="from">Segment</span><span class="via">→</span><span class="to">Membership</span><span class="msg">Next publish (12 or 24 h standard) re-evaluates High-Value Investors; John qualifies.</span></li>
+    <li><span class="from">Activation</span><span class="via">→</span><span class="to">MCE</span><span class="msg">Pushes membership and attributes into the Shared Data Extension; Journey Builder picks it up.</span></li>
+    <li><span class="from">Data action</span><span class="via">→</span><span class="to">Platform Event</span><span class="msg">When its condition is met, publishes an event; a Flow creates Priya's follow-up Task.</span></li>
+  </ol>
+  <aside class="callout expert">
+    <p class="callout-t">What an experienced consultant should know</p>
+    <p>The end-to-end latency is the <b>sum</b> of independent schedules: stream refresh, identity resolution, calculated insight and segment publish. A "daily" chain can take more than 24 hours if the schedules are not sequenced. Design schedules in order (stream, then IR, then CI, then segment) and document the expected freshness for each use case.</p>
+  </aside>
+
+  <h2 id="l2-ingest-layer">Connect and land: sources, streams and DLOs</h2>
+
+  <h3 id="l2-sources">Data sources and connectors</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>A configured, authenticated connection to a system: Salesforce CRM org, Marketing Cloud Engagement, BigQuery, Snowflake, Databricks, Amazon S3, Ingestion API and others.</dd>
+    <dt>Why</dt><dd>It separates credentials and network details from the data streams that use them. One connection can serve many streams.</dd>
+    <dt>Internals</dt><dd>Data 360 stores the credential (for example the BigQuery service account key, or Salesforce IDP workload identity federation) and uses it to list schemas and read objects.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud Setup › Connectors</span> for external platforms; <span class="path">Data Cloud Setup › Salesforce CRM</span> and <span class="path">Marketing Cloud</span> for Salesforce clouds.</dd>
+    <dt>Required</dt><dd>Credentials with least privilege. For BigQuery: BigQuery Metadata Viewer, Job User, Data Viewer and Read Session User roles on the service account. Plus project ID, connection name and the connection method (ingestion or federation).</dd>
+    <dt>After</dt><dd>The connection appears as a source option when creating data streams.</dd>
+    <dt>Validate</dt><dd>Test connection succeeds; datasets and tables are listed in the new data stream wizard.</dd>
+    <dt>Mistakes</dt><dd>Over-privileged service accounts (BigQuery Admin); expiring keys; creating a connection per stream; wrong project or region.</dd>
+    <dt>Troubleshoot</dt><dd>Authentication errors → check key validity and roles. Tables missing → check dataset permissions. Federation unavailable → check licence, region and connector support.</dd>
+    <dt>AM360</dt><dd>One BigQuery connection <code>AM360_BigQuery</code> to project <code>am360-demo</code>, dataset <code>am360_raw</code> (region EU), plus the CRM connection to MCC's Sales/Service org and the MCE connection. Detailed in <a href="#l3">Level 3</a>.</dd>
+  </dl>
+
+  <h3 id="l2-streams">Data streams</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>The configured flow of one source object into Data 360, with category, primary key, refresh mode and schedule.</dd>
+    <dt>Why</dt><dd>It defines how and when data lands, and how its records are identified and updated.</dd>
+    <dt>Internals</dt><dd>Creating the stream creates a DLO with the source schema, plus any formula fields. Each run reads data (full, incremental or upsert depending on connector) and writes it to the DLO. Run history records processed and failed rows.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud app › Data Streams › New</span>.</dd>
+    <dt>Required</dt><dd>Source object; category (Profile, Engagement or Other, which cannot be changed later); primary key; event-time field for Engagement; record-modified field for incremental refresh; refresh mode and schedule (hourly, daily, weekly or monthly, UTC); data space.</dd>
+    <dt>After</dt><dd>The DLO exists; first run loads data; you then map the DLO to DMOs.</dd>
+    <dt>Validate</dt><dd>Stream status Active; last run Success; record counts match source counts; spot-check values in Data Explorer.</dd>
+    <dt>Mistakes</dt><dd>Wrong category (for example engagement data as Other, which loses event-time behaviour); non-unique primary key (records overwrite each other); mutable event time; full refresh on huge tables.</dd>
+    <dt>Troubleshoot</dt><dd>Count mismatch → primary key collisions or filtered rows. Failed run → schema change at source, permission loss, or type conversion errors.</dd>
+    <dt>AM360</dt><dd>Seven or more streams: two investor views (individuals, institutions), funds, commitments, transactions, plus Option B stand-ins or the CRM/MC bundles. See <a href="#l3">Level 3</a>.</dd>
+  </dl>
+
+  <h3 id="l2-dlo">Data Lake Objects (DLOs)</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>Storage containers holding ingested data in source shape. API names end in <code>__dlo</code>.</dd>
+    <dt>Why</dt><dd>They keep a faithful landed copy so you can remap, transform and audit without re-extracting from the source.</dd>
+    <dt>Internals</dt><dd>Lakehouse tables in Data 360 storage. Federated streams create external DLOs that point to the source table, optionally accelerated (cached).</dd>
+    <dt>Configure</dt><dd>Created automatically by data streams; can also be created as targets for data transforms. Viewed under the Data Lake Objects tab.</dd>
+    <dt>Required</dt><dd>None beyond the stream; optionally add formula fields at stream level.</dd>
+    <dt>After</dt><dd>Available to mapping, transforms and Data Explorer.</dd>
+    <dt>Validate</dt><dd>Field list and data types match the source; row count matches; sample rows look right.</dd>
+    <dt>Mistakes</dt><dd>Building segments or insights directly on raw DLO structure instead of harmonised DMOs; forgetting that type choices here (for example text versus number) carry into mapping.</dd>
+    <dt>Troubleshoot</dt><dd>Wrong types → adjust in the stream (where allowed) or use a formula/transform; null columns → check source column names and mapping on extraction.</dd>
+    <dt>AM360</dt><dd><code>am360_transactions__dlo</code> holds all nine John Smith transaction rows, including the PENDING TXN-9007 and the REVERSAL TXN-9006. The business logic that excludes them lives in the calculated insight, not the DLO.</dd>
+  </dl>
+
+  <h3 id="l2-transforms">Data transforms</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>Jobs that reshape data from DLOs into other DLOs. <b>Batch transforms</b> use a visual editor: join, aggregate, append, filter, formulas, multiple outputs, scheduled. <b>Streaming transforms</b> are a single SQL statement running continuously from one DLO to another.</dd>
+    <dt>Why</dt><dd>Some sources do not fit the model directly: they need splitting, unpivoting, joining or cleansing before mapping.</dd>
+    <dt>Internals</dt><dd>Batch transforms run on a schedule and write full outputs; streaming transforms process new records continuously and consume more credits. A streaming transform cannot be edited after saving.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud app › Data Transforms › New</span>.</dd>
+    <dt>Required</dt><dd>Input DLOs, logic, output DLO (create a target DLO with primary key), schedule (batch).</dd>
+    <dt>After</dt><dd>Output DLO can be mapped to DMOs like any other.</dd>
+    <dt>Validate</dt><dd>Output counts and sample values; run history.</dd>
+    <dt>Mistakes</dt><dd>Using transforms for aggregations that belong in calculated insights; chaining many transforms that make lineage hard to follow.</dd>
+    <dt>Troubleshoot</dt><dd>Failed runs → input schema changed; unexpected duplicates → join cardinality.</dd>
+    <dt>AM360</dt><dd>If you cannot create BigQuery views, a batch transform splits <code>am360_investors__dlo</code> into individual and institutional DLOs by <code>investor_type</code>. Preferred option: views in BigQuery (see <a href="#l4">Level 4</a>).</dd>
+  </dl>
+EOF
+echo ok
+  <h2 id="l2-model">Harmonize: the data model</h2>
+
+  <h3 id="l2-dmo">Data Model Objects (DMOs)</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>Harmonised business objects of the Customer 360 Data Model. API names end in <code>__dlm</code>; standard ones use the <code>ssot__</code> prefix (for example <code>ssot__Individual__dlm</code>).</dd>
+    <dt>Why</dt><dd>One schema across sources so identity resolution, insights, segments and activation can work on consistent data.</dd>
+    <dt>Internals</dt><dd>A DMO is a logical view over one or more mapped DLOs. Several sources can map into the same DMO; each row keeps a reference to its data source and source record.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud app › Data Model</span> (browse and create DMOs) and the mapping canvas on each data stream.</dd>
+    <dt>Required</dt><dd>Choose standard DMO or create a custom DMO (name, category, primary key, fields); map fields; define relationships.</dd>
+    <dt>After</dt><dd>Mapped data queryable in Data Explorer and Query API; available to identity resolution (profile DMOs), insights and segments.</dd>
+    <dt>Validate</dt><dd>Record counts per data source; required fields populated; relationships resolve (no orphans).</dd>
+    <dt>Mistakes</dt><dd>Forcing data into a standard DMO that does not mean the same thing; mapping two different concepts into one DMO; leaving key fields unmapped.</dd>
+    <dt>Troubleshoot</dt><dd>Empty DMO → mapping not saved or stream not run. Missing in segments → DMO not related to the profile object.</dd>
+    <dt>AM360</dt><dd>Standard for parties, opportunities, cases, campaigns and email engagement; custom for funds, commitments and transactions. The full mapping matrix is in <a href="#l4">Level 4</a>.</dd>
+  </dl>
+
+  <h3 id="l2-std-custom">Standard versus custom DMOs</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Standard DMO</th><th>Custom DMO</th></tr></thead>
+    <tbody>
+      <tr><td>Definition</td><td>Shipped by Salesforce as part of the Customer 360 Data Model</td><td>Created by you for concepts the standard model lacks</td></tr>
+      <tr><td>Naming</td><td><code>ssot__Opportunity__dlm</code>, fields <code>ssot__Amount__c</code></td><td><code>Investment_Commitment__dlm</code>, fields <code>Commitment_Amount__c</code></td></tr>
+      <tr><td>Benefits</td><td>Works with identity resolution, starter bundles, standard activation and consent out of the box</td><td>Exact fit for domain concepts</td></tr>
+      <tr><td>Use when</td><td>The business meaning is truly equivalent</td><td>No semantic equivalent exists, or forcing a fit would mislead users</td></tr>
+      <tr><td>AM360</td><td>Individual, Account, Contact Point Email/Phone, Party Identification, Opportunity, Case, Campaign, Email Engagement</td><td>Fund, Investment Commitment, Investment Transaction, Webinar Engagement</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 id="l2-party">Party objects: Individual, Account, contact points and Party Identification</h3>
+  <p>Party objects describe <em>who</em> someone is and how to reach them. Identity resolution works on these.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>DMO</th><th>What it holds</th><th>Key fields (examples)</th><th>John Smith / AM360</th></tr></thead>
+    <tbody>
+      <tr><td><code>ssot__Individual__dlm</code></td><td>A person. The primary profile object for B2C-style identity resolution.</td><td><code>ssot__Id__c</code>, <code>ssot__FirstName__c</code>, <code>ssot__LastName__c</code>, birth date</td><td>Three Individual rows: BigQuery <code>INV-000123</code>, CRM Contact <code>003Wx000004JsMiAAK</code>, MC <code>MC-SK-104577</code></td></tr>
+      <tr><td><code>ssot__Account__dlm</code></td><td>A company or organisation; can be unified with an Account ruleset into a Unified Account.</td><td><code>ssot__Id__c</code>, <code>ssot__Name__c</code>, country</td><td>Nordlicht Pensionskasse AG (<code>INV-000452</code>), an institutional investor</td></tr>
+      <tr><td><code>ssot__ContactPointEmail__dlm</code></td><td>An email address belonging to a party, linked through <code>ssot__PartyId__c</code>.</td><td><code>ssot__EmailAddress__c</code>, <code>ssot__PartyId__c</code></td><td><code>John.Smith@Example.com</code> (BigQuery) and <code>john.smith@example.com</code> (CRM, MC)</td></tr>
+      <tr><td><code>ssot__ContactPointPhone__dlm</code></td><td>A phone number belonging to a party.</td><td>telephone number, <code>ssot__PartyId__c</code></td><td><code>+353 1 555 0123</code> vs <code>01 555 0123</code>; Exact Normalized matching handles formats</td></tr>
+      <tr><td><code>ssot__PartyIdentification__dlm</code></td><td>External identifiers such as customer numbers, tax IDs or LEIs. Matching requires number, name and type to match exactly.</td><td>identification number, name, type, <code>ssot__PartyId__c</code></td><td>BigQuery <code>investor_id</code> as type "AM360 Investor ID"; LEI for Nordlicht</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout mistake">
+    <p class="callout-t">Common mistake</p>
+    <p>Mapping the email directly onto the Individual and forgetting the Contact Point Email DMO. Match rules on email use contact point objects; if the contact point is not mapped with its Party ID, email matching cannot work.</p>
+  </aside>
+
+  <h3 id="l2-engagement">Engagement objects</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>DMOs for time-stamped events: email sends, opens and clicks, web visits, webinar attendance. Fed by streams in the <b>Engagement</b> category, which must have an immutable event-time field.</dd>
+    <dt>Why</dt><dd>Engagement data drives recency and frequency insights ("no engagement in 90 days"), streaming insights and rapid segments.</dd>
+    <dt>Internals</dt><dd>Event time partitions the data; engagement records are generally appended rather than updated. Rapid publish segments only consider the last 7 days of engagement data.</dd>
+    <dt>Configure</dt><dd>Engagement-category data stream mapped to a standard engagement DMO (for example <code>ssot__EmailEngagement__dlm</code>) or a custom DMO of Engagement category.</dd>
+    <dt>Validate</dt><dd>Event time populated and correct time zone; counts per day plausible; relationship to Individual through the party/individual ID field.</dd>
+    <dt>Mistakes</dt><dd>Using a modified-date as event time; ingesting engagement as Profile or Other; missing the link to the individual.</dd>
+    <dt>AM360</dt><dd>MC email events → <code>ssot__EmailEngagement__dlm</code>; BigQuery webinar events → <code>Webinar_Engagement__dlm</code>; in Option B all BigQuery engagement rows → <code>Investor_Engagement__dlm</code>. John: 6 opens, 4 clicks, 1 webinar registration, 1 attendance in the last 90 days, giving a score of 33.</dd>
+  </dl>
+
+  <h3 id="l2-relationships">Relationships</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>Links between DMOs (for example <code>Investment_Commitment__dlm.Investor_Id__c</code> → Individual, <code>Fund_Id__c</code> → <code>Fund__dlm</code>), with cardinality (one-to-one, many-to-one).</dd>
+    <dt>Why</dt><dd>Segments and insights traverse relationships from the unified profile to related data. Without a path to the Individual, data is invisible to segmentation.</dd>
+    <dt>Internals</dt><dd>Relationships are metadata used to build joins. Standard DMOs ship with standard relationships; custom ones you define.</dd>
+    <dt>Configure</dt><dd>On the DMO record in the Data Model tab (Relationships section), or in the mapping canvas.</dd>
+    <dt>Validate</dt><dd>In segment builder, related attributes appear under the profile; in Data Explorer, join keys match (no orphan commitments).</dd>
+    <dt>Mistakes</dt><dd>Wrong direction or cardinality; key fields of different types (text versus number); linking to the wrong ID (CRM ID instead of BigQuery investor ID).</dd>
+    <dt>AM360</dt><dd>Individual 1–N Commitment N–1 Fund; Commitment 1–N Transaction; Individual 1–N Opportunity, Case, Engagement.</dd>
+  </dl>
+
+  <h3 id="l2-mapping">Data mapping</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>The assignment of DLO fields to DMO fields, done once per data stream.</dd>
+    <dt>Why</dt><dd>Mapping is the harmonization step; it makes different sources share one model.</dd>
+    <dt>Internals</dt><dd>Mapping creates metadata, not copies. Querying the DMO reads mapped DLO data. One DLO can map to several DMOs; for example, an investor row feeds Individual, Contact Point Email, Contact Point Phone and Party Identification.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Streams › (stream) › Data Mapping › Start / Edit</span>.</dd>
+    <dt>Required</dt><dd>Map primary keys and required fields; for contact points map the Party ID to the same value used as Individual ID; check type compatibility.</dd>
+    <dt>Validate</dt><dd>Data Explorer on the DMO filtered by data source; counts and values; identity resolution produces expected unified counts.</dd>
+    <dt>Mistakes</dt><dd>Unmapped Party ID on contact points; mapping a text field to a number field; inconsistent ID values between streams (for example <code>INV-000123</code> vs <code>000123</code>).</dd>
+    <dt>AM360</dt><dd>The full source-to-target matrix with field-level mappings is in <a href="#l4">Level 4</a>.</dd>
+  </dl>
+
+  <h3 id="l2-spaces">Data spaces</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>Logical partitions of data, metadata and processes (streams, identity resolution, insights, segments, activations) by brand, region or business unit.</dd>
+    <dt>Why</dt><dd>Separation for governance and access, for example EU and US data, or two brands that must not share audiences.</dd>
+    <dt>Internals</dt><dd>Every org has one <b>default</b> data space (can be renamed, not deleted). Additional spaces depend on licence; standard Data 360 includes one, and more require an add-on. Users are granted access per data space through permission sets.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud Setup › Data Spaces</span>. Streams are assigned to a data space at creation or through data space filters.</dd>
+    <dt>Validate</dt><dd>Objects visible only in the intended space; users without access cannot see the space in the app.</dd>
+    <dt>Mistakes</dt><dd>Assuming spaces are free and unlimited; using spaces as a substitute for field-level security; building the same logic in several spaces without a reason.</dd>
+    <dt>AM360</dt><dd>Lab: default data space only. Production design option: separate space for a second brand or a non-EU entity, if licensed (see <a href="#l12">Level 12</a>).</dd>
+  </dl>
+
+  <h2 id="l2-unify">Unify and enrich</h2>
+
+  <h3 id="l2-ir">Identity resolution</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>A ruleset that matches profile records (Individual, Account, Lead or Household) across sources and creates unified profiles.</dd>
+    <dt>Why</dt><dd>One person is one profile, no matter how many systems know them.</dd>
+    <dt>Internals</dt><dd>Match rules (Exact, Exact Normalized, Fuzzy; Party Identification) form a graph of linked records. Reconciliation rules (Last Updated, Most Frequent, Source Priority) choose values. Output: a Unified Individual object and a Unified Link object mapping source IDs to unified IDs. Names embed the ruleset ID, for example <code>UnifiedssotIndividualAm36__dlm</code> and <code>UnifiedLinkssotIndividualAm36__dlm</code>; confirm in your Data Model tab.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud app › Identity Resolutions › New</span>.</dd>
+    <dt>Required</dt><dd>Primary DMO, optional ruleset ID (up to 4 characters, immutable), match rules (up to 10 per ruleset), reconciliation rules, schedule (automatic runs at most daily; up to 4 runs per 24 h including manual; Developer orgs run manually).</dd>
+    <dt>Validate</dt><dd>Ruleset summary: source profiles versus unified profiles and consolidation rate; Profile Explorer on known test people; check for over-merging.</dd>
+    <dt>Mistakes</dt><dd>Matching on shared emails or switchboard phones; fuzzy name without a second strong key; using Most Frequent for IDs.</dd>
+    <dt>AM360</dt><dd>John's three records become one unified profile. Full configuration in <a href="#l5">Level 5</a>.</dd>
+  </dl>
+
+  <h3 id="l2-ci">Calculated insights</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>Reusable, scheduled aggregations (measures grouped by dimensions) defined in SQL or the visual Insight Builder; output object suffix <code>__cio</code>. <b>Streaming insights</b> are a windowed variant for engagement data, used to trigger data actions.</dd>
+    <dt>Why</dt><dd>Profile-level metrics such as Total Investor Commitment, usable in segments, enrichments, activations and Agentforce.</dd>
+    <dt>Internals</dt><dd>The SQL runs on the Data 360 SQL engine (Hyper dialect) over DMOs and unified objects. Results are stored and refreshed on a 1, 6, 12 or 24 hour schedule. Every measure must be an aggregate and GROUP BY must include all dimensions; up to 10 dimensions and 50 measures.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud app › Calculated Insights › New</span>.</dd>
+    <dt>Validate</dt><dd>Status Success; compare results with a manual calculation for known profiles (John: €2,000,000 commitment, €1,300,000 net invested).</dd>
+    <dt>Mistakes</dt><dd>Joining to individual DMO instead of unified link (results split across duplicates); fan-out joins that inflate sums; using window functions without confirming support.</dd>
+    <dt>AM360</dt><dd>Ten metrics, from commitment to risk indicator. See <a href="#l6">Level 6</a>.</dd>
+  </dl>
+
+  <h3 id="l2-segments">Segmentation</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>Rule-based groups of profiles. Types: Standard, Waterfall, Dynamic, Real-time.</dd>
+    <dt>Why</dt><dd>Targeting, prioritisation and triggering actions on groups.</dd>
+    <dt>Internals</dt><dd>On publish, Data 360 evaluates criteria against the "Segment On" entity (usually Unified Individual) and records membership. Standard publish every 12 or 24 h; rapid publish every 1 or 4 h with only 7 days of engagement data and limited targets.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud app › Segments › New</span>.</dd>
+    <dt>Validate</dt><dd>Population count matches expectation; known test profiles in or out as expected.</dd>
+    <dt>Mistakes</dt><dd>Segmenting on Individual instead of Unified Individual (duplicates); using streaming insights as criteria (not supported); wrong time zone in relative dates.</dd>
+    <dt>AM360</dt><dd>Six segments. See <a href="#l7">Level 7</a>.</dd>
+  </dl>
+
+  <h2 id="l2-consume">Consume: activation, actions and exploration</h2>
+
+  <h3 id="l2-targets">Activation targets and activations</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>An <b>activation target</b> is a configured destination (Marketing Cloud Engagement, Marketing Cloud Personalization, Amazon S3, SFTP, Google Cloud Storage, Azure Blob, ad platforms such as Google Ads, Meta, LinkedIn and Amazon Ads, Data 360 or Salesforce org targets). An <b>activation</b> sends a segment to a target with chosen contact points and attributes.</dd>
+    <dt>Why</dt><dd>Delivers audiences to the channels that act on them.</dd>
+    <dt>Internals</dt><dd>On each segment publish, membership plus mapped attributes are pushed. For MCE, data lands in a Shared Data Extension; Subscriber Key comes from the Party field of the activated contact point.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud Setup › Activation Targets</span>, then <span class="path">Data Cloud app › Activations › New</span>.</dd>
+    <dt>Validate</dt><dd>Activation status; row counts in the destination (Shared Data Extension) equal to eligible members after consent filtering.</dd>
+    <dt>Mistakes</dt><dd>Subscriber Key mismatch creating new subscribers in MCE; activating unconsented contact points; sending more attributes than needed.</dd>
+    <dt>AM360</dt><dd>Maturity Candidates and Dormant Investors to MCE. See <a href="#l7">Level 7</a>.</dd>
+  </dl>
+
+  <h3 id="l2-actions">Data actions</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>Event-driven outputs. When a DMO/DLO record change, streaming event or streaming insight meets conditions, Data 360 sends a payload to a data action target: Salesforce Platform Event (<code>DataObjectDataChgEvent</code>), Webhook (HMAC signed), Marketing Cloud Engagement, or Amazon Kinesis.</dd>
+    <dt>Why</dt><dd>Real-time reactions such as alerts, tasks or journey entries.</dd>
+    <dt>Internals</dt><dd>Data 360 evaluates the rule and publishes. It does <b>not</b> create CRM records itself; a platform-event-triggered Flow or Apex subscriber does.</dd>
+    <dt>Configure</dt><dd><span class="path">Data Cloud Setup › Data Action Targets</span>, then <span class="path">Data Cloud app › Data Actions › New</span>.</dd>
+    <dt>Validate</dt><dd>Event published (subscriber debug logs or Flow run history), Task created once, payload correct.</dd>
+    <dt>Mistakes</dt><dd>No idempotency, so duplicate tasks on repeated events; assuming every insight type can trigger actions.</dd>
+    <dt>AM360</dt><dd>Three actions: high-value follow-up, critical case escalation, large opportunity follow-up. See <a href="#l8">Level 8</a>.</dd>
+  </dl>
+
+  <h3 id="l2-explorers">Data Explorer and Profile Explorer</h3>
+  <div class="grid2">
+    <div class="card"><h4>Data Explorer</h4><p>A tab to browse rows of DLOs, DMOs and calculated insight objects with filters and selected columns. Use it to validate ingestion, mapping and insight results. Example: filter <code>Investment_Transaction__dlm</code> by <code>Investor_Id__c = 'INV-000123'</code> and confirm nine rows.</p></div>
+    <div class="card"><h4>Profile Explorer</h4><p>A tab to look up a unified profile and see its linked source records, contact points, insights and engagement. Use it to validate identity resolution: search "Smith" and confirm one John Smith unified profile with three sources.</p></div>
+  </div>
+  <p>For deeper checks use <b>Query Editor</b> or the Query API (v3) with Data 360 SQL. Feature names and availability vary by release, so validate in your org.</p>
+
+  <h3 id="l2-setup">Data Cloud Setup</h3>
+  <dl class="kv">
+    <dt>What</dt><dd>The admin area for provisioning and platform configuration: home and provisioning status, Salesforce CRM and Marketing Cloud connections, other connectors, data spaces, activation targets, data action targets, data share targets, and feature settings.</dd>
+    <dt>Configure</dt><dd><span class="path">Setup › Data Cloud Setup</span> (labels may read "Data 360 Setup").</dd>
+    <dt>Validate</dt><dd>Provisioning complete; connections show active status.</dd>
+    <dt>Mistakes</dt><dd>Doing setup with a user who lacks admin permission sets; confusing the org's CRM Setup with Data Cloud Setup.</dd>
+  </dl>
+
+  <h3 id="l2-perms">Permission sets and access</h3>
+  <p>Access to Data 360 features is granted through standard permission sets, which you can clone and extend. Salesforce has renamed and split these over releases, so treat the names below as typical and <span class="tag org">Validate in org</span>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Typical permission set</th><th>Who</th><th>Can do (typical)</th><th>AM360 user</th></tr></thead>
+    <tbody>
+      <tr><td>Data Cloud Admin</td><td>Platform administrator</td><td>All setup, streams, model, IR, insights, segments, activations</td><td>Lead consultant / admin</td></tr>
+      <tr><td>Data Cloud Architect</td><td>Data architect</td><td>Data model, streams, mapping, IR, insights</td><td>Data architect</td></tr>
+      <tr><td>Data Cloud Marketing Manager</td><td>Marketing lead</td><td>Segments, activations, insights use</td><td>MCC marketing manager</td></tr>
+      <tr><td>Data Cloud Marketing Specialist</td><td>Marketer</td><td>Build segments</td><td>Campaign executive</td></tr>
+      <tr><td>Data Cloud Data Aware Specialist</td><td>Analyst</td><td>View data, explore profiles</td><td>Data analyst</td></tr>
+      <tr><td>Data Cloud User</td><td>Business user</td><td>View Data 360 data in apps</td><td>RMs (via LWC / enrichments)</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout expert">
+    <p class="callout-t">What an experienced consultant should know</p>
+    <ul>
+      <li>Data space access is also granted through permission sets, per data space.</li>
+      <li>RMs usually do not need the Data 360 app. They consume data through copy-field enrichments, related lists, an LWC or Agentforce, where normal CRM sharing and field-level security apply to the CRM side.</li>
+      <li>Grant least privilege, and document a role-to-permission matrix in the solution design.</li>
+    </ul>
+  </aside>
+
+  <h2 id="l2-am360-map">Asset Management 360: component inventory</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Component</th><th>AM360 implementation</th><th>Detailed in</th></tr></thead>
+    <tbody>
+      <tr><td>Connections</td><td>BigQuery (am360-demo / am360_raw), Salesforce CRM org, MCE</td><td><a href="#l3">L3</a></td></tr>
+      <tr><td>Data streams / DLOs</td><td>Investors (2 views), funds, commitments, transactions, + Option A connectors or Option B tables</td><td><a href="#l3">L3</a></td></tr>
+      <tr><td>DMOs and mapping</td><td>Individual, Account, contact points, Party Identification, Opportunity, Case, Campaign, Email Engagement; custom Fund, Commitment, Transaction, Webinar Engagement</td><td><a href="#l4">L4</a></td></tr>
+      <tr><td>Identity resolution</td><td>Ruleset AM36 on Individual; separate Account ruleset for institutions</td><td><a href="#l5">L5</a></td></tr>
+      <tr><td>Calculated insights</td><td>10 investor metrics</td><td><a href="#l6">L6</a></td></tr>
+      <tr><td>Segments / activation</td><td>6 segments; MCE activation</td><td><a href="#l7">L7</a></td></tr>
+      <tr><td>Data actions</td><td>3 platform-event actions + Flows</td><td><a href="#l8">L8</a></td></tr>
+      <tr><td>Consumption</td><td>Investor 360 LWC, enrichments, Agentforce Investor Intelligence Agent</td><td><a href="#l9">L9</a>, <a href="#l11">L11</a></td></tr>
+    </tbody>
+  </table></div>
+
+  <aside class="callout interview">
+    <p class="callout-t">How to explain this in an interview</p>
+    <p>"I think of Data 360 in six layers. Sources connect through connectors. Data streams land data in DLOs, or federate with zero copy. Mapping harmonises DLOs into DMOs of the Customer 360 model within a data space. Identity resolution creates unified profiles. Calculated insights and segments enrich and group them. Activation, data actions, CRM enrichment and Agentforce consume the result. In my AM360 project, for example, a BigQuery commitment row lands in a DLO, maps to a custom Investment Commitment DMO related to the Individual, and rolls up through the unified link into a Total Commitment insight that drives the High-Value segment."</p>
+  </aside>
+
+  <aside class="callout revise">
+    <p class="callout-t">Quick revision notes</p>
+    <ul>
+      <li>Connection → data stream → DLO → mapping → DMO → identity resolution → unified profile → insights → segments → activation, data actions, enrichments, Agentforce.</li>
+      <li>DMOs are views over mapped DLOs; mapping creates metadata, not copies.</li>
+      <li>Contact points need Party ID mapped for identity resolution to work.</li>
+      <li>Data spaces partition data and processes; one default space; more are licence-dependent.</li>
+      <li>Validate every layer: counts in Data Explorer, profiles in Profile Explorer, insight values against manual calculations.</li>
+      <li>Latency = stream + IR + CI + segment schedules.</li>
+    </ul>
+  </aside>
+
+  <h2 id="l2-assignment">Practical assignment</h2>
+  <ol class="steps">
+    <li><b>Redraw the architecture</b> from memory, in six layers, with one AM360 object in each layer.</li>
+    <li><b>Freshness calculation.</b> If the commitments stream runs daily at 01:00 UTC, IR runs daily, the CI runs every 6 hours and the segment publishes every 24 hours at 06:00 UTC, what is the worst-case delay before a new commitment affects the High-Value segment? Write down your assumptions.</li>
+    <li><b>Permission matrix.</b> For MCC's admin, marketing manager, analyst and RM, list what each needs in Data 360 and how they will consume data.</li>
+    <li><b>Explain one component in 90 seconds</b> using the ten-point structure in this level (what, why, internals, where, required, after, validate, mistakes, troubleshoot, AM360).</li>
+  </ol>
+
+  <h2 id="l2-refs">Official references</h2>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html" target="_blank" rel="noopener">Data 360 object model (DLO, DMO)</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-ingestion-data-stream.html" target="_blank" rel="noopener">Create an ingestion data stream (categories)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_batch_transform_overview.htm&amp;type=5" target="_blank" rel="noopener">Batch data transforms</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Unified and link objects</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_activation_targets.htm&amp;type=5" target="_blank" rel="noopener">Activation targets</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Data action targets</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5" target="_blank" rel="noopener">Enrich your org with data and insights</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 limits and guidelines</a></li>
+  </ul>
+</section>

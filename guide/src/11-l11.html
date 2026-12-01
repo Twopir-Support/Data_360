@@ -1,0 +1,306 @@
+<section class="chapter" id="l11" data-group="Levels" data-num="L11" data-title="End-to-End Implementation">
+<header class="chapter-head">
+  <div class="eyebrow">Level 11 · Bring everything together</div>
+  <h1>End-to-End Asset Management 360 Implementation</h1>
+  <p class="lead">This chapter is the build runbook. It takes you from business requirements to a tested solution in 22 steps: synthetic data in Google BigQuery, Data 360 (formerly Data Cloud) streams, model, identity, insights, segments, activation and data actions, then Sales Cloud and Service Cloud, Marketing Cloud Engagement, the Investor 360 Lightning Web Component (LWC) and the Agentforce Investor Intelligence Agent.</p>
+</header>
+
+<aside class="callout verify"><p class="callout-t">Validate in your org</p>
+<p>Navigation paths below are typical. Labels vary by release and by licence (for example "Data Cloud Setup" versus "Data 360 Setup"; Data Cloud app tabs versus Setup pages). Features such as zero copy federation, Agentforce and real-time segments need specific entitlements. Treat every path as "typical navigation — verify in your org", and check the current Salesforce Help before a client demo.</p></aside>
+
+<h2 id="l11-architecture">Complete solution architecture</h2>
+<div class="diagram"><p class="diagram-t">Asset Management 360: solution architecture</p>
+<div class="lane"><div class="lane-t">Sources</div><div class="flow">
+<div class="node src"><b>Google BigQuery</b><small>am360-demo.am360_raw: investors (2 views), funds, commitments, transactions, webinar engagement</small></div>
+<div class="node crm"><b>Sales Cloud</b><small>Account, Contact, Opportunity, User</small></div>
+<div class="node crm"><b>Service Cloud</b><small>Case</small></div>
+<div class="node mc"><b>Marketing Cloud Engagement</b><small>Sends, opens, clicks, subscribers</small></div>
+</div></div>
+<div class="lane"><div class="lane-t">Data 360 (default data space)</div>
+<div class="flow">
+<div class="node dc"><b>Connections</b><small>BigQuery (service account), CRM, MCE</small></div><span class="arr">→</span>
+<div class="node dc"><b>Data streams</b><small>Profile / Other / Engagement</small></div><span class="arr">→</span>
+<div class="node dc"><b>DLOs</b><small>__dlo raw copies</small></div><span class="arr">→</span>
+<div class="node dc"><b>DMOs</b><small>Individual, Account, Contact points, Party Identification, Fund, Commitment, Transaction, Opportunity, Case, Engagement</small></div>
+</div>
+<div class="flow">
+<div class="node dc"><b>Identity resolution</b><small>Ruleset AM36 → Unified Individual; Account ruleset → Unified Account</small></div><span class="arr">→</span>
+<div class="node dc"><b>Calculated Insights</b><small>10 investor metrics (__cio)</small></div><span class="arr">→</span>
+<div class="node dc"><b>Segments</b><small>6 audiences</small></div><span class="arr">→</span>
+<div class="node dc"><b>Activation &amp; data actions</b><small>MCE target; Platform Event target</small></div>
+</div></div>
+<div class="lane"><div class="lane-t">Consumers</div><div class="flow">
+<div class="node crm"><b>Sales Cloud UI</b><small>Investor 360 LWC, copy field and related list enrichments</small></div>
+<div class="node crm"><b>Flow</b><small>Tasks, escalations, sales follow-ups</small></div>
+<div class="node mc"><b>MCE</b><small>Shared Data Extensions → Journey Builder</small></div>
+<div class="node ai"><b>Agentforce</b><small>Investor Intelligence Agent, Trust Layer</small></div>
+</div></div>
+<div class="legend"><span><i style="background:var(--violet)"></i>External source</span><span><i style="background:var(--accent)"></i>Data 360</span><span><i style="background:var(--teal)"></i>Sales / Service Cloud</span><span><i style="background:var(--amber)"></i>Marketing Cloud</span><span><i style="background:var(--rose)"></i>Agentforce</span></div>
+</div>
+
+<h2 id="l11-dataflow">Data flow and nightly schedule</h2>
+<p>Each step depends on the one before it. If identity resolution runs before the streams finish, Calculated Insights compute on yesterday's identity graph. Chain the schedule deliberately (times in UTC):</p>
+<ol class="seq">
+<li><span class="from">Python / Faker job</span><span class="via">→</span><span class="to">BigQuery</span><span class="msg">01:00 load or merge into am360_raw tables (updated_at refreshed for changed rows)</span></li>
+<li><span class="from">Data 360</span><span class="via">→</span><span class="to">BigQuery</span><span class="msg">02:00 incremental data streams read rows with updated_at after the last run</span></li>
+<li><span class="from">Data streams</span><span class="via">→</span><span class="to">DLO → DMO</span><span class="msg">Rows land in DLOs; mappings populate DMOs</span></li>
+<li><span class="from">Sales/Service Cloud</span><span class="via">→</span><span class="to">Data 360</span><span class="msg">CRM connector refreshes about every 10 minutes (or streaming for Case)</span></li>
+<li><span class="from">Identity resolution</span><span class="via">→</span><span class="to">Unified objects</span><span class="msg">03:00 ruleset AM36 rebuilds Unified Individual and link objects</span></li>
+<li><span class="from">Calculated Insights</span><span class="via">→</span><span class="to">__cio objects</span><span class="msg">05:00 batch CIs aggregate per Unified Individual</span></li>
+<li><span class="from">Segments</span><span class="via">→</span><span class="to">Activation targets</span><span class="msg">06:00 standard publish; MCE Shared Data Extensions refreshed</span></li>
+<li><span class="from">Data actions</span><span class="via">→</span><span class="to">Platform Event → Flow</span><span class="msg">On qualifying DMO/CI change: Task, escalation or sales follow-up</span></li>
+<li><span class="from">RM</span><span class="via">→</span><span class="to">Sales Cloud / Agent</span><span class="msg">08:00 RM opens John Smith: LWC and agent read current metrics</span></li>
+</ol>
+
+<h2 id="l11-where">What is configured where</h2>
+<div class="tbl"><table><thead><tr><th>Platform</th><th>What you configure</th><th>Owner</th></tr></thead><tbody>
+<tr><td><b>Google BigQuery / GCP</b></td><td>Project <code>am360-demo</code>, dataset <code>am360_raw</code> (EU), 8 tables, views <code>v_investor_individuals</code> and <code>v_investor_institutions</code>, service account with BigQuery Metadata Viewer, Job User, Data Viewer and Read Session User roles, JSON key or Workload Identity Federation, load jobs</td><td>Data engineer</td></tr>
+<tr><td><b>Data 360</b></td><td>Permission sets, data space, BigQuery/CRM/MCE connections, data streams, DLOs, custom DMOs, mappings and relationships, identity resolution rulesets, Calculated Insights, segments, activation targets and activations, data action targets and data actions, enrichments, data graph and search index (for the agent)</td><td>Data 360 consultant</td></tr>
+<tr><td><b>Sales / Service Cloud (CRM)</b></td><td>Accounts, Contacts, Opportunities, Cases; CRM connector integration user permissions; Lightning record pages; copy-field target fields; Flows triggered by <code>DataObjectDataChgEvent</code>; Task and Case assignment; Apex controller and LWC</td><td>Salesforce admin / developer</td></tr>
+<tr><td><b>Marketing Cloud Engagement</b></td><td>Business unit (Distribution), Marketing Cloud Connect or Data 360 connector setup, Subscriber Key policy, Shared Data Extensions created by activation, Journey Builder journeys (maturity re-up, webinar follow-up), email templates, consent and unsubscribe handling</td><td>Marketing ops</td></tr>
+<tr><td><b>Agentforce</b></td><td>Einstein generative AI, Agentforce enabled; agent user; Investor Intelligence Agent; topics, instructions, actions (Flow/Apex/prompt template); data graph or retriever grounding; Trust Layer settings; testing in Agent Builder / Testing Center</td><td>Salesforce admin / AI specialist</td></tr>
+<tr><td><b>Lightning Web Components</b></td><td><code>investor360Dashboard</code> component, Apex controller, Lightning App Builder placement on Contact/Account pages, permission to use the Apex class</td><td>Developer</td></tr>
+</tbody></table></div>
+
+<h2 id="l11-generator">Synthetic data generator (Python Faker)</h2>
+<p>The script generates 12 funds and about 5,000 filler investors with commitments and capital calls, which is enough volume for SQL practice and IR testing. Opportunities, campaigns, engagements and cases are generated for the cast. Extending those to filler investors is a good exercise. It also inserts the <b>canonical cast</b> (John Smith, Maria Rossi, Lukas Becker, Nordlicht Pensionskasse AG, Sophie Martin) with exactly the values used throughout this guide, so every chapter's expected results are reproducible. The seed is fixed, so two learners generate identical files.</p>
+<pre class="code" data-lang="python" data-note="Lab script · run locally or in Cloud Shell"><code># generate_am360.py  -  pip install faker
+import csv, random, datetime as dt
+from faker import Faker
+
+SEED = 360
+random.seed(SEED); fake = Faker(["en_IE", "de_DE", "fr_FR", "it_IT"]); Faker.seed(SEED)
+AS_OF = dt.date(2026, 12, 1)
+NOW = dt.datetime(2026, 12, 1, 0, 0, 0)
+OUT = "out"
+
+FUNDS = [
+  # fund_id, name, asset_class, vintage, inception, maturity, target_size, status
+  ("FND-PE-01", "Aurora Private Equity Fund III", "PRIVATE_EQUITY", 2021, "2021-07-01", "2031-06-30", 750000000, "CLOSED"),
+  ("FND-INF-02", "Northbridge Infrastructure Fund II", "INFRASTRUCTURE", 2023, "2023-01-15", "2033-12-31", 900000000, "OPEN"),
+  ("FND-RE-03", "Meridian Real Estate Income Fund", "REAL_ESTATE", 2017, "2017-03-15", "2027-03-15", 400000000, "LIQUIDATING"),
+  ("FND-PE-04", "Aurora Private Equity Fund IV", "PRIVATE_EQUITY", 2027, "2027-01-01", "2037-12-31", 1000000000, "OPEN"),
+  ("FND-PC-05", "Helios Private Credit Fund I", "PRIVATE_CREDIT", 2022, "2022-09-30", "2029-09-30", 500000000, "CLOSED"),
+]
+for i in range(6, 13):   # filler funds
+    ac = random.choice(["PRIVATE_EQUITY", "INFRASTRUCTURE", "REAL_ESTATE", "PRIVATE_CREDIT"])
+    vin = random.randint(2015, 2025)
+    FUNDS.append((f"FND-{ac[:2]}-{i:02d}", f"{fake.last_name()} {ac.title().replace('_',' ')} Fund", ac, vin,
+                  f"{vin}-01-01", f"{vin+10}-12-31", random.randint(2, 12) * 100000000,
+                  "CLOSED" if vin &lt; 2024 else "OPEN"))
+
+investors, commitments, transactions, opps, campaigns, engagements, cases = [], [], [], [], [], [], []
+
+def ts(d):  # date -&gt; ISO timestamp string
+    return f"{d}T09:00:00Z" if isinstance(d, str) else d.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+# ---------- 1. Canonical cast (values must match the guide exactly) ----------
+investors += [
+  dict(investor_id="INV-000123", investor_type="INDIVIDUAL", first_name="John", last_name="Smith", organization_name="",
+       legal_entity_identifier="", email="John.Smith@Example.com", phone="+353 1 555 0123", country_code="IE", city="Dublin",
+       date_of_birth="1971-04-18", kyc_status="VERIFIED", risk_profile="GROWTH",
+       relationship_manager_email="priya.nair@meridiancrest.example"),
+  dict(investor_id="INV-000207", investor_type="INDIVIDUAL", first_name="Maria", last_name="Rossi", organization_name="",
+       legal_entity_identifier="", email="maria.rossi@example.eu", phone="+39 02 5550 1207", country_code="IT", city="Milan",
+       date_of_birth="1965-09-02", kyc_status="VERIFIED", risk_profile="CONSERVATIVE",
+       relationship_manager_email="priya.nair@meridiancrest.example"),
+  dict(investor_id="INV-000318", investor_type="INDIVIDUAL", first_name="Lukas", last_name="Becker", organization_name="",
+       legal_entity_identifier="", email="lukas.becker@example.eu", phone="+49 89 5550 1318", country_code="DE", city="Munich",
+       date_of_birth="1979-12-11", kyc_status="VERIFIED", risk_profile="BALANCED",
+       relationship_manager_email="tobias.klein@meridiancrest.example"),
+  dict(investor_id="INV-000452", investor_type="INSTITUTIONAL", first_name="", last_name="",
+       organization_name="Nordlicht Pensionskasse AG", legal_entity_identifier="5299000NORDLICHT0042",
+       email="investments@nordlicht-pk.example", phone="+49 40 5550 0452", country_code="DE", city="Hamburg",
+       date_of_birth="", kyc_status="VERIFIED", risk_profile="BALANCED",
+       relationship_manager_email="tobias.klein@meridiancrest.example"),
+  dict(investor_id="INV-000509", investor_type="INDIVIDUAL", first_name="Sophie", last_name="Martin", organization_name="",
+       legal_entity_identifier="", email="sophie.martin@example.eu", phone="+33 1 5550 0509", country_code="FR", city="Paris",
+       date_of_birth="1984-06-23", kyc_status="VERIFIED", risk_profile="GROWTH",
+       relationship_manager_email="priya.nair@meridiancrest.example"),
+]
+for inv in investors:
+    inv.update(created_at=ts("2024-01-10"), updated_at=ts("2026-11-30"))
+
+def cmt(cid, inv, fund, amt, date, mat):
+    commitments.append(dict(commitment_id=cid, investor_id=inv, fund_id=fund, commitment_amount=amt, currency="EUR",
+        commitment_date=date, commitment_status="ACTIVE", maturity_date=mat, updated_at=ts("2026-11-30")))
+
+cmt("CMT-0451", "INV-000123", "FND-PE-01", 1000000, "2021-09-01", "2031-06-30")
+cmt("CMT-0452", "INV-000123", "FND-INF-02", 600000, "2023-03-01", "2033-12-31")
+cmt("CMT-0453", "INV-000123", "FND-RE-03", 400000, "2024-11-15", "2027-03-15")
+cmt("CMT-0507", "INV-000207", "FND-INF-02", 750000, "2023-06-01", "2033-12-31")
+cmt("CMT-0611", "INV-000318", "FND-PE-01", 400000, "2021-10-01", "2031-06-30")
+cmt("CMT-0612", "INV-000318", "FND-INF-02", 300000, "2023-04-01", "2033-12-31")
+cmt("CMT-0613", "INV-000318", "FND-RE-03", 250000, "2019-05-01", "2027-03-15")
+cmt("CMT-0614", "INV-000318", "FND-PC-05", 250000, "2022-10-15", "2029-09-30")
+cmt("CMT-0801", "INV-000452", "FND-PE-01", 10000000, "2021-08-01", "2031-06-30")
+cmt("CMT-0802", "INV-000452", "FND-INF-02", 9000000, "2023-02-01", "2033-12-31")
+cmt("CMT-0803", "INV-000452", "FND-PC-05", 6000000, "2022-10-01", "2029-09-30")
+cmt("CMT-0901", "INV-000509", "FND-PC-05", 300000, "2022-11-01", "2029-09-30")
+
+def txn(tid, cid, inv, fund, ttype, amt, date, status="SETTLED", rev=""):
+    transactions.append(dict(transaction_id=tid, commitment_id=cid, investor_id=inv, fund_id=fund,
+        transaction_type=ttype, amount=amt, currency="EUR", transaction_date=date,
+        transaction_status=status, reverses_transaction_id=rev, updated_at=ts(date)))
+
+# John Smith: net invested = 1,450,000 - 100,000 - 50,000 = 1,300,000
+txn("TXN-9001", "CMT-0451", "INV-000123", "FND-PE-01", "CAPITAL_CALL", 400000, "2025-02-14")
+txn("TXN-9002", "CMT-0451", "INV-000123", "FND-PE-01", "CAPITAL_CALL", 250000, "2025-09-10")
+txn("TXN-9003", "CMT-0452", "INV-000123", "FND-INF-02", "CAPITAL_CALL", 300000, "2025-04-02")
+txn("TXN-9004", "CMT-0453", "INV-000123", "FND-RE-03", "SUBSCRIPTION", 400000, "2024-11-20")
+txn("TXN-9005", "CMT-0452", "INV-000123", "FND-INF-02", "CAPITAL_CALL", 100000, "2026-03-05")
+txn("TXN-9006", "CMT-0452", "INV-000123", "FND-INF-02", "REVERSAL", 100000, "2026-03-09", rev="TXN-9005")
+txn("TXN-9007", "CMT-0451", "INV-000123", "FND-PE-01", "CAPITAL_CALL", 150000, "2026-11-25", status="PENDING")
+txn("TXN-9008", "CMT-0453", "INV-000123", "FND-RE-03", "REDEMPTION", 50000, "2026-08-18")
+txn("TXN-9009", "CMT-0451", "INV-000123", "FND-PE-01", "DISTRIBUTION", 80000, "2026-06-30")
+# Other cast: net invested totals as in the guide
+txn("TXN-9101", "CMT-0507", "INV-000207", "FND-INF-02", "CAPITAL_CALL", 450000, "2024-05-10")              # Maria 450,000
+for tid, cid, f, a in [("TXN-9201","CMT-0611","FND-PE-01",330000), ("TXN-9202","CMT-0612","FND-INF-02",200000),
+                       ("TXN-9203","CMT-0613","FND-RE-03",250000), ("TXN-9204","CMT-0614","FND-PC-05",200000)]:
+    txn(tid, cid, "INV-000318", f, "CAPITAL_CALL", a, "2025-03-01")                                         # Lukas 980,000
+for tid, cid, f, a in [("TXN-9301","CMT-0801","FND-PE-01",7000000), ("TXN-9302","CMT-0802","FND-INF-02",5500000),
+                       ("TXN-9303","CMT-0803","FND-PC-05",5000000)]:
+    txn(tid, cid, "INV-000452", f, "CAPITAL_CALL", a, "2025-01-20")                                         # Nordlicht 17.5M
+txn("TXN-9401", "CMT-0901", "INV-000509", "FND-PC-05", "CAPITAL_CALL", 300000, "2023-02-01")              # Sophie 300,000
+
+def opp(oid, inv, fund, name, stage, amt, close, closed=False):
+    opps.append(dict(opportunity_id=oid, investor_id=inv, fund_id=fund, opportunity_name=name, stage=stage, amount=amt,
+        currency="EUR", close_date=close, is_closed=closed, owner_email="priya.nair@meridiancrest.example",
+        updated_at=ts("2026-11-28")))
+opp("OPP-7781", "INV-000123", "FND-PE-04", "Aurora PE Fund IV - Top-up", "PROPOSAL", 500000, "2027-01-31")
+opp("OPP-6120", "INV-000123", "FND-RE-03", "Meridian RE Income - Initial", "CLOSED_WON", 400000, "2024-11-15", True)
+opp("OPP-7902", "INV-000509", "FND-PE-04", "Aurora PE Fund IV - New commitment", "NEGOTIATION", 900000, "2027-02-28")
+
+campaigns += [
+  dict(campaign_id="CMP-301", campaign_name="Q4 Fund Update Newsletter", campaign_type="EMAIL", fund_id="",
+       start_date="2026-09-15", end_date="2026-11-30", campaign_status="ACTIVE", updated_at=ts("2026-11-30")),
+  dict(campaign_id="CMP-302", campaign_name="Aurora PE Fund IV Launch Webinar", campaign_type="WEBINAR", fund_id="FND-PE-04",
+       start_date="2026-11-01", end_date="2026-11-27", campaign_status="COMPLETED", updated_at=ts("2026-11-27")),
+  dict(campaign_id="CMP-303", campaign_name="Private Credit Outlook 2027 Webinar", campaign_type="WEBINAR", fund_id="FND-PC-05",
+       start_date="2026-11-05", end_date="2026-11-29", campaign_status="COMPLETED", updated_at=ts("2026-11-29")),
+]
+def eng(eid, inv, cmp, etype, when, email):
+    engagements.append(dict(engagement_id=eid, investor_id=inv, campaign_id=cmp, engagement_type=etype,
+        engagement_timestamp=when, email_address=email,
+        channel="WEBINAR" if etype.startswith("WEBINAR") else "EMAIL"))
+# John: 6 opens (6) + 4 clicks (12) + registered (5) + attended (10) = 33; last on 2026-11-27
+for i, d in enumerate(["2026-09-16","2026-10-01","2026-10-15","2026-10-29","2026-11-12","2026-11-26"]):
+    eng(f"ENG-J{i+1:02d}", "INV-000123", "CMP-301", "EMAIL_OPEN", f"{d}T08:{10+i:02d}:00Z", "john.smith@example.com")
+for i, d in enumerate(["2026-09-16","2026-10-15","2026-11-12","2026-11-26"]):
+    eng(f"ENG-J{i+11:02d}", "INV-000123", "CMP-301", "EMAIL_CLICK", f"{d}T08:{30+i:02d}:00Z", "john.smith@example.com")
+eng("ENG-J21", "INV-000123", "CMP-302", "WEBINAR_REGISTERED", "2026-11-05T12:00:00Z", "john.smith@example.com")
+eng("ENG-J22", "INV-000123", "CMP-302", "WEBINAR_ATTENDED", "2026-11-27T15:00:00Z", "john.smith@example.com")
+eng("ENG-M01", "INV-000207", "CMP-301", "EMAIL_OPEN", "2026-07-14T10:00:00Z", "maria.rossi@example.eu")      # Maria dormant
+# Lukas = 12: 3 opens + 3 clicks; Sophie = 41: 5 opens, 2 clicks, registered, 2 x attended (one event repeated session)
+for i in range(3):
+    eng(f"ENG-L{i+1:02d}", "INV-000318", "CMP-301", "EMAIL_OPEN", f"2026-1{i % 2}-0{i+3}T09:00:00Z", "lukas.becker@example.eu")
+    eng(f"ENG-L{i+11:02d}", "INV-000318", "CMP-301", "EMAIL_CLICK", f"2026-11-0{i+1}T09:05:00Z", "lukas.becker@example.eu")
+# Nordlicht = 18 via Anna Weber: 3 opens + 0 clicks + registered (5) + attended (10)
+for i in range(3):
+    eng(f"ENG-N{i+1:02d}", "INV-000452", "CMP-301", "EMAIL_OPEN", f"2026-11-1{i}T07:00:00Z", "anna.weber@nordlicht-pk.example")
+eng("ENG-N11", "INV-000452", "CMP-302", "WEBINAR_REGISTERED", "2026-11-06T07:00:00Z", "anna.weber@nordlicht-pk.example")
+eng("ENG-N12", "INV-000452", "CMP-302", "WEBINAR_ATTENDED", "2026-11-20T15:00:00Z", "anna.weber@nordlicht-pk.example")
+for i in range(5):
+    eng(f"ENG-S{i+1:02d}", "INV-000509", "CMP-301", "EMAIL_OPEN", f"2026-11-{10+i}T07:30:00Z", "sophie.martin@example.eu")
+for i in range(2):
+    eng(f"ENG-S{i+11:02d}", "INV-000509", "CMP-301", "EMAIL_CLICK", f"2026-11-{12+i}T07:35:00Z", "sophie.martin@example.eu")
+eng("ENG-S21", "INV-000509", "CMP-302", "WEBINAR_REGISTERED", "2026-11-04T07:00:00Z", "sophie.martin@example.eu")
+eng("ENG-S22", "INV-000509", "CMP-302", "WEBINAR_ATTENDED", "2026-11-27T15:00:00Z", "sophie.martin@example.eu")
+eng("ENG-S31", "INV-000509", "CMP-303", "WEBINAR_REGISTERED", "2026-11-08T07:00:00Z", "sophie.martin@example.eu")
+eng("ENG-S32", "INV-000509", "CMP-303", "WEBINAR_ATTENDED", "2026-11-29T15:00:00Z", "sophie.martin@example.eu")
+# Sophie: 5 opens (5) + 2 clicks (6) + 2 registered (10) + 2 attended (20) = 41
+
+def case(cid, inv, num, subj, cat, prio, status, opened, closed=""):
+    cases.append(dict(case_id=cid, investor_id=inv, case_number=num, subject=subj, category=cat, priority=prio,
+        case_status=status, opened_at=opened, closed_at=closed, channel="EMAIL", updated_at=opened))
+case("SC-1234", "INV-000123", "CS-00001234", "Q3 capital account statement discrepancy", "STATEMENT_QUERY",
+     "HIGH", "ESCALATED", "2026-11-12T10:00:00Z")
+case("SC-0988", "INV-000123", "CS-00000988", "Update correspondence address", "KYC_UPDATE",
+     "LOW", "CLOSED", "2026-02-03T10:00:00Z", "2026-02-05T16:00:00Z")
+case("SC-1302", "INV-000452", "CS-00001302", "Capital call notice not received", "COMPLAINT",
+     "CRITICAL", "ESCALATED", "2026-11-24T09:00:00Z")
+
+# ---------- 2. Random filler investors (IDs from INV-001000 upward) ----------
+for n in range(1000, 6000):
+    inst = random.random() &lt; 0.08
+    first, last = ("", "") if inst else (fake.first_name(), fake.last_name())
+    org = fake.company() if inst else ""
+    investors.append(dict(investor_id=f"INV-{n:06d}", investor_type="INSTITUTIONAL" if inst else "INDIVIDUAL",
+        first_name=first, last_name=last, organization_name=org,
+        legal_entity_identifier=fake.bothify("5299##########??##").upper() if inst else "",
+        email=fake.email(domain="example.com"), phone=fake.phone_number(),
+        country_code=random.choice(["IE", "DE", "FR", "IT", "NL", "ES", "LU"]), city=fake.city(),
+        date_of_birth="" if inst else str(fake.date_of_birth(minimum_age=30, maximum_age=85)),
+        kyc_status=random.choices(["VERIFIED", "PENDING", "EXPIRED"], [90, 6, 4])[0],
+        risk_profile=random.choice(["CONSERVATIVE", "BALANCED", "GROWTH"]),
+        relationship_manager_email=random.choice(["priya.nair@meridiancrest.example", "tobias.klein@meridiancrest.example"]),
+        created_at=ts("2024-01-10"), updated_at=ts("2026-11-30")))
+    # 1-3 commitments each, funds 6..12 only so the cast's numbers stay untouched
+    for k in range(random.randint(1, 3)):
+        f = random.choice(FUNDS[5:]); amt = random.randint(1, 40) * 25000 * (10 if inst else 1)
+        cid = f"CMT-{n}{k}"
+        commitments.append(dict(commitment_id=cid, investor_id=f"INV-{n:06d}", fund_id=f[0], commitment_amount=amt,
+            currency="EUR", commitment_date=f[4], commitment_status=random.choices(["ACTIVE", "FULFILLED", "CANCELLED"], [85, 10, 5])[0],
+            maturity_date=f[5], updated_at=ts("2026-11-30")))
+        paid = int(amt * random.uniform(0.2, 0.9))
+        txn(f"TXN-{n}{k}1", cid, f"INV-{n:06d}", f[0], "CAPITAL_CALL", paid, "2025-06-01")
+
+# ---------- 3. Self-checks against the guide's expected values ----------
+def net(inv):
+    s = lambda t: sum(x["amount"] for x in transactions
+                      if x["investor_id"] == inv and x["transaction_type"] in t and x["transaction_status"] == "SETTLED")
+    return s({"CAPITAL_CALL", "SUBSCRIPTION"}) - s({"REVERSAL"}) - s({"REDEMPTION"})
+assert net("INV-000123") == 1300000
+assert sum(c["commitment_amount"] for c in commitments if c["investor_id"] == "INV-000123") == 2000000
+W = {"EMAIL_OPEN": 1, "EMAIL_CLICK": 3, "WEBINAR_REGISTERED": 5, "WEBINAR_ATTENDED": 10, "UNSUBSCRIBE": -10}
+score = lambda inv: sum(W.get(e["engagement_type"], 0) for e in engagements
+                        if e["investor_id"] == inv and e["engagement_timestamp"][:10] &gt;= "2026-09-02")
+for inv, exp in [("INV-000123", 33), ("INV-000207", 0), ("INV-000318", 12), ("INV-000452", 18), ("INV-000509", 41)]:
+    assert score(inv) == exp, (inv, score(inv))
+for inv, exp in [("INV-000207", 450000), ("INV-000318", 980000), ("INV-000452", 17500000), ("INV-000509", 300000)]:
+    assert net(inv) == exp, (inv, net(inv))
+
+# ---------- 4. Write CSV files ----------
+import os; os.makedirs(OUT, exist_ok=True)
+def dump(name, rows):
+    with open(f"{OUT}/{name}.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
+fund_cols = ["fund_id", "fund_name", "asset_class", "vintage_year", "inception_date", "maturity_date", "target_size", "fund_status"]
+dump("funds", [dict(zip(fund_cols, f), currency="EUR", updated_at=ts("2026-11-30")) for f in FUNDS])
+for name, rows in [("investors", investors), ("commitments", commitments), ("transactions", transactions),
+                   ("opportunities", opps), ("campaigns", campaigns), ("engagements", engagements),
+                   ("investor_service_history", cases)]:
+    dump(name, rows)
+print("Done:", {n: len(r) for n, r in [("investors", investors), ("transactions", transactions), ("engagements", engagements)]})</code></pre>
+<aside class="callout note"><p class="callout-t">Why the script asserts values</p>
+<p>The assertions check that the generated data reproduces the guide's expected results: John 33, Maria 0, Lukas 12, Nordlicht 18 and Sophie 41 engagement points, plus the net invested amounts. If you change weights or events, the script fails loudly. Every later validation step (Calculated Insights, segments, data actions) depends on these numbers.</p></aside>
+
+<h3>Load into BigQuery</h3>
+<pre class="code" data-lang="bash" data-note="Cloud Shell or local gcloud SDK"><code># 1. Dataset in the EU multi-region
+bq --location=EU mk --dataset am360-demo:am360_raw
+
+# 2. Load each CSV with schema autodetect for the lab (use explicit JSON schemas in real projects)
+for t in investors funds commitments transactions opportunities campaigns engagements investor_service_history; do
+  bq load --source_format=CSV --skip_leading_rows=1 --autodetect --replace \
+    am360-demo:am360_raw.$t ./out/$t.csv
+done
+
+# 3. Verify row counts
+bq query --use_legacy_sql=false \
+ 'SELECT "investors" t, COUNT(*) n FROM `am360-demo.am360_raw.investors`
+  UNION ALL SELECT "transactions", COUNT(*) FROM `am360-demo.am360_raw.transactions`'</code></pre>
+
+<pre class="code" data-lang="bigquery sql" data-note="Run once after loading"><code>-- Views that split individuals and institutions (mapping cannot filter rows)
+CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_investor_individuals` AS
+SELECT investor_id, first_name, last_name, LOWER(TRIM(email)) AS email, phone,
+       country_code, city, date_of_birth, kyc_status, risk_profile,
+       relationship_manager_email, created_at, updated_at
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INDIVIDUAL';
+
+CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_investor_institutions` AS
+SELECT investor_id, organization_name, legal_entity_identifier, LOWER(TRIM(email)) AS email,
+       phone, country_code, city, kyc_status, relationship_manager_email, created_at, updated_at
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INSTITUTIONAL';</code></pre>
+<aside class="callout verify"><p class="callout-t">Views and the BigQuery connector</p><p>Confirm in your org that the BigQuery connector lists views as well as tables for the chosen connection method. If it lists only tables, materialise the views as tables with a scheduled query.</p></aside>

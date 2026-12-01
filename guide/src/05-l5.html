@@ -101,3 +101,227 @@
   <p>Records are linked pairwise by any rule, and clusters are the connected components of those links. This is powerful, because a record with no email can still join through a phone match. It is also dangerous: one bad link, such as a shared family email, can chain two whole families into one profile. Good rule design therefore limits weak keys.</p>
 
   <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"Match rules decide <i>who belongs together</i>. Reconciliation rules decide <i>what the unified profile says</i>. Rules are OR'ed, criteria within a rule are AND'ed, and matching is transitive, so I design every rule around at least one strong key. I use Source Priority for regulated identity fields, so the investment platform's KYC (Know Your Customer)-verified name wins. I use Last Updated for contact details. The source records are never modified. Unification writes Unified Individual and Unified Link objects that everything downstream joins through."</p></aside>
+
+  <h2 id="l5-john">5. Hands-on: unifying John Smith</h2>
+  <p><span class="tag lab">Lab</span> This is the mandatory practical. It assumes the data streams from <a href="#l3">Level 3</a> and the mappings from <a href="#l4">Level 4</a> are in place. The BigQuery view <code>v_investor_individuals</code> is mapped to Individual, Contact Point Email, Contact Point Phone and Party Identification. The Sales Cloud Contact, through the CRM connector starter bundle, and the MCE subscribers are mapped to Individual and contact points.</p>
+
+  <h3 id="l5-john-sources">Step 0: Look at the source records</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Source</th><th>Source record ID</th><th>First</th><th>Last</th><th>Email (raw)</th><th>Phone (raw)</th><th>Party Identification</th><th>Last modified</th></tr></thead>
+    <tbody>
+      <tr><td>BigQuery <code>investors</code></td><td><code>INV-000123</code></td><td>John</td><td>Smith</td><td><code>John.Smith@Example.com</code></td><td><code>+353 1 555 0123</code></td><td>INV-000123 / Investor Id / AM360</td><td>2026-10-02</td></tr>
+      <tr><td>Sales Cloud Contact</td><td><code>003Wx000004JsMiAAK</code></td><td>John</td><td>Smith</td><td><code>john.smith@example.com</code></td><td><code>01 555 0123</code> (country IE)</td><td>INV-000123 / Investor Id / AM360 (custom field <code>Investor_Id__c</code> on Contact, if populated)</td><td>2026-11-18</td></tr>
+      <tr><td>MCE subscriber</td><td><code>MC-SK-104577</code></td><td>Jon</td><td>Smith</td><td><code>john.smith@example.com</code></td><td>blank</td><td>none</td><td>2026-11-27</td></tr>
+    </tbody>
+  </table></div>
+  <p>The IDs differ, the email case differs, the phone format differs, and MCE has a typo in the first name. Each of these is a matching problem the ruleset must handle.</p>
+
+  <h3 id="l5-john-ruleset">Step 1: Design the ruleset</h3>
+  <dl class="kv">
+    <dt>Ruleset name</dt><dd>AM360 Investors (Individual)</dd>
+    <dt>Ruleset ID</dt><dd><code>AM36</code> (at most 4 characters, cannot be changed later, embedded in unified object API names)</dd>
+    <dt>Primary DMO</dt><dd>Individual</dd>
+    <dt>Data space</dt><dd>default (or an "AM360" data space if your licence includes one)</dd>
+    <dt>Schedule</dt><dd>Run jobs automatically (at most once a day). Use manual runs during the lab.</dd>
+  </dl>
+  <div class="tbl"><table>
+    <thead><tr><th>Rule</th><th>Criteria (all must match)</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><b>Rule 1: Email + Name</b></td><td>Contact Point Email · Email Address: <b>Exact Normalized</b><br>Individual · First Name: <b>Fuzzy, Medium precision</b><br>Individual · Last Name: <b>Exact</b></td><td>Main person rule. Links BigQuery ↔ Sales (case-different email) and Sales ↔ MCE (Jon/John).</td></tr>
+      <tr><td><b>Rule 2: Phone + Last name</b></td><td>Contact Point Phone · Telephone Number: <b>Exact Normalized</b><br>Individual · Last Name: <b>Exact</b></td><td>Fallback when emails differ, for example after a work email change.</td></tr>
+      <tr><td><b>Rule 3: Investor Id</b></td><td>Party Identification · Identification Number, Identification Name and Party Identification Type: all <b>Exact</b> (Name = "Investor Id", Type = "AM360")</td><td>Deterministic link wherever a system stores the investor number.</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><ul>
+    <li>Party Identification only matches when <b>Number, Name and Type</b> all match exactly. Blanks never match. In practice you often create formula fields on the DLO (data lake object) to fill the constant Name (<code>"Investor Id"</code>) and Type (<code>"AM360"</code>). Create one rule per identifier type.</li>
+    <li>Fuzzy first name is safe here only because it is AND'ed with an exact normalized email and an exact last name.</li>
+    <li>Keep rules few and strong. Each extra weak rule widens the graph for <i>every</i> record, not just the case you were trying to fix.</li>
+    <li>Limits change: currently 10 match rules per ruleset and 5 rulesets per primary DMO per data space (older documentation says 2). Check the current Limits and Guidelines page.</li>
+  </ul></aside>
+
+  <h3 id="l5-john-recon">Step 2: Design reconciliation</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Unified field</th><th>Rule</th><th>Source order / reason</th><th>John's unified value</th></tr></thead>
+    <tbody>
+      <tr><td>First Name</td><td>Source Priority</td><td>BigQuery (KYC-verified) › Sales Cloud › MCE</td><td>John</td></tr>
+      <tr><td>Last Name</td><td>Source Priority</td><td>BigQuery › Sales Cloud › MCE</td><td>Smith</td></tr>
+      <tr><td>Birth Date</td><td>Source Priority</td><td>BigQuery only holds a verified date of birth</td><td>from BigQuery</td></tr>
+      <tr><td>Country / City</td><td>Last Updated</td><td>Address changes are reported in CRM first</td><td>IE / Dublin</td></tr>
+      <tr><td>Preferred email (Contact Point Email)</td><td>Last Updated</td><td>The latest-changed address is most likely current</td><td>john.smith@example.com (all three normalize to the same value)</td></tr>
+      <tr><td>Default reconciliation for the Individual object</td><td>Most Frequent</td><td>Sensible default for any field not overridden</td><td>n/a</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout mistake"><p class="callout-t">Common mistake</p><p>Choosing <b>Last Updated</b> for first name. MCE was modified last (2026-11-27), so the unified profile would read "Jon Smith", and every Agentforce answer and every activation would use the typo. Use <b>Source Priority</b> with the system of record first for regulated identity fields. Remember also that Last Updated needs the last-modified date field mapped on each source; otherwise the rule has nothing to compare.</p></aside>
+
+  <h3 id="l5-john-config">Step 3: Configure in Data 360</h3>
+  <ol class="steps">
+    <li><b>Check prerequisites</b>Each source maps a primary key to <code>ssot__Id__c</code> on Individual, and each contact point maps <code>ssot__PartyId__c</code> to the same Individual ID. If the contact point's Party ID doesn't point at the Individual, the email can't be used for matching. In Data Explorer, check that the Individual and Contact Point Email DMOs have rows from all three streams.</li>
+    <li><b>Create the ruleset</b>Open <span class="path">Data Cloud app › Identity Resolutions › New Ruleset</span>, choose primary object <b>Individual</b>, enter ID <code>AM36</code> and name "AM360 Investors", and choose the data space.</li>
+    <li><b>Add the match rules</b>Add Rule 1, Rule 2 and Rule 3 as designed above. For Rule 3, choose Party Identification and set Name and Type values to match exactly how they are mapped.</li>
+    <li><b>Configure reconciliation</b>Set the object default (Most Frequent), then override First Name, Last Name and Birth Date with Source Priority and drag the data streams into order. Override contact fields with Last Updated.</li>
+    <li><b>Choose the run schedule</b>Turn on automatic runs (at most daily) for production. During the lab, use <b>Run Ruleset</b> manually. There is a cap of about 4 runs in 24 hours including manual runs, so don't waste runs. In Developer Edition orgs only manual runs are available.</li>
+    <li><b>Save and run</b>The first run takes minutes to hours depending on volume. The status moves to <i>Succeeded</i> and the ruleset page shows the source profile count, the unified profile count and the consolidation rate.</li>
+  </ol>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Menu labels, the run cap, the fuzzy options and the ruleset limits change between releases. The steps above reflect current documentation (Dec 2026), but confirm in <span class="path">Setup › Data Cloud</span> and the Identity Resolution help pages before you rely on exact counts.</p></aside>
+
+  <h3 id="l5-john-results">Step 4: Expected results</h3>
+  <p><b>Identity graph:</b> BigQuery ↔ Sales Cloud match on Rule 1 (normalized email, John = John, Smith = Smith), Rule 2 (both phones normalize to +35315550123) and Rule 3 (if the Sales Contact carries <code>Investor_Id__c</code>). Sales Cloud ↔ MCE match on Rule 1 (same email, "Jon" is a fuzzy match for "John" at Medium precision, Smith = Smith). That gives one cluster of three records.</p>
+  <div class="tbl"><table>
+    <thead><tr><th colspan="5"><code>UnifiedssotIndividualAm36__dlm</code> (1 row)</th></tr>
+      <tr><th>ssot__Id__c</th><th>First Name</th><th>Last Name</th><th>Country</th><th>Source records</th></tr></thead>
+    <tbody><tr><td><code>a1b2c3d4-…-JS01</code> (system-generated)</td><td>John</td><td>Smith</td><td>IE</td><td>3</td></tr></tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th colspan="4"><code>UnifiedLinkssotIndividualAm36__dlm</code> (3 rows)</th></tr>
+      <tr><th>SourceRecordId__c</th><th>UnifiedRecordId__c</th><th>Data source object</th><th>Matched by</th></tr></thead>
+    <tbody>
+      <tr><td><code>INV-000123</code></td><td><code>a1b2c3d4-…-JS01</code></td><td>BigQuery investors</td><td>Rules 1, 2, 3</td></tr>
+      <tr><td><code>003Wx000004JsMiAAK</code></td><td><code>a1b2c3d4-…-JS01</code></td><td>Salesforce CRM Contact</td><td>Rules 1, 2, (3)</td></tr>
+      <tr><td><code>MC-SK-104577</code></td><td><code>a1b2c3d4-…-JS01</code></td><td>MCE subscribers</td><td>Rule 1</td></tr>
+    </tbody>
+  </table></div>
+  <p>From now on every downstream object that carries one of those source IDs can be joined to the unified profile: commitments and transactions through <code>Investor_Id__c</code>, opportunities and cases through the Contact or Account ID, and email engagement through the subscriber key. This is how John's €2,000,000 of commitments, his €500,000 opportunity, his engagement score of 33 and his HIGH-priority case all end up on one profile.</p>
+
+  <h3 id="l5-john-validate">Step 5: Validate</h3>
+  <ol class="steps">
+    <li><b>Ruleset summary</b>Compare source profiles with unified profiles. Investigate if the consolidation rate (1 − unified ÷ source) jumps or collapses after a rule change. A synthetic 5-person cast with 3 sources each should consolidate 15 records to 5 profiles plus any unmatched noise.</li>
+    <li><b>Profile Explorer</b>Search "Smith" and open the unified profile. Check that it shows 3 source records, the expected emails and phones, and the reconciled name "John".</li>
+    <li><b>Data Explorer</b>Choose the Unified Link object and filter on <code>UnifiedRecordId__c</code> to list John's source records.</li>
+    <li><b>SQL check</b>Run a Query Editor or Query API check like the one below.</li>
+  </ol>
+  <pre class="code" data-lang="data 360 sql" data-note="Data 360 SQL · illustrative — validate object names in org"><code>-- How many source records belong to each unified individual? (expect 3 for John)
+SELECT l.UnifiedRecordId__c, COUNT(*) AS source_records
+FROM UnifiedLinkssotIndividualAm36__dlm l
+GROUP BY l.UnifiedRecordId__c
+HAVING COUNT(*) &gt; 1
+ORDER BY source_records DESC;
+
+-- Which unified profile does each John source record land on?
+SELECT l.SourceRecordId__c, l.UnifiedRecordId__c
+FROM UnifiedLinkssotIndividualAm36__dlm l
+WHERE l.SourceRecordId__c IN ('INV-000123', '003Wx000004JsMiAAK', 'MC-SK-104577');</code></pre>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"In my Asset Management lab, John Smith existed as INV-000123 in BigQuery, a Sales Cloud Contact and an MCE subscriber whose first name was misspelt 'Jon'. I built ruleset AM36 on Individual with three rules: normalized email plus fuzzy first name plus exact last name; normalized phone plus last name; and a Party Identification rule on the investor number. Matching is transitive, so all three records formed one cluster. I used Source Priority with BigQuery first for names because it holds the KYC-verified identity, and Last Updated for contact details. I validated it in Profile Explorer and with SQL on the unified link object: one unified profile, three link rows."</p></aside>
+
+  <h2 id="l5-errors">6. False positives, false negatives and duplicate management</h2>
+  <div class="grid2">
+    <div class="card"><h4>False positive (over-merge)</h4><p>Two different people end up in one profile. This is the <b>more dangerous</b> error in financial services. One investor's portfolio, cases or statements could appear on another person's profile, be surfaced by an agent, or drive a communication. That is a data-protection incident.</p></div>
+    <div class="card"><h4>False negative (under-merge)</h4><p>One person stays split across several profiles. Metrics are understated: John could look like an €800k investor in one profile and an engaged prospect in another. Segments miss people and duplicate messages go out. This is annoying, but it is usually recoverable by improving rules.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Example</th><th>Type</th><th>Cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Two different John Smiths in Dublin, both IE, no shared email or phone</td><td>False positive <i>if</i> a name-only or name + city rule exists</td><td>Weak rule: first name fuzzy + last name + city</td><td>Delete name-only rules. Require email, phone or an ID in every rule.</td></tr>
+      <tr><td>John and his spouse Mary Smith share <code>smithfamily@example.com</code></td><td>Potential false positive</td><td>Shared household email</td><td>Rule 1 also needs fuzzy first name (Mary ≠ John), so it doesn't merge. Never build an email-only rule. Flag shared mailboxes and exclude them from matching.</td></tr>
+      <tr><td>Anna Weber (CIO) uses the Nordlicht switchboard <code>+49 40 555 0000</code>; a colleague uses the same number</td><td>False positive via phone</td><td>Company main number used as a person key</td><td>Don't map company or switchboard numbers as person contact points for matching; exclude phone types "Main/Office". Rule 2 also needs last name.</td></tr>
+      <tr><td>John's MCE record "Jon" didn't merge in an earlier design</td><td>False negative</td><td>First name was Exact</td><td>Use Fuzzy (Medium) for first name with strong companion keys.</td></tr>
+      <tr><td>BigQuery phone <code>+353 1 555 0123</code> vs CRM <code>01 555 0123</code> not matching</td><td>False negative</td><td>Phone not normalized: CRM local number with no country</td><td>Map the country on Contact Point Phone, or standardize to E.164 at source.</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Duplicate management</b> in Data 360 is different from CRM duplicate rules. IR never deletes or merges source records. It creates a unified layer above them. If the business also wants to clean CRM duplicates (two Contacts for John in Sales Cloud), that is a separate CRM data-quality task, using Duplicate Rules, Matching Rules and merge. You can use unified profiles that contain two CRM Contact links as a <i>report</i> of CRM duplicates to fix.</p>
+
+  <h2 id="l5-institutional">7. Institutional investors: never merge a company with its employee</h2>
+  <p>Nordlicht Pensionskasse AG (INV-000452, LEI <code>5299000NORDLICHT0042</code>) is an <b>organization</b>. Anna Weber is a <b>person</b> who works there. A careless design maps the institution's row into Individual, with "Nordlicht Pensionskasse AG" squeezed into the last name and the investor relations mailbox as its email. If Anna also uses that mailbox, IR merges a pension fund and its CIO (chief investment officer) into one "person". Its €25,000,000 commitments then appear on Anna's personal profile.</p>
+  <div class="diagram">
+    <p class="diagram-t">Correct pattern: two rulesets, two profile types, a relationship between them</p>
+    <div class="lane"><div class="lane-t">BigQuery views</div><div class="flow">
+      <div class="node src"><b>v_investor_individuals</b><small>investor_type = INDIVIDUAL</small></div>
+      <div class="node src"><b>v_investor_institutions</b><small>investor_type = INSTITUTIONAL</small></div>
+    </div></div>
+    <div class="lane"><div class="lane-t">Data 360 model</div><div class="flow">
+      <div class="node dc"><b>Individual + Contact Points</b><small>Anna Weber, John Smith…</small></div><span class="arr">↔</span>
+      <div class="node dc"><b>Account Contact relationship</b><small>Anna is CIO of Nordlicht</small></div><span class="arr">↔</span>
+      <div class="node dc"><b>Account + Party Identification (LEI)</b><small>Nordlicht Pensionskasse AG</small></div>
+    </div></div>
+    <div class="lane"><div class="lane-t">Identity resolution</div><div class="flow">
+      <div class="node ok"><b>Ruleset AM36 on Individual</b><small>email/phone/name/investor id</small></div>
+      <div class="node ok"><b>Ruleset on Account (e.g. ID AMAC)</b><small>LEI via Party Identification; name + country exact</small></div>
+    </div></div>
+  </div>
+  <ul>
+    <li><b>Split at source.</b> Use two BigQuery views and two data streams, so institutions never land in Individual.</li>
+    <li><b>Run a separate Account ruleset.</b> Account IR produces Unified Account. Match on the LEI through Party Identification (Number + Name "LEI" + Type), and on Account name + country Exact as a secondary rule. Fuzzy isn't available on Account fields.</li>
+    <li><b>Exclude shared mailboxes and switchboards</b> (<code>ir@</code>, <code>info@</code>, main numbers) from person contact points, or flag them so they aren't used in match rules.</li>
+    <li><b>Relate, don't merge.</b> Anna's Unified Individual relates to Nordlicht's Unified Account through the account–contact relationship. Segments for institutions use <b>Segment On: Unified Account</b> (see <a href="#l7">Level 7</a>).</li>
+    <li><b>Test explicitly.</b> Include an "Anna vs Nordlicht" case in every regression test (below).</li>
+  </ul>
+
+  <h2 id="l5-tests">8. Test scenarios</h2>
+  <p>Load these synthetic records into a sandbox data space and run the ruleset. Record the actual result next to the expected one, and keep this table as the regression suite you rerun after every rule change.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Scenario</th><th>Records</th><th>Expected outcome</th><th>Rule exercised</th></tr></thead>
+    <tbody>
+      <tr><td>T1</td><td>Same person, email case differs</td><td>BQ <code>John.Smith@Example.com</code> / CRM <code>john.smith@example.com</code></td><td>Merge</td><td>R1 (normalized email)</td></tr>
+      <tr><td>T2</td><td>First name typo</td><td>CRM "John" / MCE "Jon", same email</td><td>Merge</td><td>R1 (fuzzy)</td></tr>
+      <tr><td>T3</td><td>Phone format differs, different emails</td><td><code>+353 1 555 0123</code> / <code>01 555 0123</code> (IE), last name Smith</td><td>Merge</td><td>R2</td></tr>
+      <tr><td>T4</td><td>Shared investor ID only</td><td>BQ INV-000123 / CRM Contact with Investor_Id__c INV-000123, different email</td><td>Merge</td><td>R3</td></tr>
+      <tr><td>T5</td><td>Two John Smiths in Dublin</td><td>Different emails, phones, no shared ID</td><td><b>Do not</b> merge</td><td>No rule fires</td></tr>
+      <tr><td>T6</td><td>Spouses with shared email</td><td>John Smith / Mary Smith, <code>smithfamily@example.com</code></td><td><b>Do not</b> merge</td><td>R1 fails on first name</td></tr>
+      <tr><td>T7</td><td>Institution vs employee</td><td>Nordlicht AG (Account) / Anna Weber (Individual) sharing <code>ir@nordlicht-pk.example</code></td><td><b>Do not</b> merge (different DMOs and rulesets)</td><td>Model separation</td></tr>
+      <tr><td>T8</td><td>Two colleagues share a switchboard</td><td>Anna Weber / Tobias Weber, <code>+49 40 555 0000</code></td><td><b>Do not</b> merge if the switchboard is excluded. Note: same last name, so R2 <i>would</i> merge them if the number were mapped, which is exactly why it is excluded.</td><td>R2 + exclusion</td></tr>
+      <tr><td>T9</td><td>Blank Party Identification</td><td>Two records with blank investor ID</td><td>Not merged by R3 (blanks never match)</td><td>R3</td></tr>
+      <tr><td>T10</td><td>Transitive chain</td><td>A–B share email, B–C share phone + last name</td><td>A, B and C merge into one profile</td><td>R1 + R2</td></tr>
+      <tr><td>T11</td><td>Same LEI, two spellings of company name</td><td>"Nordlicht Pensionskasse AG" / "Nordlicht PK AG", same LEI</td><td>Merge into one Unified Account</td><td>Account ruleset LEI rule</td></tr>
+      <tr><td>T12</td><td>Reconciliation check</td><td>Cluster from T1 + T2</td><td>Unified first name "John" (Source Priority), not "Jon"</td><td>Reconciliation</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="l5-troubleshooting">9. Troubleshooting</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Symptom</th><th>Likely cause</th><th>How an expert investigates</th></tr></thead>
+    <tbody>
+      <tr><td>Unified profile count equals source count (0% consolidation)</td><td>Contact points not linked to Individual (Party ID mapping wrong), or rules too strict</td><td>In Data Explorer, check that Contact Point Email <code>ssot__PartyId__c</code> values exist as Individual <code>ssot__Id__c</code>. Check the rule fields are populated.</td></tr>
+      <tr><td>Consolidation rate suddenly 60%+ after a change</td><td>New weak rule (phone-only, name-only), or a shared value such as a default email "noemail@example.com"</td><td>Find the largest clusters with the link-object query (<code>HAVING COUNT(*) &gt; 10</code>) and look for the common value. Roll back the rule.</td></tr>
+      <tr><td>John's MCE record not merged</td><td>Fuzzy not enabled on first name, or MCE email not mapped as a contact point</td><td>Check the rule criteria. Check the MCE subscriber stream maps email into Contact Point Email.</td></tr>
+      <tr><td>Phone rule never matches</td><td>Local numbers without country</td><td>Map the country code field. Standardize to E.164 in a batch transform.</td></tr>
+      <tr><td>Party Identification rule never matches</td><td>Name/Type strings differ between sources ("Investor ID" vs "Investor Id"), or blanks</td><td>Compare the distinct values of Name and Type across sources, and standardize with DLO formula fields.</td></tr>
+      <tr><td>Unified name shows "Jon"</td><td>Last Updated or Most Frequent chosen for First Name</td><td>Override the field with Source Priority (BigQuery first).</td></tr>
+      <tr><td>Ruleset run didn't start</td><td>Run cap reached (about 4 per 24 h), or no source data changed since the last run (the run is skipped)</td><td>Check the ruleset run history and wait for the window. Plan manual runs.</td></tr>
+      <tr><td>Calculated insights or segments still show old counts</td><td>They ran before the IR job finished</td><td>Sequence the jobs: ingestion → IR → CIs → segments. Recheck the schedules.</td></tr>
+      <tr><td>Unified Individual ID changed and broke an external report</td><td>The cluster split or merged after a rule change</td><td>Never persist the unified ID externally. Store source IDs and resolve through the link object.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="l5-architect">10. Architect-level considerations</h2>
+  <ul>
+    <li><b>Rulesets per data space.</b> Each data space can run its own rulesets, for example a separate one for a retail brand whose consent rules forbid cross-brand profiles.</li>
+    <li><b>Multiple rulesets.</b> You can run a strict ruleset (for regulated servicing and agents) and a broader one (for marketing reach) on the same DMO, each producing its own unified objects. Cost and complexity rise, so document which consumers use which ruleset.</li>
+    <li><b>Processing and cost.</b> IR is a batch job that consumes credits. Real-time identity resolution, which supports real-time segments and data graphs, uses only Exact and Exact Normalized methods. Design real-time keys accordingly.</li>
+    <li><b>Order of operations.</b> Ingestion and mapping, then IR, then calculated insights, then segments, then activation. A CI that ran before IR shows stale aggregates.</li>
+    <li><b>Governance.</b> Document every rule with its business reason, its regression test and its owner. Rule changes go through UAT (user acceptance testing) in a sandbox with the test table above.</li>
+  </ul>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>IR = match rules (who is the same?) + reconciliation rules (which value wins?). Source data is never changed.</li>
+    <li>Criteria within a rule are AND'ed, rules are OR'ed, and the graph is transitive.</li>
+    <li>Methods: Exact, Exact Normalized, Fuzzy (any text field since 2024, High/Medium/Low, never on Account, not real-time).</li>
+    <li>Party Identification: Number + Name + Type must all match exactly, and blanks never match.</li>
+    <li>Reconciliation: Last Updated, Most Frequent, Source Priority. Set per object and overridable per field.</li>
+    <li>Output: Unified Individual + Unified Link. The ruleset ID (up to 4 chars) is embedded in their names.</li>
+    <li>Automatic runs happen at most daily, with about 4 runs per 24 h including manual ones.</li>
+    <li>Institutions go to Account with an LEI rule, people go to Individual, and you relate them rather than merge them.</li>
+  </ul></aside>
+
+  <h3 id="l5-assignment">Practical assignment</h3>
+  <ol>
+    <li>Build ruleset AM36 with the three rules and run it on the five-investor cast. Record source vs unified counts.</li>
+    <li>Run tests T1–T12 and fill in an actual-vs-expected column.</li>
+    <li>Deliberately add a "Phone only" rule, rerun, and document the over-merge you observe (T8). Then remove it.</li>
+    <li>Write a 150-word design note explaining your reconciliation choices to a compliance officer.</li>
+  </ol>
+
+  <h3 id="l5-iq">Interview questions for this level</h3>
+  <details class="qa"><summary>What is the difference between a match rule and a reconciliation rule?</summary><div class="qa-body"><p>Match rules decide which source records belong to the same person. They form the clusters of the identity graph. Reconciliation rules decide which attribute values the unified profile shows when the sources disagree (Last Updated, Most Frequent, Source Priority). Matching changes <i>membership</i>; reconciliation changes <i>values</i>.</p></div></details>
+  <details class="qa"><summary>Which is worse in wealth management, a false positive or a false negative?</summary><div class="qa-body"><p>A false positive. Merging two investors exposes one person's holdings and service history to another, which is a privacy breach, and can drive wrong communications or agent answers. I design conservatively: every rule has a strong key, I exclude shared contact points, and I accept a slightly lower consolidation rate.</p></div></details>
+  <details class="qa"><summary>How would you stop a company and its employee being merged?</summary><div class="qa-body"><p>Model them in different DMOs (Account vs Individual) by splitting the source with views. Run a separate Account ruleset keyed on LEI through Party Identification. Relate the person to the account instead of merging. Exclude shared mailboxes and switchboard numbers from person matching. Keep a regression test for exactly that pair.</p></div></details>
+  <details class="qa"><summary>A unified profile has 40 source records. What do you do?</summary><div class="qa-body"><p>Treat it as a probable over-merge. Query the link object for that unified ID and list the source records and their matching attributes. Find the shared value, usually a placeholder email, a shared phone or a default ID. Fix it at the source or exclude it, tighten or remove the offending rule, rerun the ruleset in a sandbox with the regression tests, then promote the change.</p></div></details>
+  <details class="qa"><summary>Why shouldn't downstream systems store the Unified Individual ID?</summary><div class="qa-body"><p>It is generated by the unification process and can change when clusters split or merge after data or rule changes. External systems should store source IDs, such as the CRM Contact ID or the investor ID, and resolve to the current unified profile through the Unified Link object.</p></div></details>
+
+  <h3 id="l5-refs">Official references</h3>
+  <ul>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_match_rules_criteria_fuzzy_normalized.htm&amp;type=5" target="_blank" rel="noopener">Identity resolution match methods (Exact, Exact Normalized, Fuzzy)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_reconciliation_rules.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Reconciliation rules</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=005317085&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">Identity resolution using Party Identification</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_identity_resolution_data_modeling_unified_and_link_objects.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Unified and link objects</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 limits and guidelines</a></li>
+  </ul>
+</section>

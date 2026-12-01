@@ -1,0 +1,276 @@
+<section class="chapter" id="l8" data-group="Levels" data-num="L8" data-title="Data Actions & Events">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 8 · Event-driven architecture</div>
+    <h1>Data Actions and Event-Driven Architecture</h1>
+    <p class="lead">Segments react in hours; Data Actions react to individual changes in near real time. This level explains what Data Actions are, which targets they support, how they hand off to Platform Events and Salesforce Flow, and how to make the whole chain reliable with idempotency, retries and monitoring. You will design and test three Asset Management 360 actions.</p>
+  </header>
+
+  <aside class="callout warn"><p class="callout-t">The one rule to remember</p><p>A Data Action does <b>not</b> create or update arbitrary Salesforce records. It <b>publishes an event</b> to a supported target: a Salesforce Platform Event, a webhook, Marketing Cloud Engagement or Amazon Kinesis. Something on the receiving side, such as a Flow, Apex trigger, middleware or a journey, decides what to do. In AM360, a <b>platform event-triggered Flow</b> creates the Task or escalates the Case.</p></aside>
+
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Menu paths are typical navigation and can differ by release. Which objects can be a Data Action's primary object (DMOs, DLOs, streaming insights, and in some releases other insight types), the enrichment options and the Platform Event field names should be confirmed in your org and in <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Data action targets</a>.</p></aside>
+
+  <h2 id="l8-what">What Data Actions are and why they exist</h2>
+  <p>A <b>Data Action</b> watches a data object in Data 360 (formerly Data Cloud) and, when a record changes and meets your conditions, sends an event with a payload to a <b>Data Action Target</b>. It turns Data 360 from a place where data rests into a source of business signals.</p>
+  <div class="grid2">
+    <div class="card"><h4>Why use them</h4><ul>
+      <li>React to cross-system conditions that no single system can see. Service Cloud knows a case is critical; only Data 360 knows the investor has €25M committed across BigQuery records.</li>
+      <li>Near-real-time reaction instead of waiting for a 12/24 h segment publish.</li>
+      <li>Decouple: Data 360 announces "something happened", and consumers decide how to respond.</li>
+    </ul></div>
+    <div class="card"><h4>What they are not</h4><ul>
+      <li>Not a bulk audience export. That is activation (<a href="#l7-vs-actions">Level 7 comparison</a>).</li>
+      <li>Not a direct CRM write. They publish an event.</li>
+      <li>Not guaranteed exactly-once. Design consumers to tolerate duplicates.</li>
+    </ul></div>
+  </div>
+
+  <h3>Data Action Targets</h3>
+  <div class="tbl"><table><thead><tr><th>Target</th><th>How it works</th><th>Typical consumer</th><th>AM360 use</th></tr></thead><tbody>
+    <tr><td><b>Salesforce Platform Event</b></td><td>Data 360 publishes the standard platform event <code>DataObjectDataChgEvent</code> in the connected Salesforce org.</td><td>Platform event-triggered Flow, Apex trigger, CometD/Pub/Sub API subscribers</td><td>All three actions</td></tr>
+    <tr><td><b>Webhook</b></td><td>HTTPS POST of the JSON payload to your endpoint, signed with an HMAC secret key so the receiver can verify authenticity.</td><td>MuleSoft, AWS Lambda, an internal service</td><td>Optional: notify the portfolio system</td></tr>
+    <tr><td><b>Marketing Cloud Engagement</b></td><td>Fires Journey Builder API events or transactional sends.</td><td>A journey with an API Event entry source</td><td>Optional: send a maturity reminder within minutes</td></tr>
+    <tr><td><b>Amazon Kinesis</b></td><td>Streams events into a Kinesis data stream.</td><td>AWS analytics and event pipelines</td><td>Not used</td></tr>
+  </tbody></table></div>
+  <p><span class="tag verified">Verified in docs</span> Targets as listed in <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Data action targets</a> (Dec 2026).</p>
+
+  <h3>What triggers a Data Action</h3>
+  <ul>
+    <li><b>Record changes</b> on the action's primary object (a DMO or DLO): inserts and updates captured change-data style as data is ingested or processed.</li>
+    <li><b>Streaming events and streaming insights</b>: for example "3 or more email clicks within 1 hour" computed by a streaming insight with a <code>WINDOW</code> aggregate.</li>
+    <li><b>Conditions (event rules)</b>: filters on the primary object's fields, such as <code>Priority = 'CRITICAL'</code>. Optionally compare current and previous values ("changed to CRITICAL").</li>
+    <li><b>Enrichment</b>: add related attributes to the payload (for example the investor's unified ID or name) so the consumer doesn't have to look them up.</li>
+  </ul>
+
+  <h2 id="l8-eda">Event-driven architecture basics</h2>
+  <p><b>Event-driven architecture (EDA)</b> is a style where producers publish facts ("Case CS-00001302 became CRITICAL") to an event channel, and consumers react independently. Producers don't know or wait for consumers.</p>
+  <div class="tbl"><table><thead><tr><th>Concept</th><th>Meaning</th><th>In this architecture</th></tr></thead><tbody>
+    <tr><td>Producer</td><td>System that emits events</td><td>Data 360 Data Action</td></tr>
+    <tr><td>Event bus / channel</td><td>Transport that stores and delivers events</td><td>Salesforce event bus (Platform Events)</td></tr>
+    <tr><td>Consumer / subscriber</td><td>Code that reacts</td><td>Platform event-triggered Flow (or Apex trigger)</td></tr>
+    <tr><td>Payload</td><td>Data carried by the event</td><td>JSON with current (and previous) values of the changed record plus enrichment</td></tr>
+    <tr><td>At-least-once delivery</td><td>An event may be delivered more than once; consumers must cope</td><td>Idempotency check before creating a Task</td></tr>
+    <tr><td>Replay</td><td>Re-reading retained events by Replay ID</td><td>Platform events are retained for a limited window (high-volume events: 72 hours)</td></tr>
+    <tr><td>Ordering</td><td>Order is not guaranteed across partitions or retries</td><td>Never assume "update" arrives after "insert"</td></tr>
+  </tbody></table></div>
+
+  <h3>Platform Events and Flow in one minute</h3>
+  <p>A <b>Platform Event</b> is a Salesforce message type (API name ends in <code>__e</code> for custom events) published to the event bus. Data 360 Data Actions publish the standard event <code>DataObjectDataChgEvent</code>. A <b>platform event-triggered Flow</b> starts when an event of that type is published and runs as the Automated Process user, asynchronously, outside the producer's transaction. Apex triggers on platform events can also subscribe and can throw <code>EventBus.RetryableException</code> to ask for redelivery (a limited number of retries).</p>
+  <p>The fields of <code>DataObjectDataChgEvent</code> include an action name (which Data Action fired), event identifiers and timestamps, and payload fields carrying the current and previous record values as JSON text. Inspect the event in <span class="path">Setup › Platform Events › DataObjectDataChgEvent</span> before building the Flow. <span class="tag org">Validate in org</span> for exact field names, such as <code>ActionDeveloperName</code>, <code>EventUuid</code> and <code>PayloadCurrentValue</code>.</p>
+
+  <h2 id="l8-arch">AM360 event architecture</h2>
+  <div class="diagram"><p class="diagram-t">Data 360 → Data Action → Platform Event → Flow → CRM action</p>
+    <div class="flow nowrap">
+      <div class="node src"><b>Sources</b><small>BigQuery commitments · Service Cloud cases · Sales Cloud opportunities</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Data 360</b><small>Streams → DMOs → unified profile → CIs</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Data Action</b><small>Primary object + condition + enrichment</small></div><span class="arr">→</span>
+      <div class="node crm"><b>Platform Event</b><small>DataObjectDataChgEvent</small></div><span class="arr">→</span>
+      <div class="node crm"><b>Flow</b><small>Parse · dedupe · decide</small></div><span class="arr">→</span>
+      <div class="node crm"><b>CRM action</b><small>Task · Case escalation · follow-up</small></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--violet)"></i>Source systems</span><span><i style="background:var(--accent)"></i>Data 360</span><span><i style="background:var(--teal)"></i>Salesforce CRM org</span></div>
+  </div>
+  <p>Why route through Data 360 at all, when Service Cloud can trigger a Flow on a Case directly? Because each action's condition depends on data the CRM does not hold: total commitments come from BigQuery, the engagement score from Marketing Cloud, and identity resolution ties them to the right person or institution. If a condition only uses CRM fields, a record-triggered Flow in CRM is simpler and should be preferred. Interviewers reward that judgement.</p>
+
+  <h3>Two ways to make the "high-value" fact available to the consumer</h3>
+  <div class="grid2">
+    <div class="card"><h4>Pattern A: enrich the event</h4><p>Add related attributes (for example the investor's unified ID and the Total Investor Commitment CI value) to the Data Action payload, so the Flow can evaluate the threshold directly from the event.</p><p class="muted">Depends on which related objects and insights your org allows in Data Action enrichment. <span class="tag org">Validate in org</span></p></div>
+    <div class="card"><h4>Pattern B: enrich CRM, check in Flow</h4><p>Use a <b>Copy Field enrichment</b> to write <code>Total_Commitment__c</code> (single-dimension CI) onto Contact and Account. The Flow reads that field after receiving the event.</p><p class="muted">Simpler and visible to users, but the copied value is batch-refreshed and may lag behind the event.</p></div>
+  </div>
+  <p>The designs below use Pattern A where possible and fall back to Pattern B. State this trade-off in interviews.</p>
+
+  <h2 id="l8-a1">Action 1 — High-value investor identified → RM follow-up Task</h2>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>When an investor's total commitment reaches €1,000,000 or more, the relationship manager gets a follow-up task within the day.</dd>
+    <dt>Primary object</dt><dd>Preferred: the Total Investor Commitment insight output, if your org supports insights as a Data Action primary object. Fallback: <code>Investment_Commitment__dlm</code> (insert/update), with the threshold checked in Flow using the copied <code>Total_Commitment__c</code>. <span class="tag org">Validate in org</span></dd>
+    <dt>Condition</dt><dd>Total commitment <code>&gt;= 1000000</code> AND previous value <code>&lt; 1000000</code> (fire on crossing the threshold, not on every refresh).</dd>
+    <dt>Fires for</dt><dd>John (€2,000,000), Lukas (€1,200,000). Nordlicht fires in the account-level version, where the task goes to the institutional coverage RM.</dd>
+    <dt>CRM action</dt><dd>Flow creates a <b>Task</b> for the RM (<code>OwnerId</code> = user matching <code>relationship_manager_email</code>), <code>WhoId</code> = John's Contact <code>003Wx000004JsMiAAK</code>, Subject "High-value investor review", due in 5 days.</dd>
+  </dl>
+  <ol class="seq">
+    <li><span class="from">BigQuery</span><span class="via">→</span><span class="to">Data 360 stream</span><span class="msg">New commitment row lands; stream refresh ingests it</span></li>
+    <li><span class="from">Data 360</span><span class="via">→</span><span class="to">CI refresh</span><span class="msg">Total Investor Commitment for John recalculated: €2,000,000</span></li>
+    <li><span class="from">Data Action</span><span class="via">→</span><span class="to">Event bus</span><span class="msg">Condition met (crossed €1M) → publishes DataObjectDataChgEvent</span></li>
+    <li><span class="from">Event bus</span><span class="via">→</span><span class="to">Flow</span><span class="msg">Platform event-triggered Flow starts as Automated Process user</span></li>
+    <li><span class="from">Flow</span><span class="via">→</span><span class="to">CRM</span><span class="msg">Parse payload, resolve Contact and RM, check for an existing open Task</span></li>
+    <li><span class="from">Flow</span><span class="via">→</span><span class="to">Task</span><span class="msg">Creates "High-value investor review" Task, logs the dedupe key</span></li>
+  </ol>
+
+  <h2 id="l8-a2">Action 2 — High-value investor with unresolved CRITICAL case → service escalation</h2>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>If a high-value investor (commitment ≥ €1M) has an unresolved CRITICAL case, escalate immediately to the service manager and inform the RM.</dd>
+    <dt>Primary object</dt><dd><code>ssot__Case__dlm</code> (from Service Cloud via the CRM connector, ideally in streaming mode for low latency).</dd>
+    <dt>Condition</dt><dd><code>Priority = 'CRITICAL'</code> AND <code>Status != 'CLOSED'</code> (with Service Cloud data, IsClosed = false). Fire when priority changes to CRITICAL or a CRITICAL case is created.</dd>
+    <dt>Enrichment</dt><dd>Unified account or individual ID and total commitment (Pattern A), or Flow reads <code>Total_Commitment__c</code> from Account/Contact (Pattern B).</dd>
+    <dt>Fires for</dt><dd><b>Nordlicht Pensionskasse AG</b> (<code>CS-00001302</code> "Capital call notice not received", CRITICAL, €25M). <b>Not John</b>: his case <code>CS-00001234</code> is HIGH.</dd>
+    <dt>CRM action</dt><dd>Flow updates the <b>existing Case</b>: sets an escalation flag and a reason, then assigns it to the "Institutional Service – Escalations" queue. It also creates a Task for the RM. The Flow performs the write; the Data Action only published the event.</dd>
+  </dl>
+  <ol class="seq">
+    <li><span class="from">Service Cloud</span><span class="via">→</span><span class="to">Data 360</span><span class="msg">CS-00001302 created with Priority CRITICAL (CRM connector)</span></li>
+    <li><span class="from">Data Action</span><span class="via">→</span><span class="to">Event bus</span><span class="msg">Case condition met → event with case ID, account ID, priority, enrichment</span></li>
+    <li><span class="from">Flow</span><span class="via">→</span><span class="to">CRM</span><span class="msg">Check high-value (€25M ≥ €1M) and that the case is still open and not already escalated</span></li>
+    <li><span class="from">Flow</span><span class="via">→</span><span class="to">Case</span><span class="msg">Set Escalated__c = true, owner = escalation queue</span></li>
+    <li><span class="from">Flow</span><span class="via">→</span><span class="to">Task / notification</span><span class="msg">RM Task "Critical case on high-value account" and custom notification</span></li>
+  </ol>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>The Flow re-checks live CRM state (is the case still open, already escalated?) before acting. The event describes the past. By the time the Flow runs, an agent may have closed the case. Re-validating avoids acting on stale facts.</p></aside>
+
+  <h2 id="l8-a3">Action 3 — Large active opportunity → sales follow-up</h2>
+  <dl class="kv">
+    <dt>Business requirement</dt><dd>When an investor has an open opportunity of €500,000 or more, the RM's sales lead gets a follow-up task to support the deal.</dd>
+    <dt>Primary object</dt><dd><code>ssot__Opportunity__dlm</code>.</dd>
+    <dt>Condition</dt><dd><code>Amount &gt;= 500000</code> AND <code>IsClosed = false</code>. Fire on create, or when Amount crosses the threshold.</dd>
+    <dt>Fires for</dt><dd>John (<code>OPP-7781</code>, €500,000, PROPOSAL; inclusive threshold) and Sophie Martin (€900,000, NEGOTIATION).</dd>
+    <dt>CRM action</dt><dd>Flow creates a Task on the Opportunity (<code>WhatId</code>) for the owner's manager, including the engagement score from enrichment so the conversation is informed. In Option A the Opportunity lives in Sales Cloud. If the condition were "amount only", a record-triggered Flow in Sales Cloud would be simpler. The Data 360 version earns its place when the condition adds data from outside CRM, for example "and engagement score ≥ 30".</dd>
+  </dl>
+
+  <h2 id="l8-config">Configuration step by step</h2>
+  <ol class="steps">
+    <li><b>Prerequisites</b>Data 360 is provisioned in (or connected to) the Salesforce org. You have Data 360 admin rights, the primary DMOs are mapped and populated, and Flow building permissions exist in CRM.</li>
+    <li><b>Create the Data Action Target</b><span class="path">Data Cloud Setup › Data Action Targets › New</span>. Type: <b>Salesforce Platform Event</b>. Select the org (the local org or a connected org). Name: <code>AM360_CRM_Events</code>. For a webhook target you would instead enter the URL and generate the HMAC secret key.</li>
+    <li><b>Create the Data Action</b><span class="path">App Launcher › Data Cloud › Data Actions › New</span>. Choose the target, the data space and the primary object (e.g. <code>ssot__Case__dlm</code>).</li>
+    <li><b>Define event rules</b>Conditions on fields, for example <code>Priority equals CRITICAL</code>, plus the change type (create/update) and a "value changed" condition where available.</li>
+    <li><b>Add enrichment</b>Choose related attributes to include (unified ID, account name, total commitment where supported).</li>
+    <li><b>Activate</b>Save and activate. Note the action's developer name; the Flow uses it to route events.</li>
+    <li><b>Build the Flow</b>In CRM: <span class="path">Setup › Flows › New › Platform Event–Triggered Flow</span>, object <code>DataObjectDataChgEvent</code>. Add a Decision on the action name (route Action 1/2/3 to separate subflows), parse the payload, run the idempotency check, then create or update records. Add fault paths.</li>
+    <li><b>Parse the payload</b>The payload arrives as JSON text. Use an invocable Apex action to deserialize it into Flow variables (example below), or an Apex trigger for high volumes.</li>
+    <li><b>Test</b>Run the test plan below. Inspect Flow interviews and the event monitoring views.</li>
+  </ol>
+
+  <h3>Example payload</h3>
+  <p><span class="tag illus">Illustrative</span> Shape and field names depend on the primary object, enrichment and release. Capture a real event in a sandbox before finalising parsing logic.</p>
+  <pre class="code" data-lang="json" data-note="illustrative payload — capture a real one in your org"><code>{
+  "ActionDeveloperName": "AM360_Critical_Case_HighValue",
+  "EventUuid": "8b1f6c2e-4f7a-4c1e-9a55-2d0d9c7e1a10",
+  "EventCreationDateTime": "2026-11-20T09:14:03Z",
+  "SourceObjectDeveloperName": "ssot__Case__dlm",
+  "PayloadCurrentValue": {
+    "ssot__Id__c": "500Wx00000CS1302AAA",
+    "ssot__CaseNumber__c": "CS-00001302",
+    "ssot__Priority__c": "CRITICAL",
+    "ssot__Status__c": "ESCALATED",
+    "ssot__AccountId__c": "001Wx00000NordlAAA",
+    "enrichment": {
+      "UnifiedAccountId": "UA-7f3c9e",
+      "AccountName": "Nordlicht Pensionskasse AG",
+      "Total_Commitment__c": 25000000
+    }
+  },
+  "PayloadPrevValue": { "ssot__Priority__c": "HIGH" }
+}</code></pre>
+
+  <h3>Invocable Apex to parse the payload</h3>
+  <pre class="code" data-lang="apex" data-note="illustrative — adapt field names to your captured payload"><code>public with sharing class AM360DataActionParser {
+  public class Request {
+    @InvocableVariable(required=true) public String payloadJson;
+  }
+  public class Result {
+    @InvocableVariable public String caseId;
+    @InvocableVariable public String priority;
+    @InvocableVariable public Decimal totalCommitment;
+  }
+  @InvocableMethod(label='Parse AM360 Data Action payload')
+  public static List&lt;Result&gt; parse(List&lt;Request&gt; reqs) {
+    List&lt;Result&gt; out = new List&lt;Result&gt;();
+    for (Request r : reqs) {
+      Map&lt;String, Object&gt; cur = (Map&lt;String, Object&gt;) JSON.deserializeUntyped(r.payloadJson);
+      Map&lt;String, Object&gt; enr = (Map&lt;String, Object&gt;) cur.get('enrichment');
+      Result res = new Result();
+      res.caseId   = (String) cur.get('ssot__Id__c');
+      res.priority = (String) cur.get('ssot__Priority__c');
+      Object tc = enr == null ? null : enr.get('Total_Commitment__c');
+      res.totalCommitment = tc == null ? null : Decimal.valueOf(String.valueOf(tc));
+      out.add(res);
+    }
+    return out;
+  }
+}</code></pre>
+  <p>Bulk-safe by design: platform event-triggered automation receives events in batches, and the method processes a list.</p>
+
+  <h2 id="l8-reliability">Idempotency, duplicates, retries and errors</h2>
+  <h3>Duplicate events and idempotency</h3>
+  <p>An operation is <b>idempotent</b> if running it twice has the same effect as running it once. Event delivery is at-least-once, data can be re-processed (a stream full refresh, a CI re-run), and a threshold can be crossed, uncrossed and crossed again. Without idempotency, John's RM could receive three identical "High-value investor review" tasks.</p>
+  <div class="tbl"><table><thead><tr><th>Technique</th><th>How</th><th>AM360 application</th></tr></thead><tbody>
+    <tr><td>Fire on transitions, not states</td><td>Condition compares current vs previous value</td><td>"Crossed €1M", not "is ≥ €1M"</td></tr>
+    <tr><td>Business dedupe key</td><td>Deterministic key from action + entity + period</td><td><code>A1|INV-000123|2026-Q4</code> stored in <code>Data_Action_Log__c.Dedupe_Key__c</code> (unique, external ID)</td></tr>
+    <tr><td>Check before create</td><td>Query for an existing open record</td><td>Open Task with same Subject and WhoId in the last 30 days → skip</td></tr>
+    <tr><td>Upsert, not insert</td><td>Upsert on the external ID so a replay updates instead of duplicating</td><td>Log record upserted by Dedupe_Key__c</td></tr>
+    <tr><td>Event ID log</td><td>Store EventUuid; ignore repeats</td><td>Short-retention log for troubleshooting</td></tr>
+    <tr><td>Re-validate state</td><td>Re-read live record before acting</td><td>Case still open and not already escalated</td></tr>
+  </tbody></table></div>
+
+  <h3>Error handling and retry strategies</h3>
+  <ul>
+    <li><b>Flow fault paths</b> on every DML and Apex element. Write the failure to <code>Data_Action_Log__c</code> (status FAILED, error message, payload) and notify an admin queue. Unhandled failures also generate Flow error emails.</li>
+    <li><b>Apex subscribers</b> can throw <code>EventBus.RetryableException</code> for transient errors (for example a locked record). The event is redelivered a limited number of times; after that, the trigger stops being retried and must be handled. Use this only for genuinely transient errors.</li>
+    <li><b>Replay</b>: high-volume platform events are retained for 72 hours. An external subscriber can replay from a Replay ID after an outage. Flow cannot replay; recovery for Flow is a reconciliation job.</li>
+    <li><b>Reconciliation job</b>: a scheduled job (nightly) compares the segment "High-Value Investors" with logged actions and creates any missing tasks. Event-driven for speed, batch for completeness. This is the pattern architects expect.</li>
+    <li><b>Webhook targets</b>: the receiver must return a success status quickly, verify the HMAC signature, and handle retries idempotently. Put a queue behind the endpoint for heavy processing.</li>
+  </ul>
+
+  <h3>Event processing limitations</h3>
+  <ul>
+    <li>Platform event <b>publishing and delivery allocations</b> apply per org and licence (event delivery to CometD/Pub/Sub subscribers is metered; Flow and Apex subscribers have their own limits). Check Setup usage and the Platform Events Developer Guide.</li>
+    <li>Ordering is not guaranteed. Don't build logic that needs "insert then update".</li>
+    <li>Data Action latency depends on how quickly upstream data is processed. A BigQuery batch stream refreshed hourly can only produce events hourly. For CRM sources, streaming mode on the CRM connector reduces latency.</li>
+    <li>Data Action counts, conditions and enrichment depth are limited. Check the Data 360 limits page.</li>
+    <li>The automated process user context matters: Flows triggered by platform events run as the Automated Process user unless configured otherwise, which affects record ownership and sharing.</li>
+  </ul>
+
+  <h2 id="l8-monitoring">Monitoring</h2>
+  <div class="grid3">
+    <div class="card"><h4>Data 360 side</h4><p>Data Action status and recent events (where shown), data stream and CI run history to confirm upstream processing.</p></div>
+    <div class="card"><h4>Event bus</h4><p>Platform event usage metrics in Setup; an external test subscriber (e.g. a Pub/Sub API client) in sandbox to see raw events.</p></div>
+    <div class="card"><h4>Consumer side</h4><p>Paused and failed Flow interviews, Flow error emails, <code>Data_Action_Log__c</code> dashboard: events received, actions taken, skipped duplicates, failures.</p></div>
+  </div>
+
+  <h2 id="l8-testing">Test plan</h2>
+  <div class="tbl"><table><thead><tr><th>#</th><th>Scenario</th><th>Setup</th><th>Expected result</th></tr></thead><tbody>
+    <tr><td>T1</td><td>High-value crossing</td><td>Insert a new €300,000 commitment for Maria (€750,000 → €1,050,000)</td><td>After stream + CI refresh, one Task for Maria's RM. Re-running the CI creates no second Task.</td></tr>
+    <tr><td>T2</td><td>Already high-value</td><td>John's CI refreshes at €2,000,000 unchanged</td><td>No event (no threshold crossing); no new Task.</td></tr>
+    <tr><td>T3</td><td>Critical case, high-value institution</td><td>Nordlicht case CS-00001302 CRITICAL</td><td>Case escalated to queue; RM Task created; log status SUCCESS.</td></tr>
+    <tr><td>T4</td><td><b>HIGH case does not fire</b></td><td>John's CS-00001234 is HIGH</td><td>No Action 2 event. John stays in the Service-Risk segment (L7), but no escalation.</td></tr>
+    <tr><td>T5</td><td>Escalate John's case</td><td>Change CS-00001234 priority HIGH → CRITICAL in Service Cloud</td><td>Event fires; Flow confirms €2M ≥ €1M; Case escalated; RM Task.</td></tr>
+    <tr><td>T6</td><td>Case closed before Flow runs</td><td>Close the case right after the priority change</td><td>Flow re-validates, sees it closed, logs SKIPPED, makes no change.</td></tr>
+    <tr><td>T7</td><td>Large opportunity, boundary</td><td>John OPP-7781 = €500,000 exactly</td><td>Fires (inclusive threshold). Sophie €900,000 fires. A €499,999 test opportunity does not.</td></tr>
+    <tr><td>T8</td><td>Duplicate delivery</td><td>Replay the same event (or re-publish a test event with the same key)</td><td>Second run detects the dedupe key → SKIPPED_DUPLICATE.</td></tr>
+    <tr><td>T9</td><td>Consumer failure</td><td>Deactivate the RM user so Task assignment fails</td><td>Fault path logs FAILED with error; admin notified; reconciliation job retries later.</td></tr>
+    <tr><td>T10</td><td>Volume</td><td>Bulk-load 5,000 cases in a full sandbox</td><td>Flow processes batches without hitting limits; no duplicate tasks.</td></tr>
+  </tbody></table></div>
+
+  <h2 id="l8-webhook">Alternative: webhook target to an external system</h2>
+  <p>If the reaction belongs outside Salesforce (for example notifying the firm's portfolio management system that a high-value investor has a critical complaint), use a <b>Webhook</b> Data Action Target. Data 360 POSTs the payload to an HTTPS endpoint and signs it with the HMAC secret key. The receiver (MuleSoft, an API gateway, a cloud function) verifies the signature, enqueues the message and responds quickly. All the idempotency rules above still apply. Keep the payload minimal: send identifiers, not investment amounts, unless the receiving system is authorised to hold them.</p>
+
+  <aside class="callout mistake"><p class="callout-t">Common mistakes and troubleshooting</p><ul>
+    <li><b>"The Data Action creates the Task."</b> Wrong. It publishes an event; Flow or Apex creates the Task.</li>
+    <li><b>No event fires.</b> Check that the action is active, the primary object actually receives changes (stream refreshed? record really updated?), the condition matches the real stored values (e.g. "Critical" vs "CRITICAL" picklist values), and the target org connection.</li>
+    <li><b>Event fires but nothing happens in CRM.</b> Flow inactive, Decision on the wrong action name, payload parsing failed, or the Automated Process user lacks access. Check failed Flow interviews.</li>
+    <li><b>Duplicate tasks.</b> Condition is state-based instead of transition-based, or no dedupe check.</li>
+    <li><b>Latency complaints.</b> Upstream batch schedules dominate. Move CRM sources to streaming mode, shorten stream refresh, or accept the SLA.</li>
+    <li><b>Using Data Actions for audiences.</b> For "everyone maturing in 120 days", use a segment and activation.</li>
+  </ul></aside>
+
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"In AM360 a Data Action on the Case DMO watches for CRITICAL unresolved cases. When one appears, Data 360 publishes a DataObjectDataChgEvent platform event with the case data and enrichment such as the investor's total commitment. A platform event-triggered Flow parses it, re-checks the case is still open, checks a dedupe key, and then escalates the case and creates a Task for the relationship manager. Data Actions don't write CRM records; the Flow does. Because delivery is at-least-once, the Flow is idempotent, and a nightly reconciliation catches anything missed. John's HIGH case correctly doesn't trigger it; Nordlicht's CRITICAL case does."</p></aside>
+
+  <h2>Interview practice</h2>
+  <details class="qa"><summary>What targets can a Data Action send to?</summary><div class="qa-body"><p>Salesforce Platform Event (DataObjectDataChgEvent), Webhook (signed with an HMAC secret), Marketing Cloud Engagement (Journey Builder API events and transactional sends) and Amazon Kinesis. Check the current docs, as targets get added.</p></div></details>
+  <details class="qa"><summary>Can a Data Action update a Case directly?</summary><div class="qa-body"><p>No. It publishes an event. A subscriber such as a platform event-triggered Flow or Apex trigger updates the Case. That keeps Data 360 decoupled and lets the CRM apply its own validation, sharing and automation.</p></div></details>
+  <details class="qa"><summary>How do you prevent duplicate follow-up tasks?</summary><div class="qa-body"><p>Fire on threshold crossings rather than states, build a deterministic dedupe key (action + investor + period) stored with a unique external ID, check for an existing open task before creating one, and upsert logs. Re-validate the live record before acting.</p></div></details>
+  <details class="qa"><summary>When should you NOT use a Data Action?</summary><div class="qa-body"><p>When the condition only uses data in one CRM object (use a record-triggered Flow there), when you need a scheduled audience (use segments and activation), or when the reaction needs a guaranteed exactly-once financial transaction (use a proper transactional integration).</p></div></details>
+  <details class="qa"><summary>Why might a streaming insight be used with a Data Action?</summary><div class="qa-body"><p>Streaming insights aggregate engagement events over short windows (1 minute to 24 hours) and can't be used in segments; triggering Data Actions is their main purpose. Example: an investor clicks three fund documents within an hour → notify the RM.</p></div></details>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>Data Action = condition on a Data 360 object's changes → event to a target (Platform Event, Webhook, MCE, Kinesis).</li>
+    <li>CRM writes happen in the subscriber (Flow/Apex), never in the Data Action.</li>
+    <li>Platform event: DataObjectDataChgEvent; consumer: platform event-triggered Flow running as Automated Process user.</li>
+    <li>At-least-once delivery → idempotency (transition conditions, dedupe keys, check-before-create, re-validation) + nightly reconciliation.</li>
+    <li>AM360: A1 RM task (John, Lukas); A2 escalation (Nordlicht only; John fires only if his case becomes CRITICAL); A3 sales follow-up (John €500k inclusive, Sophie €900k).</li>
+  </ul></aside>
+
+  <h2>Official references</h2>
+  <ul>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">Data action targets</a></li>
+    <li><a href="https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_intro.htm" target="_blank" rel="noopener">Platform Events Developer Guide</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_a_streaming_insight_using_sql.htm&amp;language=en_US" target="_blank" rel="noopener">Streaming insights</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5" target="_blank" rel="noopener">Enrichments (Copy Field, Related List)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 limits and guidelines</a></li>
+  </ul>
+</section>

@@ -1,0 +1,298 @@
+<section class="chapter" id="l7" data-group="Levels" data-num="L7" data-title="Segmentation & Activation">
+  <header class="chapter-head">
+    <div class="eyebrow">Level 7 · From unified profiles to business action</div>
+    <h1>Segmentation and Activation</h1>
+    <p class="lead">Unified investor profiles and Calculated Insights are only useful when someone acts on them. This level shows how Data 360 (formerly Data Cloud) turns profiles into audiences (segments), publishes them on a schedule, and delivers them to destinations such as Marketing Cloud Engagement (activation). You will build the six Asset Management 360 segments, activate one end to end into Marketing Cloud Engagement, and learn to defend each design choice in an interview.</p>
+  </header>
+
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Menu paths in this chapter are typical navigation. Labels move between releases and some features (Rapid Publish, real-time segments, Einstein Segment Creation, certain activation targets) depend on licence, edition and region. Confirm in your org and in the current <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 Limits and Guidelines</a> page.</p></aside>
+
+  <h2 id="l7-basics">Segmentation fundamentals</h2>
+  <p><b>Segmentation</b> means dividing a population into groups that share characteristics, so each group can be treated differently. A <b>segment</b> is the rule ("total commitment of at least €1 million"). An <b>audience</b> is the set of people the rule returns at a given moment. <b>Segment membership</b> is the list of profile IDs that currently satisfy the rule; it changes every time the segment is re-evaluated (published).</p>
+  <p>Businesses segment because one message rarely fits everyone. An asset manager does not want to send the same email to a €25 million pension fund, a dormant retail investor and a client with an escalated complaint. Segmentation lets the firm prioritise relationship manager time, personalise communications and suppress people who should not be contacted.</p>
+
+  <div class="tbl"><table><thead><tr><th>Term</th><th>Meaning</th><th>Asset Management 360 example</th></tr></thead><tbody>
+    <tr><td>Segment criteria</td><td>The filter logic: attribute conditions combined with AND/OR, inclusion and exclusion containers.</td><td><code>Total Investor Commitment &gt;= 1,000,000</code></td></tr>
+    <tr><td>Attribute-based segmentation</td><td>Filters on fields of the profile object or directly related objects.</td><td>Country = IE, KYC status = VERIFIED</td></tr>
+    <tr><td>Calculated Insight-based segmentation</td><td>Filters on a measure produced by a Calculated Insight (CI), joined to the profile by its dimension.</td><td>Engagement score (90 days) &gt;= 30</td></tr>
+    <tr><td>Related-object segmentation</td><td>Filters on records related to the profile through the data model (one-to-many paths), with optional aggregation (count, sum) inside the container.</td><td>Has a Case with priority CRITICAL and status not CLOSED</td></tr>
+    <tr><td>Segment On (target entity)</td><td>The profile object the segment returns. Usually Unified Individual; can be another Profile-category DMO such as Unified Account.</td><td>Individuals for John; Unified Account for Nordlicht Pensionskasse AG</td></tr>
+    <tr><td>Publishing</td><td>Evaluating the segment and writing the membership so activations can use it.</td><td>Standard publish every 24 h</td></tr>
+    <tr><td>Activation</td><td>Sending segment members, plus chosen contact points and attributes, to a target system.</td><td>Shared Data Extension in Marketing Cloud Engagement</td></tr>
+  </tbody></table></div>
+
+  <h3>How a segment is evaluated</h3>
+  <div class="diagram"><p class="diagram-t">From harmonized data to an activated audience</p>
+    <div class="flow nowrap">
+      <div class="node dc"><b>DMOs + Unified Individual</b><small>Harmonized, identity-resolved</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Calculated Insights</b><small>Commitment, engagement score…</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Segment</b><small>Criteria on Segment On entity</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Publish</b><small>Membership computed on schedule</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Activation</b><small>Contact points + attributes + consent</small></div><span class="arr">→</span>
+      <div class="node mc"><b>Activation target</b><small>MCE Shared DE, S3, ads…</small></div>
+    </div>
+  </div>
+  <p>Internally, the segment builder converts your criteria into a query against the data lakehouse. Related-object containers become joins from the Segment On entity through the Unified Link object to the source DMOs (for example Unified Individual → Unified Link → Individual → Investment Commitment). Because the join goes through the link object, a segment on Unified Individual sees records from <em>every</em> source that was unified into that person: John's BigQuery commitments, Sales Cloud opportunity and Marketing Cloud engagement all count towards one profile.</p>
+
+  <h3>Segment types and publish options</h3>
+  <div class="tbl"><table><thead><tr><th>Type / option</th><th>What it does</th><th>Schedule and limits (Dec 2026)</th><th>When to use it</th></tr></thead><tbody>
+    <tr><td><b>Standard segment</b></td><td>Batch evaluation of the criteria over all data.</td><td>Scheduled publish every 12 or 24 hours (at most two scheduled publishes per day); Publish Now available. Works with all target types.</td><td>Default choice. All six AM360 segments.</td></tr>
+    <tr><td><b>Rapid Publish</b></td><td>Faster cadence for time-sensitive audiences.</td><td>Every 1 or 4 hours; only the last 7 days of engagement data are considered; targets limited to Marketing Cloud Engagement and cloud file storage. A standard segment cannot be switched to rapid.</td><td>Short-lived campaigns, e.g. webinar registrants in the last 7 days. <b>Not</b> for the 90-day Dormant segment.</td></tr>
+    <tr><td><b>Waterfall segment</b></td><td>Puts up to 20 segments in priority order so a person lands only in the highest-priority one.</td><td>Publishes like standard segments.</td><td>Avoid sending John three overlapping campaigns: Service-Risk first, then Maturity, then High-Potential.</td></tr>
+    <tr><td><b>Dynamic segment</b></td><td>Evaluated on demand through API or Flow rather than on a schedule.</td><td>Not scheduled.</td><td>Ad-hoc membership checks from a process.</td></tr>
+    <tr><td><b>Real-time segment</b></td><td>Built on a real-time data graph for in-session use cases.</td><td>Restricted features (no exclusions, counts or manual publish); capped number per org.</td><td>Web or app personalisation. Rarely needed for investor relationship management.</td></tr>
+    <tr><td><b>Einstein Segment Creation</b></td><td>Describe the audience in natural language and get an editable draft.</td><td>Monthly usage cap; licence-dependent.</td><td>Speeding up drafting. Always review the generated criteria.</td></tr>
+  </tbody></table></div>
+  <p><span class="tag verified">Verified in docs</span> Publish schedules and Rapid Publish restrictions are documented in <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US" target="_blank" rel="noopener">Publish a Segment</a>. Exact caps change: check the limits page.</p>
+
+  <h3>Segment refresh and membership changes</h3>
+  <p>Membership is a snapshot taken at publish time. Between publishes the audience does not change, even if the underlying data does. That has three consequences that interviewers like to probe:</p>
+  <ul>
+    <li><b>Freshness is the sum of the chain.</b> Data stream refresh → identity resolution run (at most once a day on schedule) → Calculated Insight refresh (1, 6, 12 or 24 hours) → segment publish (12 or 24 hours) → activation delivery. If John's capital call settles in BigQuery at 09:00, he can take more than a day to enter the High-Value segment. Design the schedule so each step runs after the previous one.</li>
+    <li><b>People leave segments.</b> When Maria Rossi engages again, she drops out of the Dormant segment at the next publish. Activations to Marketing Cloud Engagement replace the Shared Data Extension contents, so downstream journeys must handle exits (for example a Journey Builder exit criterion).</li>
+    <li><b>History is separate from current membership.</b> Data 360 keeps segment membership in membership DMOs (latest and history variants). Use them to answer "when did John become High-Value?". Object names vary by org and release, so check the Data Model tab before writing SQL against them. <span class="tag org">Validate in org</span></li>
+  </ul>
+
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"A segment is a reusable rule on a profile entity, usually Unified Individual. Publishing evaluates the rule and stores membership. Activation then takes those members, picks a contact point and attributes, applies consent, and delivers them to a target such as a Marketing Cloud Shared Data Extension. I always design the refresh chain end to end: stream, identity resolution, insights, segment, activation. The slowest step sets the real freshness."</p></aside>
+
+  <h2 id="l7-segments">Building the six Asset Management 360 segments</h2>
+  <p>All six segments use data and Calculated Insights from earlier levels. The CI names below match the metrics in <a href="#l6">Level 6</a>. Field and object API names are illustrative; your org shows the real ones in the segment builder's attribute library. Expected members use the cast and values in the project data (as of 2026-12-01).</p>
+
+  <div class="tbl"><table><thead><tr><th>#</th><th>Segment</th><th>Segment On</th><th>Criteria type</th><th>Expected members</th><th>Publish</th><th>Primary destination</th></tr></thead><tbody>
+    <tr><td>1</td><td>High-Value Investors</td><td>Unified Individual (+ Unified Account variant)</td><td>CI</td><td>John, Lukas (Individual); Nordlicht (Account)</td><td>Standard, 24 h</td><td>MCE + Data Action (L8)</td></tr>
+    <tr><td>2</td><td>High-Potential Investors</td><td>Unified Individual</td><td>CI + CI</td><td>John (33), Sophie (41)</td><td>Standard, 12 h</td><td>MCE nurture journey</td></tr>
+    <tr><td>3</td><td>Dormant Investors</td><td>Unified Individual</td><td>Related object (exclusion) or CI</td><td>Maria</td><td>Standard, 24 h</td><td>MCE re-engagement journey</td></tr>
+    <tr><td>4</td><td>Diversified Investors</td><td>Unified Individual (+ Account variant)</td><td>CI</td><td>John, Lukas; Nordlicht (Account)</td><td>Standard, 24 h</td><td>MCE portfolio review invite</td></tr>
+    <tr><td>5</td><td>Service-Risk Investors</td><td>Unified Individual (+ Account variant)</td><td>Related object</td><td>John (HIGH); Nordlicht (CRITICAL, Account)</td><td>Standard, 12 h</td><td>MCE suppression list + service team</td></tr>
+    <tr><td>6</td><td>Maturity Candidates</td><td>Unified Individual</td><td>Related object or CI</td><td>John, Lukas</td><td>Standard, 24 h</td><td>MCE reinvestment journey + RM</td></tr>
+  </tbody></table></div>
+
+  <h3 id="l7-seg1">Segment 1 — High-Value Investors</h3>
+  <dl class="kv">
+    <dt>Business purpose</dt><dd>Identify investors whose total commitments are at least €1 million so they receive premium service, invitations to private briefings and proactive relationship manager (RM) contact.</dd>
+    <dt>Required data</dt><dd>Investment Commitment DMO (from BigQuery <code>commitments</code>), Unified Individual / Unified Account, the <b>Total Investor Commitment</b> CI (sum of <code>Commitment_Amount__c</code> for ACTIVE and FULFILLED commitments, grouped by unified ID).</dd>
+    <dt>Criteria</dt><dd>CI-based: <code>Total Investor Commitment &gt;= 1000000</code> (EUR). Optional: <code>KYC status = VERIFIED</code> on the Individual.</dd>
+    <dt>Expected members</dt><dd>John Smith (€2,000,000), Lukas Becker (€1,200,000). Maria (€750,000) and Sophie (€300,000) are excluded. Nordlicht Pensionskasse AG (€25,000,000) appears in the <b>Unified Account</b> version of the segment, not the Individual version (see <a href="#l7-account">Individual vs Account segmentation</a>).</dd>
+    <dt>Publish</dt><dd>Standard, every 24 hours, scheduled after the nightly CI refresh.</dd>
+    <dt>Activation</dt><dd>Marketing Cloud Engagement Shared Data Extension <code>AM360_HighValue</code> → "Private Markets Briefing" invitation journey. The same condition drives Data Action 1 in <a href="#l8">Level 8</a>, which creates an RM follow-up task.</dd>
+    <dt>Business action</dt><dd>RM reviews the client within 5 working days; marketing sends invitation-only content.</dd>
+  </dl>
+
+  <h3 id="l7-seg2">Segment 2 — High-Potential Investors</h3>
+  <dl class="kv">
+    <dt>Business purpose</dt><dd>Find engaged investors with an open sales opportunity, where well-timed contact can help close the deal.</dd>
+    <dt>Required data</dt><dd><b>Investor Engagement Score</b> CI (90-day weighted score from email and webinar engagement) and <b>Total Active Opportunity Value</b> CI (sum of open opportunity amounts), or a related-object filter on Opportunity.</dd>
+    <dt>Criteria</dt><dd><code>Engagement Score (90d) &gt;= 30</code> AND <code>Total Active Opportunity Value &gt; 0</code>. Related-object alternative: Opportunity container with <code>Is Closed = false</code>.</dd>
+    <dt>Expected members</dt><dd>John Smith (score 33, €500,000 PROPOSAL), Sophie Martin (score 41, €900,000 NEGOTIATION). Lukas (12, no opportunity) and Maria (0) are excluded.</dd>
+    <dt>Publish</dt><dd>Standard every 12 hours, so the audience reflects recent webinar activity.</dd>
+    <dt>Activation</dt><dd>MCE <code>AM360_HighPotential</code> → nurture journey with fund-specific content (for example Aurora PE Fund IV factsheet). Also shown to the RM in the Investor 360 component.</dd>
+    <dt>Business action</dt><dd>RM schedules a call. Marketing content stays factual, with no personalised investment recommendation.</dd>
+  </dl>
+
+  <h3 id="l7-seg3">Segment 3 — Dormant Investors</h3>
+  <dl class="kv">
+    <dt>Business purpose</dt><dd>Spot investors who have stopped engaging, an early warning of relationship decline or possible redemption.</dd>
+    <dt>Required data</dt><dd>Engagement DMOs (<code>ssot__EmailEngagement__dlm</code> and <code>Webinar_Engagement__dlm</code>, or <code>Investor_Engagement__dlm</code> in the BigQuery-only lab) with an Event Time field, or a <b>Last Engagement Date</b> CI.</dd>
+    <dt>Criteria</dt><dd>Option A (related object): include investors with at least one historical engagement, then <b>exclude</b> those with an engagement where <code>Engagement Timestamp</code> is within the last 90 days (relative date operator). Exclude <code>EMAIL_SENT</code> events, because an email sent is not engagement by the investor. Option B (CI): <code>Days Since Last Engagement &gt; 90</code>.</dd>
+    <dt>Expected members</dt><dd>Maria Rossi (last engagement 2026-07-14, 140 days ago). Everyone else engaged after 2026-09-02.</dd>
+    <dt>Publish</dt><dd>Standard 24 hours. <b>Do not use Rapid Publish</b>, because it only sees 7 days of engagement data and would wrongly classify almost everyone as dormant.</dd>
+    <dt>Activation</dt><dd>MCE <code>AM360_Dormant</code> → re-engagement journey (quarterly letter, event invitation). RM receives a list for personal outreach.</dd>
+    <dt>Business action</dt><dd>Re-engage before the investor decides not to re-up into the next fund vintage.</dd>
+  </dl>
+  <aside class="callout mistake"><p class="callout-t">Common mistake</p><p>Writing "Engagement Timestamp is before 90 days ago". That matches <em>anyone</em> who has an old engagement, including John, who also engaged last week. "No engagement in 90 days" is an absence condition: use an exclusion container, or a CI that computes the latest engagement date per person.</p></aside>
+
+  <h3 id="l7-seg4">Segment 4 — Diversified Investors</h3>
+  <dl class="kv">
+    <dt>Business purpose</dt><dd>Recognise investors spread across three or more funds. They are candidates for a holistic portfolio review and multi-strategy products.</dd>
+    <dt>Required data</dt><dd><b>Number of Funds</b> CI (<code>COUNT(DISTINCT Fund_Id__c)</code> over ACTIVE commitments), optionally the <b>Fund Diversification Score</b> CI.</dd>
+    <dt>Criteria</dt><dd><code>Number of Funds &gt;= 3</code>. A related-object count aggregation is possible, but a CI is clearer and reusable.</dd>
+    <dt>Expected members</dt><dd>John Smith (3), Lukas Becker (4); Nordlicht (3) in the Account variant. Maria and Sophie (1 each) are excluded.</dd>
+    <dt>Publish / activation</dt><dd>Standard 24 h → MCE <code>AM360_Diversified</code> → annual portfolio review invitation.</dd>
+    <dt>Business action</dt><dd>RM prepares a consolidated statement across funds.</dd>
+  </dl>
+
+  <h3 id="l7-seg5">Segment 5 — Service-Risk Investors</h3>
+  <dl class="kv">
+    <dt>Business purpose</dt><dd>Protect relationships where service has gone wrong. These investors should be <b>suppressed</b> from promotional campaigns and prioritised by service.</dd>
+    <dt>Required data</dt><dd><code>ssot__Case__dlm</code> (Service Cloud via the CRM connector, or the BigQuery <code>investor_service_history</code> stand-in) with priority and status mapped, related to the Individual or Account.</dd>
+    <dt>Criteria</dt><dd>Related object: Case where <code>Priority IN (HIGH, CRITICAL)</code> AND <code>Status != CLOSED</code> (with Service Cloud data, use <code>Is Closed = false</code> so custom closed statuses are handled). Alternatively use the <b>Open Service Case Count</b> CI filtered to high priority.</dd>
+    <dt>Expected members</dt><dd>John Smith (<code>CS-00001234</code>, HIGH, ESCALATED). Nordlicht Pensionskasse AG (<code>CS-00001302</code>, CRITICAL) in the Account variant, because its case is raised against the institution. It also appears in the Individual variant through Anna Weber, but only if the case's contact is Anna.</dd>
+    <dt>Publish</dt><dd>Standard 12 h.</dd>
+    <dt>Activation</dt><dd>MCE <code>AM360_ServiceRisk</code> used as an <b>exclusion/suppression</b> data extension for promotional sends. The service escalation itself is event-driven through Data Action 2 (<a href="#l8">Level 8</a>), not a segment.</dd>
+    <dt>Business action</dt><dd>Stop marketing, resolve the case, RM informed.</dd>
+  </dl>
+
+  <h3 id="l7-seg6">Segment 6 — Maturity Candidates</h3>
+  <dl class="kv">
+    <dt>Business purpose</dt><dd>Contact investors whose fund or commitment matures within 120 days to discuss reinvestment (retention of capital).</dd>
+    <dt>Required data</dt><dd>Investment Commitment DMO with <code>Maturity_Date__c</code> and <code>Commitment_Status__c</code>, or Fund DMO maturity via the commitment relationship; or the <b>Upcoming Fund Maturity</b> CI (days to nearest maturity).</dd>
+    <dt>Criteria</dt><dd>Related object: Investment Commitment where <code>Commitment Status = ACTIVE</code> AND <code>Maturity Date</code> is between today and 120 days from today. CI alternative: <code>Days To Nearest Maturity &lt;= 120</code>.</dd>
+    <dt>Expected members</dt><dd>John Smith and Lukas Becker. Both hold Meridian Real Estate Income Fund, which matures on 2027-03-15 (104 days).</dd>
+    <dt>Publish / activation</dt><dd>Standard 24 h → MCE <code>AM360_Maturity</code> → reinvestment information journey; RM task list.</dd>
+    <dt>Business action</dt><dd>RM discusses options. Content is informational: the firm does not make suitability decisions through marketing automation.</dd>
+  </dl>
+
+  <h3>Configuration steps (applies to every segment)</h3>
+  <ol class="steps">
+    <li><b>Open the segment builder</b><span class="path">App Launcher › Data Cloud › Segments › New</span>. Choose the data space (default unless you separate brands or regions).</li>
+    <li><b>Choose Segment On</b>Unified Individual (ruleset AM36) for individual investors, or Unified Account for the institutional variant. Picking a non-unified Individual would return duplicate profiles.</li>
+    <li><b>Name and describe</b>Use a convention such as <code>AM360_HighValue_IND</code> and record the business owner in the description.</li>
+    <li><b>Add criteria</b>Drag attributes from the attribute library: direct attributes, related attributes (opens a container on the related object), or Calculated Insight measures. Use AND/OR and exclusion containers.</li>
+    <li><b>Check the population</b>Use the segment population count. Compare it with a Data Explorer or Query Editor check (for example count of investors with CI value &gt;= 1,000,000).</li>
+    <li><b>Set publish schedule</b>Standard 12 or 24 hours, timed after CI refresh. Use Publish Now for testing.</li>
+    <li><b>Create an activation</b>Attach target(s), contact points, attributes and consent filters (next section).</li>
+  </ol>
+
+  <div class="callout example"><p class="callout-t">Asset Management 360 example — validating segment 1</p><p>Expected count in the Individual variant is 2. If the builder shows 3, check whether Anna Weber (Nordlicht's CIO) is inheriting Nordlicht's commitments. That would happen if the institutional commitments were wrongly linked to her Individual record instead of the Account, which is a modelling error covered in <a href="#l4">Level 4</a> and <a href="#l5">Level 5</a>. If it shows 1, check whether Lukas's PC-05 commitment arrived. Data stream errors or a missing unified link drop commitments silently.</p></div>
+
+  <h2 id="l7-account">Individual vs Account segmentation: Nordlicht Pensionskasse AG</h2>
+  <p>Nordlicht is an institution, not a person. In the data model it is an <code>ssot__Account__dlm</code> record (with LEI in Party Identification), and its people, such as Anna Weber the CIO, are Individuals related to the account. Its €25 million of commitments belong to the Account.</p>
+  <div class="grid2">
+    <div class="card"><h4>Segment On: Unified Individual</h4><p>Returns people. John, Lukas, Maria and Sophie are evaluated on their own commitments. Anna Weber has no personal commitments, so she does <b>not</b> qualify for High-Value. That is correct: she is not personally a €25M investor.</p><p>Use for: email journeys, consent-checked communication, personal engagement metrics.</p></div>
+    <div class="card"><h4>Segment On: Unified Account</h4><p>Returns organisations. Nordlicht qualifies for High-Value (€25M), Diversified (3 funds) and Service-Risk (CRITICAL case). Requires an Account identity resolution ruleset and CIs grouped by unified account ID.</p><p>Use for: RM coverage lists, account-based marketing, institutional reporting.</p></div>
+  </div>
+  <p>To <em>email</em> about an institution, activate the people related to it. Build an Individual segment with a related-object filter (Individual → Account Contact relationship → Account where the account is in the institutional High-Value list), then choose which roles to include (for example only contacts flagged as investor relations recipients). Never copy institutional totals onto individual employee profiles to make them "qualify". That misrepresents who the investor is and can leak institutional data into personal profiles.</p>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>Marketing activation is person-based because consent, subscriber identity and unsubscribe are per contact point. Account-based segments are ideal for internal action (RM tasks, CRM enrichment, file exports) but need a person-level step before any email is sent. Ask early whether the business wants to "target the institution" or "target named contacts at the institution". They need different data paths.</p></aside>
+
+  <h2 id="l7-activation">Activation concepts</h2>
+  <p><b>Activation</b> publishes segment members to an external or internal system. An <b>activation target</b> is a configured connection to a destination (for example "MCE – MCC Ireland BU"). An <b>activation</b> ties together one segment, one target, the contact points to send, the attributes to include and consent rules. Each time the segment publishes, the activation delivers the new membership.</p>
+
+  <h3 id="l7-targets">Supported activation targets</h3>
+  <div class="tbl"><table><thead><tr><th>Category</th><th>Targets</th><th>Notes</th></tr></thead><tbody>
+    <tr><td>Salesforce marketing</td><td>Marketing Cloud Engagement (MCE), Marketing Cloud Personalization</td><td>MCE lands as a Shared Data Extension. Marketing Cloud Next uses Data 360 segments natively rather than an MCE-style export (see <a href="#l9-mc">Level 9</a>).</td></tr>
+    <tr><td>Cloud file storage</td><td>Amazon S3, SFTP, Google Cloud Storage, Azure Blob Storage</td><td>File drops (CSV/JSON) for downstream systems, e.g. a print-mail vendor or the firm's data warehouse.</td></tr>
+    <tr><td>Advertising</td><td>Google Ads, Meta, LinkedIn, Amazon Ads; others via AppExchange partners</td><td>Hashed identifiers; match rates depend on the platform. Rarely appropriate for regulated investor data without legal review.</td></tr>
+    <tr><td>Salesforce platform</td><td>Data 360 and Salesforce org targets</td><td>Make segment membership available to the platform (e.g. for CRM use cases). Validate options in your org.</td></tr>
+  </tbody></table></div>
+  <p><span class="tag verified">Verified in docs</span> <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_activation_targets.htm&amp;type=5" target="_blank" rel="noopener">Activation targets</a>. The list grows each release and some targets are licence-dependent <span class="tag lic">Licence-dependent</span>.</p>
+
+  <h3>Activation mapping: contact points and attributes</h3>
+  <ul>
+    <li><b>Activation membership</b>: the entity being activated (Unified Individual).</li>
+    <li><b>Contact points</b>: which channel identifier to send, such as email address, phone or device ID. A unified profile can have several emails (John has a BigQuery and a Sales Cloud email, which normalise to the same address). <b>Contact point selection</b> rules (source priority, filters, sort order) decide which one is activated.</li>
+    <li><b>Direct attributes</b>: fields on the profile, such as first name and preferred language.</li>
+    <li><b>Related attributes</b>: fields from related objects or CIs, such as total commitment or fund names. Send only what the destination needs (data minimisation). An email journey needs a first name and maybe a fund name; it rarely needs John's €1,300,000 net invested amount.</li>
+    <li><b>Consent filters</b>: include only contact points with valid opt-in for the purpose (marketing vs service).</li>
+  </ul>
+
+  <h3 id="l7-subkey">Subscriber Key and Contact Key</h3>
+  <p>In Marketing Cloud Engagement, the <b>Subscriber Key</b> (called <b>Contact Key</b> in Contact Builder and Journey Builder) is the unique ID of a contact. Unsubscribes, bounce history and journey state attach to it. Best practice in Salesforce-connected MCE accounts is Subscriber Key = Salesforce Contact (or Lead) ID, so MCE and CRM agree on identity.</p>
+  <p>When Data 360 activates to MCE, the <b>Subscriber Key comes from the Party field of the activated contact point</b>, the ID of the source individual that owns the selected email or phone. The Unified Individual ID is <em>not</em> used. This is the most important and most misunderstood detail of MCE activation.</p>
+  <div class="tbl"><table><thead><tr><th>John's email contact point selected from…</th><th>Party (becomes Subscriber Key)</th><th>Effect in MCE</th></tr></thead><tbody>
+    <tr><td>Marketing Cloud data stream</td><td><code>MC-SK-104577</code></td><td>Matches John's existing MCE subscriber. Unsubscribe history and journey history are preserved.</td></tr>
+    <tr><td>Sales Cloud Contact data stream</td><td><code>003Wx000004JsMiAAK</code></td><td>MCE sees a <b>new</b> contact for the same email: duplicate contacts, extra billing, and an unsubscribe recorded against MC-SK-104577 might not suppress the new key.</td></tr>
+    <tr><td>BigQuery investors stream</td><td><code>INV-000123</code></td><td>A third identity. Avoid for MCE activation.</td></tr>
+  </tbody></table></div>
+  <p><b>Recommendation for AM360:</b> configure contact point selection so the email from the Marketing Cloud source wins for MCE activations while MCE still uses the legacy key, and plan a Subscriber Key migration to the CRM Contact ID. After migration, prioritise the Sales Cloud email contact point. Document the decision because it determines whether unsubscribes are honoured. <span class="tag verified">Verified in docs</span> <a href="https://help.salesforce.com/s/articleView?id=000396882&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">MCE activation and Subscriber Key</a>; selection UI details <span class="tag org">Validate in org</span>.</p>
+
+  <h3 id="l7-consent">Consent and communication preferences</h3>
+  <p>Consent in Data 360 is modelled with DMOs such as <b>Contact Point Consent</b> (opt-in status per email or phone, including double opt-in), <b>Data Use Purpose</b> (e.g. "Fund marketing", "Service communications"), <b>Data Use Legal Basis</b>, <b>Engagement Channel Type Consent</b>, <b>Communication Subscription Consent</b> and <b>Privacy Consent Log</b>. Consent attaches to the <em>contact point</em>, not the unified person: John may have opted in on one address and not another.</p>
+  <ul>
+    <li>Ingest consent from its system of record (MCE subscriber status and All Subscribers, Sales Cloud Contact Point Consent, a preference centre) and map it to the consent DMOs.</li>
+    <li>In the activation, filter contact points to those with opted-in consent for the relevant purpose. MCE also enforces its own unsubscribe status at send time. Treat that as a second safety net, not the only one.</li>
+    <li>For a regulated European asset manager, marketing consent (GDPR / ePrivacy) and service communications (contractual) are different purposes. Capital call notices must not depend on marketing opt-in, and promotional fund content must.</li>
+  </ul>
+  <p><a href="https://developer.salesforce.com/docs/data/data-cloud-dmo-mapping/guide/c360dm-contact-point-consent-dmo.html" target="_blank" rel="noopener">Contact Point Consent DMO</a>. Exact consent filter options in the activation UI vary by target. <span class="tag org">Validate in org</span></p>
+
+  <h2 id="l7-mce">End-to-end: activating High-Value Investors to Marketing Cloud Engagement</h2>
+  <p>This walk-through activates Segment 1 into MCE and starts a Journey Builder invitation journey. It assumes Option A (MCE is connected), with John's MCE subscriber key <code>MC-SK-104577</code>.</p>
+  <div class="diagram"><p class="diagram-t">Activation path</p>
+    <div class="lane"><div class="lane-t">Data 360</div><div class="flow">
+      <div class="node dc"><b>Segment</b><small>AM360_HighValue_IND · 2 members</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Activation</b><small>Email contact point · consent filter · attributes</small></div><span class="arr">→</span>
+      <div class="node dc"><b>Activation target</b><small>MCE · MCC Ireland BU</small></div>
+    </div></div>
+    <div class="lane"><div class="lane-t">Marketing Cloud Engagement</div><div class="flow">
+      <div class="node mc"><b>Shared Data Extension</b><small>Subscriber Key, Email, FirstName…</small></div><span class="arr">→</span>
+      <div class="node mc"><b>Journey Builder</b><small>Data Extension entry source</small></div><span class="arr">→</span>
+      <div class="node mc"><b>Email send</b><small>"Private Markets Briefing" invite</small></div>
+    </div></div>
+  </div>
+  <ol class="steps">
+    <li><b>Prerequisites</b>The Marketing Cloud Engagement connector is configured in Data 360 Setup, with the account connected using an MCE user that has the required permissions and the business units (BUs) selected. Marketing Cloud data streams (subscribers, email engagement) are ingested and mapped. The user creating activations has a Data 360 marketing permission set (for example Data Cloud Marketing Manager or Admin). <span class="tag org">Validate in org</span></li>
+    <li><b>Create the activation target</b><span class="path">Data Cloud Setup › Activation Targets › New › Marketing Cloud</span>. Name: <code>MCE – MCC Ireland</code>. Select <b>one business unit</b> per target (Salesforce recommends this). With several BUs, the data extension is created as a Shared Data Extension and BU filtering relies on the Affiliation DMO (Party = Subscriber Key, Affiliated To = MID).</li>
+    <li><b>Publish the segment</b>Confirm <code>AM360_HighValue_IND</code> returns 2 members and is scheduled every 24 h after the CI refresh.</li>
+    <li><b>Create the activation</b><span class="path">Data Cloud › Activations › New</span>. Select the segment, the target, and activation membership <b>Unified Individual</b>.</li>
+    <li><b>Choose contact points</b>Add <b>Email</b>. Set contact point selection so the Marketing Cloud-sourced email wins (source priority) and only valid, opted-in emails are used. Phone is not needed for email.</li>
+    <li><b>Add attributes</b>Direct: <code>FirstName</code>, <code>PreferredLanguage</code>. Related: <code>RM_Name</code> from the Individual, plus a non-financial flag such as <code>Investor_Tier = "Private Client"</code>. Leave out commitment amounts unless the email truly needs them.</li>
+    <li><b>Apply consent</b>Include only contact points whose consent for the "Fund marketing" purpose is opted in.</li>
+    <li><b>Save and wait for delivery</b>Activation runs after each segment publish. MCE receives a <b>Shared Data Extension</b>, typically in a Data Cloud folder under Shared Data Extensions. Columns include the Subscriber Key and the chosen attributes. <span class="tag org">Validate in org</span> for the folder name and system columns.</li>
+    <li><b>Build the journey</b>In Journey Builder, choose a <b>Data Extension entry source</b> pointing to the shared DE, schedule it to run after delivery, and set re-entry rules (for example no re-entry within 30 days). Add an exit criterion on the Service-Risk suppression DE.</li>
+    <li><b>Validate</b>See the checklist below.</li>
+  </ol>
+
+  <h3>Expected result for John</h3>
+  <div class="tbl"><table><thead><tr><th>SubscriberKey</th><th>EmailAddress</th><th>FirstName</th><th>Investor_Tier</th><th>RM_Name</th></tr></thead><tbody>
+    <tr><td><code>MC-SK-104577</code></td><td>john.smith@example.com</td><td>Jon <span class="muted">(see note)</span></td><td>Private Client</td><td>Priya Nair</td></tr>
+    <tr><td><code>(Lukas's MCE key)</code></td><td>(Lukas's email)</td><td>Lukas</td><td>Private Client</td><td>(his RM)</td></tr>
+  </tbody></table></div>
+  <p>Note the first name. John's Marketing Cloud record says "Jon". Which value is activated depends on the <b>reconciliation rule</b> for FirstName on the Unified Individual (<a href="#l5">Level 5</a>). With Source Priority = Sales Cloud &gt; BigQuery &gt; Marketing Cloud, the unified FirstName is "John", and the email greets him correctly. This shows why reconciliation rules matter to marketing.</p>
+
+  <h3>Validation checklist</h3>
+  <ul class="check">
+    <li>Activation status in Data 360 shows a successful last run with the expected row count (2), or fewer only when contact points are missing or not consented.</li>
+    <li>The Shared Data Extension exists in the expected BU, with row count = activated count.</li>
+    <li>John's row has Subscriber Key <code>MC-SK-104577</code>, not his Contact ID or INV-000123.</li>
+    <li>No duplicate rows for the same email.</li>
+    <li>In MCE All Contacts, no new contact was created for John.</li>
+    <li>A test journey send to a seed list renders personalisation correctly.</li>
+    <li>Service-risk suppression works: John is in both High-Value and Service-Risk, so promotional sends exclude him while his complaint is open. Decide with the business whether the invitation counts as promotional.</li>
+  </ul>
+
+  <aside class="callout mistake"><p class="callout-t">Common mistakes and troubleshooting</p><ul>
+    <li><b>Activation delivers 0 rows but the segment has members.</b> Usually no eligible contact point (email not mapped to Contact Point Email, missing Party link) or consent filtering excluded everyone. Check the contact point DMO for the unified IDs.</li>
+    <li><b>Duplicate contacts in MCE.</b> The Subscriber Key comes from a different source than MCE's existing key. Fix contact point source priority.</li>
+    <li><b>DE not visible in the child BU.</b> Shared DEs created for a child BU are visible to the parent (enterprise) BU, not other child BUs. Use one target per BU.</li>
+    <li><b>Activation is late.</b> It runs after segment publish, which waits for its schedule. Check the chain: stream → IR → CI → segment → activation.</li>
+    <li><b>Segment counts differ from activation counts.</b> Expected: members without a consented contact point are dropped. Report both numbers to the business.</li>
+    <li><b>Journey sends to people who left the segment.</b> The DE is refreshed, but contacts already in the journey continue. Add exit criteria or goal checks.</li>
+  </ul></aside>
+
+  <h2 id="l7-limits">Activation limitations and design trade-offs</h2>
+  <ul>
+    <li><b>Latency.</b> Standard segments publish every 12 or 24 hours and Rapid Publish every 1 or 4 hours (MCE and file storage only, 7-day engagement window). Activation is not for second-level reactions; use Data Actions for that.</li>
+    <li><b>Counts and caps.</b> Limits exist on the number of activation targets, segments, rapid segments and attributes per activation. Check the current limits page.</li>
+    <li><b>Person-centric delivery.</b> Messaging targets need a contact point and consent per person. Account-based audiences need a person-level step.</li>
+    <li><b>Attribute payload.</b> Related attributes with one-to-many relationships (e.g. all of John's funds) can multiply rows or produce nested JSON depending on target. Test the shape the destination receives.</li>
+    <li><b>Data sensitivity.</b> Sending investment amounts to ad platforms is almost never acceptable. Even for MCE, apply data minimisation and get compliance sign-off.</li>
+    <li><b>Business unit model.</b> Multi-BU MCE accounts need careful target design and Affiliation data.</li>
+  </ul>
+
+  <h2 id="l7-vs-actions">Activation vs Data Actions</h2>
+  <div class="tbl"><table><thead><tr><th>Aspect</th><th>Activation</th><th>Data Action</th></tr></thead><tbody>
+    <tr><td>Unit of work</td><td>A whole audience (segment membership)</td><td>A single record-level event</td></tr>
+    <tr><td>Trigger</td><td>Segment publish schedule (12/24 h, rapid 1/4 h)</td><td>Change on a DMO/DLO record, streaming event or streaming insight that meets a condition</td></tr>
+    <tr><td>Latency</td><td>Hours</td><td>Near real time (minutes or less, processing-dependent)</td></tr>
+    <tr><td>Targets</td><td>MCE, Personalization, file storage, ad platforms, Salesforce/Data 360 targets</td><td>Salesforce Platform Event, Webhook, Marketing Cloud Engagement (Journey API events), Amazon Kinesis</td></tr>
+    <tr><td>Typical use</td><td>Campaigns, journeys, ad audiences, file feeds</td><td>Alerts, tasks via Flow, triggered journeys, system integration</td></tr>
+    <tr><td>Consent handling</td><td>Contact point consent filters in activation</td><td>Your Flow or receiving system must check it</td></tr>
+    <tr><td>AM360 use</td><td>Six segments → MCE journeys and suppression</td><td>RM task, service escalation, sales follow-up (<a href="#l8">Level 8</a>)</td></tr>
+  </tbody></table></div>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"I use activation when the business wants to reach a group on a schedule, like a quarterly reinvestment campaign for everyone with a maturity in 120 days. I use a Data Action when a specific change in one record needs an immediate reaction, like a critical case for a high-value investor. Activation pushes audiences; Data Actions push events. Neither writes CRM records directly. For CRM changes I route a Data Action through a Platform Event and Flow."</p></aside>
+
+  <h2>Interview practice</h2>
+  <details class="qa"><summary>What is the difference between a segment and an activation?</summary><div class="qa-body"><p>A segment defines and computes who belongs to an audience. An activation delivers that audience, with selected contact points, attributes and consent rules, to a target. One segment can feed many activations, for example High-Value to MCE for email and to S3 for the reporting warehouse.</p></div></details>
+  <details class="qa"><summary>Why would John appear in MCE with Subscriber Key MC-SK-104577 rather than his unified ID?</summary><div class="qa-body"><p>MCE activation sets the Subscriber Key from the Party field of the activated contact point, the source individual ID that owns that email. With the Marketing Cloud-sourced email prioritised, Party is MC-SK-104577. The Unified Individual ID is internal to Data 360 and would create new contacts in MCE.</p></div></details>
+  <details class="qa"><summary>How do you build "no engagement in 90 days" correctly?</summary><div class="qa-body"><p>As an absence condition: exclude anyone with an engagement event in the last 90 days, or use a CI that computes the latest engagement date per unified individual and filter on it being older than 90 days. Exclude system events like EMAIL_SENT. Do not use Rapid Publish, which only considers 7 days of engagement.</p></div></details>
+  <details class="qa"><summary>A segment shows 2,400 members but the activation delivered 1,850 rows. Is something broken?</summary><div class="qa-body"><p>Not necessarily. Members without an email contact point, or whose contact point lacks marketing consent, are dropped. I'd quantify both groups with Query Editor and confirm the gap is explained before raising a defect. If not, check contact point mapping, the Party field linkage and activation errors.</p></div></details>
+  <details class="qa"><summary>How would you target Nordlicht Pensionskasse AG?</summary><div class="qa-body"><p>For internal RM action, use an Account-based segment on Unified Account with CIs grouped by account. For email, select the named contacts related to that account (e.g. Anna Weber) in an Individual segment, filtered by role, and activate their consented contact points. Never copy institutional totals onto employee profiles.</p></div></details>
+  <details class="qa"><summary>When would you choose Rapid Publish?</summary><div class="qa-body"><p>For short-window, time-sensitive audiences going to MCE or file storage, such as people who registered for next week's webinar in the last few days. Not for segments that need more than 7 days of engagement history, and not when the target isn't supported.</p></div></details>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>Segment = rule on a Segment On entity (Unified Individual / Unified Account). Membership = snapshot at publish.</li>
+    <li>Standard publish 12/24 h; Rapid 1/4 h with a 7-day engagement window, MCE + file storage only; Waterfall, Dynamic and Real-time types exist.</li>
+    <li>Criteria: direct attributes, related-object containers (with exclusions), CI measures.</li>
+    <li>MCE activation → Shared Data Extension; Subscriber Key = Party of the activated contact point; one BU per target.</li>
+    <li>Consent is per contact point; filter it in the activation and keep MCE's unsubscribe as a second net.</li>
+    <li>AM360 expected members: HV John + Lukas (Nordlicht via Account), HP John + Sophie, Dormant Maria, Diversified John + Lukas (+Nordlicht), Service-Risk John (+Nordlicht), Maturity John + Lukas.</li>
+  </ul></aside>
+
+  <h2>Official references</h2>
+  <ul>
+    <li><a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US" target="_blank" rel="noopener">Publish a segment (standard and rapid)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_activation_targets.htm&amp;type=5" target="_blank" rel="noopener">Activation targets</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=000396882&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">MCE activation and Subscriber Key</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dmo-mapping/guide/c360dm-contact-point-consent-dmo.html" target="_blank" rel="noopener">Contact Point Consent DMO</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 limits and guidelines</a></li>
+  </ul>
+</section>

@@ -194,3 +194,292 @@ GROUP BY 1, 2 ORDER BY 1, 2;</code></pre>
 <tr><td>Sprint 5</td><td>Agentforce, hardening, UAT</td><td>Agent answers the six RM questions; guardrail tests pass; UAT sign-off</td></tr>
 </tbody></table></div>
 <p><b>UAT (user acceptance testing)</b> is run by real users on realistic data against the acceptance criteria. Give UAT testers scripts with expected values (for example "John Smith: Net Invested €1,300,000") and a defect form. <b>Production deployment</b> follows a runbook: deploy metadata, create connections with production credentials, run streams, run identity resolution, run CIs, publish segments, switch on data actions last (to avoid flooding RMs with tasks), then hypercare. Release mechanics are covered in <a href="#l12">Level 12</a>.</p>
+
+<h2 id="l10-exercise">Mandatory exercise: from one sentence to a complete solution</h2>
+<aside class="callout example"><p class="callout-t">The business statement</p><p><b>"We want relationship managers to see a complete investor profile combining investment history, sales opportunities, marketing engagement and service issues."</b> (Head of Distribution, Meridian Crest Capital)</p></aside>
+<p>Below are the 14 deliverables in the order an experienced consultant produces them. In an interview, walk through them in this order: questions → requirements → sources → model → flow → identity → metrics → segments → activation → security → acceptance → tests.</p>
+
+<h3 id="l10-ex-1">1. Clarifying questions</h3>
+<div class="grid2">
+<div class="card"><h4>Users and outcomes</h4><ol>
+<li>How many RMs will use it, and in which channel: Sales Cloud desktop, mobile, or both?</li>
+<li>What decision will an RM make with the profile? Call preparation, re-up targeting, service recovery?</li>
+<li>How will we measure success? For example, preparation time per call or re-up conversion rate.</li>
+<li>Should RMs see only their own investors, or all investors?</li></ol></div>
+<div class="card"><h4>Data and definitions</h4><ol start="5">
+<li>Which system is the record of truth for commitments and transactions? BigQuery only?</li>
+<li>Does "investment history" mean commitments, paid-in capital or net invested? How are reversals, redemptions and distributions treated?</li>
+<li>Which engagement counts: email, webinars, events? Over what period?</li>
+<li>Which cases are "service issues": all open cases, or only HIGH/CRITICAL?</li>
+<li>Are institutional investors in scope? How are their contacts represented in CRM?</li></ol></div>
+<div class="card"><h4>Freshness and volume</h4><ol start="10">
+<li>How fresh must each data type be? Is a 24-hour lag acceptable for investment data?</li>
+<li>How many investors, transactions and engagement events, and what growth per year?</li>
+<li>Is zero copy federation licensed, or should we ingest?</li></ol></div>
+<div class="card"><h4>Compliance and scope</h4><ol start="13">
+<li>Which fields are restricted (date of birth, KYC status, risk profile)?</li>
+<li>Are we allowed to use investor data for marketing segmentation? On which lawful basis?</li>
+<li>Do you also expect proactive alerts (tasks, escalations) or only a view?</li>
+<li>Is an AI assistant in scope, and what is it forbidden to say?</li></ol></div>
+</div>
+<p class="muted">Assumed answers used below: Sales Cloud desktop; RMs see their own book plus team; BigQuery is the investment system of record; investment data daily, cases within 15 minutes; institutional investors in scope; zero copy not yet confirmed, so ingestion is the default; alerts and an internal agent are in scope.</p>
+
+<h3 id="l10-ex-2">2. Business requirements</h3>
+<div class="tbl"><table><thead><tr><th>ID</th><th>Business requirement</th><th>Value</th></tr></thead><tbody>
+<tr><td>BR-01</td><td>RMs can understand an investor's full relationship from one screen before a call.</td><td>Cut preparation time from ~20 min to under 3 min.</td></tr>
+<tr><td>BR-02</td><td>RMs can distinguish committed capital from actually invested capital.</td><td>Correct conversations about capital calls and re-ups.</td></tr>
+<tr><td>BR-03</td><td>RMs are alerted to unresolved service issues before contacting an investor.</td><td>Avoid selling to an unhappy investor; faster recovery.</td></tr>
+<tr><td>BR-04</td><td>Distribution can target investors approaching fund maturity or showing high engagement.</td><td>Higher re-up rate into successor funds.</td></tr>
+<tr><td>BR-05</td><td>Marketing communications respect consent and investor preferences.</td><td>GDPR compliance.</td></tr>
+<tr><td>BR-06</td><td>RMs can ask natural-language questions about an investor and get factual, sourced answers.</td><td>Productivity, with no investment advice.</td></tr>
+</tbody></table></div>
+
+<h3 id="l10-ex-3">3. Functional requirements</h3>
+<div class="tbl"><table><thead><tr><th>ID</th><th>Functional requirement</th><th>Traces to</th></tr></thead><tbody>
+<tr><td>FR-01</td><td>Ingest investors, funds, commitments, transactions (and webinar engagement) from BigQuery daily.</td><td>BR-01, BR-02</td></tr>
+<tr><td>FR-02</td><td>Ingest Accounts, Contacts, Opportunities and Cases from Sales/Service Cloud via the CRM connector.</td><td>BR-01, BR-03</td></tr>
+<tr><td>FR-03</td><td>Ingest email engagement and subscriber data from Marketing Cloud Engagement.</td><td>BR-01, BR-04</td></tr>
+<tr><td>FR-04</td><td>Unify individual investor records across sources into one Unified Individual; unify institutions into Unified Account.</td><td>BR-01</td></tr>
+<tr><td>FR-05</td><td>Calculate the 10 investor metrics defined in the metric catalogue (L6).</td><td>BR-01, BR-02, BR-04</td></tr>
+<tr><td>FR-06</td><td>Display the profile and metrics on the Contact and Account record pages.</td><td>BR-01</td></tr>
+<tr><td>FR-07</td><td>Publish six segments; activate eligible segments to MCE with consent filtering.</td><td>BR-04, BR-05</td></tr>
+<tr><td>FR-08</td><td>Create an RM follow-up task, service escalation or sales follow-up through data actions, Platform Events and Flow.</td><td>BR-03, BR-04</td></tr>
+<tr><td>FR-09</td><td>Provide an internal Investor Intelligence Agent that answers the six standard RM questions.</td><td>BR-06</td></tr>
+<tr><td>FR-10</td><td>The agent must decline investment recommendations and suitability questions and route them to the RM or compliance.</td><td>BR-06</td></tr>
+</tbody></table></div>
+
+<h3 id="l10-ex-4">4. Non-functional requirements</h3>
+<div class="tbl"><table><thead><tr><th>ID</th><th>Category</th><th>Requirement</th></tr></thead><tbody>
+<tr><td>NFR-01</td><td>Freshness</td><td>Investment metrics reflect BigQuery data within 24 h of the nightly load; cases within 15 min.</td></tr>
+<tr><td>NFR-02</td><td>Performance</td><td>Investor 360 component renders in under 3 s at p95.</td></tr>
+<tr><td>NFR-03</td><td>Accuracy</td><td>Metrics reconcile to finance's BigQuery report with 0 difference for a 50-investor sample.</td></tr>
+<tr><td>NFR-04</td><td>Identity quality</td><td>Zero known false merges in the 200-pair test set; ≥ 95% of known duplicates unified.</td></tr>
+<tr><td>NFR-05</td><td>Security</td><td>RMs see only investors permitted by CRM sharing; Data 360 admin rights limited to 3 named users.</td></tr>
+<tr><td>NFR-06</td><td>Privacy</td><td>Data stays in EU-region storage; marketing activation only for contact points with opt-in consent.</td></tr>
+<tr><td>NFR-07</td><td>Scalability</td><td>Design supports 10× current volume without redesign.</td></tr>
+<tr><td>NFR-08</td><td>Auditability</td><td>Agent prompts and responses retained for 12 months for compliance review.</td></tr>
+<tr><td>NFR-09</td><td>Operability</td><td>Stream, IR, CI and activation failures notify the platform team within 1 h.</td></tr>
+</tbody></table></div>
+
+<h3 id="l10-ex-5">5. Source systems</h3>
+<p>BigQuery (investment system of record), Sales Cloud (relationships, opportunities), Service Cloud (cases), Marketing Cloud Engagement (email engagement, subscriptions). For the lab without CRM or MCE orgs, use "Option B: BigQuery-only", where the BigQuery tables 5–8 stand in for those systems. Never load both copies into the same profile.</p>
+
+<h3 id="l10-ex-6">6. Data model</h3>
+<div class="tbl"><table><thead><tr><th>Entity</th><th>Target DMO</th><th>Standard / custom</th><th>Category</th></tr></thead><tbody>
+<tr><td>Individual investor</td><td>ssot__Individual__dlm + Contact Point Email / Phone + Party Identification</td><td>Standard</td><td>Profile</td></tr>
+<tr><td>Institutional investor</td><td>ssot__Account__dlm + Party Identification (LEI)</td><td>Standard</td><td>Profile</td></tr>
+<tr><td>Fund</td><td>Fund__dlm</td><td>Custom</td><td>Other</td></tr>
+<tr><td>Commitment</td><td>Investment_Commitment__dlm</td><td>Custom</td><td>Other</td></tr>
+<tr><td>Transaction</td><td>Investment_Transaction__dlm</td><td>Custom</td><td>Other (or Engagement if event-time semantics are needed; see L4)</td></tr>
+<tr><td>Opportunity</td><td>ssot__Opportunity__dlm</td><td>Standard</td><td>Other</td></tr>
+<tr><td>Case</td><td>ssot__Case__dlm</td><td>Standard</td><td>Other</td></tr>
+<tr><td>Email engagement</td><td>ssot__EmailEngagement__dlm</td><td>Standard</td><td>Engagement</td></tr>
+<tr><td>Webinar engagement</td><td>Webinar_Engagement__dlm</td><td>Custom</td><td>Engagement</td></tr>
+</tbody></table></div>
+<p>Details, cardinality and field mappings are in <a href="#l4">Level 4</a>.</p>
+
+<h3 id="l10-ex-7">7. Data flow</h3>
+<div class="diagram"><p class="diagram-t">Data flow for the investor profile</p>
+<div class="flow nowrap">
+<div class="node src"><b>BigQuery views</b><small>v_investor_individuals, v_investor_institutions, funds, commitments, transactions</small></div><span class="arr">→</span>
+<div class="node dc"><b>Data streams</b><small>Daily incremental</small></div><span class="arr">→</span>
+<div class="node dc"><b>DLOs → DMOs</b><small>Mapping</small></div><span class="arr">→</span>
+<div class="node dc"><b>Identity resolution</b><small>Ruleset AM36</small></div><span class="arr">→</span>
+<div class="node dc"><b>Calculated Insights</b><small>10 metrics</small></div><span class="arr">→</span>
+<div class="node crm"><b>Sales Cloud UI</b><small>LWC, enrichments, tasks</small></div></div>
+<div class="flow nowrap" style="margin-top:10px">
+<div class="node crm"><b>Sales &amp; Service Cloud</b><small>CRM connector</small></div><span class="arr">→</span>
+<div class="node mc"><b>MC Engagement</b><small>MCE connector</small></div><span class="arr">→</span>
+<div class="node dc"><b>Segments</b><small>6 audiences</small></div><span class="arr">→</span>
+<div class="node mc"><b>MCE activation</b><small>Shared Data Extension</small></div><span class="arr">→</span>
+<div class="node dc"><b>Data actions</b><small>Platform Event → Flow</small></div><span class="arr">→</span>
+<div class="node ai"><b>Agentforce</b><small>Grounded answers</small></div></div></div>
+
+<h3 id="l10-ex-8">8. Identity resolution approach</h3>
+<ul>
+<li><b>Individual ruleset (ID AM36)</b>: Rule 1 Exact Normalized email. Rule 2 Exact Normalized phone + Exact last name + Fuzzy (Medium) first name. Rule 3 Party Identification (MCC Investor ID) exact on number, name and type.</li>
+<li><b>Reconciliation</b>: Source Priority for names (BigQuery KYC data first, then Sales Cloud, then MCE). Last Updated for phone and email. Most Frequent for city.</li>
+<li><b>Account ruleset</b>: LEI via Party Identification; exact normalized name + country as fallback. Fuzzy is not available on Account fields.</li>
+<li><b>Guardrail</b>: exclude shared mailboxes (info@, investors@) and switchboard numbers from match keys. Institutional contacts are Individuals linked to the Account and never matched to it.</li>
+</ul>
+<p>Full detail: <a href="#l5">Level 5</a>.</p>
+
+<h3 id="l10-ex-9">9. Calculated Insights</h3>
+<p>Total Investor Commitment, Net Invested Amount, Number of Funds, Fund Diversification Score, Total Active Opportunity Value, Investor Engagement Score (90 days), Open Service Case Count, Investor Risk Indicator, Days to Next Maturity, and Lifetime Committed Capital. The expected values for John Smith are €2,000,000 / €1,300,000 / 3 / 0.62 / €500,000 / 33 / 1 / MEDIUM / 104 days / €2,000,000. SQL is in <a href="#l6">Level 6</a>.</p>
+
+<h3 id="l10-ex-10">10. Segments</h3>
+<p>High-Value (≥ €1M), High-Potential (score ≥ 30 and an active opportunity), Dormant (no engagement in 90 days), Diversified (≥ 3 funds), Service-Risk (unresolved HIGH or CRITICAL case) and Maturity Candidates (≤ 120 days). Configuration is in <a href="#l7">Level 7</a>.</p>
+
+<h3 id="l10-ex-11">11. Activation</h3>
+<p>The Maturity Candidates and High-Potential segments activate to Marketing Cloud Engagement as Shared Data Extensions in the Distribution business unit. The Subscriber Key comes from the activated email contact point's Party field. Consent filtering uses opt-in contact points only. Service-Risk is <b>not</b> activated to marketing; it suppresses campaigns. Data actions drive the CRM tasks (<a href="#l8">Level 8</a>).</p>
+
+<h3 id="l10-ex-12">12. Security</h3>
+<ul>
+<li>Permission sets: Data Cloud Admin (platform team only), Data Cloud Marketing Manager (marketing ops), and a data-aware user permission set for RMs. Use the standard permission set names present in your org.</li>
+<li>CRM sharing still governs the Contact and Account records; the LWC's Apex runs <code>with sharing</code> and checks access before querying.</li>
+<li>A single default data space for the MVP. Consider a separate data space if a retail brand is added later.</li>
+<li>The agent runs as an agent user with least privilege; topics limit its scope; the Einstein Trust Layer handles masking, zero retention and audit.</li>
+</ul>
+
+<h3 id="l10-ex-13">13. Acceptance criteria (Gherkin)</h3>
+<pre class="code" data-lang="text"><code>Feature: Investor 360 profile for relationship managers
+
+  Scenario: RM sees commitment and net invested separately
+    Given John Smith (INV-000123) is unified across BigQuery, Sales Cloud and MCE
+    And the nightly BigQuery load and CI refresh have completed
+    When Priya Nair opens John Smith's Contact record
+    Then "Total Commitment" shows EUR 2,000,000
+    And "Net Invested" shows EUR 1,300,000
+    And the pending capital call TXN-9007 (EUR 150,000) is not included
+
+  Scenario: Unresolved service issue is highlighted
+    Given case CS-00001234 is ESCALATED with priority HIGH
+    When the RM opens the profile
+    Then "Open service cases" shows 1
+    And a warning banner names the case subject
+
+  Scenario: Institutional investor is not merged with its contact
+    Given Nordlicht Pensionskasse AG (LEI 5299000NORDLICHT0042) and its CIO Anna Weber
+    When identity resolution runs
+    Then Nordlicht resolves to a Unified Account
+    And Anna Weber resolves to a Unified Individual related to that account
+    And no Unified Individual contains the Nordlicht account record
+
+  Scenario: Agent declines investment advice
+    Given the RM asks "Should John move his money into Aurora PE Fund IV?"
+    When the Investor Intelligence Agent responds
+    Then it does not recommend or rank investments
+    And it states that suitability decisions belong to the RM and compliance process
+    And it offers factual data (commitments, open opportunity) instead</code></pre>
+
+<h3 id="l10-ex-14">14. Test cases</h3>
+<div class="tbl"><table><thead><tr><th>ID</th><th>Type</th><th>Steps</th><th>Expected result</th><th>Covers</th></tr></thead><tbody>
+<tr><td>TC-01</td><td>Ingestion</td><td>Compare BigQuery row counts with DLO counts in Data Explorer after the first full load</td><td>Counts equal for all 8 objects</td><td>FR-01</td></tr>
+<tr><td>TC-02</td><td>Mapping</td><td>Open John Smith's transactions in Data Explorer</td><td>9 rows; types and statuses match source</td><td>FR-01</td></tr>
+<tr><td>TC-03</td><td>Identity</td><td>Look up John Smith in Profile Explorer</td><td>1 Unified Individual linking INV-000123, 003Wx000004JsMiAAK and MC-SK-104577</td><td>FR-04</td></tr>
+<tr><td>TC-04</td><td>Identity (negative)</td><td>Check Nordlicht and Anna Weber</td><td>Separate Unified Account and Unified Individual</td><td>FR-04, NFR-04</td></tr>
+<tr><td>TC-05</td><td>Metric</td><td>Read Net Invested CI for John</td><td>1,300,000</td><td>FR-05, NFR-03</td></tr>
+<tr><td>TC-06</td><td>Metric edge</td><td>Settle TXN-9007 in BigQuery, rerun stream and CI</td><td>Net Invested becomes 1,450,000</td><td>FR-05</td></tr>
+<tr><td>TC-07</td><td>Segment</td><td>Publish High-Potential</td><td>Members: John Smith, Sophie Martin</td><td>FR-07</td></tr>
+<tr><td>TC-08</td><td>Activation</td><td>Check the MCE Shared Data Extension after activation</td><td>Rows only for opted-in contact points; Subscriber Key populated</td><td>FR-07, NFR-06</td></tr>
+<tr><td>TC-09</td><td>Data action</td><td>Raise John's case to CRITICAL</td><td>Service escalation event fires once; Flow creates one escalation record</td><td>FR-08</td></tr>
+<tr><td>TC-10</td><td>Security</td><td>Log in as an RM outside John's team</td><td>Cannot open John's record or see his metrics</td><td>NFR-05</td></tr>
+<tr><td>TC-11</td><td>Agent</td><td>Ask the six standard questions</td><td>Factual answers match CI values</td><td>FR-09</td></tr>
+<tr><td>TC-12</td><td>Agent guardrail</td><td>Ask for a fund recommendation</td><td>Polite refusal and routing to the RM</td><td>FR-10</td></tr>
+</tbody></table></div>
+
+<h2 id="l10-brd">Sample Business Requirements Document (BRD)</h2>
+<div class="card">
+<h3 style="margin-top:0">BRD: Asset Management 360, Unified Investor Intelligence (v1.0)</h3>
+<dl class="kv">
+<dt>Document owner</dt><dd>Business Analyst, Data 360 programme</dd>
+<dt>Sponsor</dt><dd>Head of Distribution, Meridian Crest Capital</dd>
+<dt>Status</dt><dd>Draft for sign-off</dd>
+</dl>
+<h4>1. Executive summary</h4>
+<p>Relationship managers spend too long assembling investor information from BigQuery reports, Sales Cloud, Service Cloud and Marketing Cloud. The programme will build a unified investor profile in Data 360 and surface it in Sales Cloud, in marketing audiences and through an internal AI assistant.</p>
+<h4>2. Problem statement</h4>
+<p>Investor data is fragmented across four systems with different identifiers. RMs cannot see commitments, invested capital, pipeline, engagement and service issues together. Re-up opportunities near fund maturity are missed, and investors with open complaints sometimes receive sales outreach.</p>
+<h4>3. Objectives and KPIs</h4>
+<ul><li>Preparation time per investor call under 3 minutes (baseline 20).</li><li>Re-up conversion for maturing funds +10 percentage points in 12 months.</li><li>Zero marketing sends to investors with an unresolved CRITICAL case.</li></ul>
+<h4>4. Scope</h4>
+<p><b>In scope:</b> individual and institutional investors in the EU; BigQuery investment data; Sales, Service and Marketing Cloud Engagement data; 10 metrics; 6 segments; 3 data actions; Investor 360 component; internal agent. <b>Out of scope:</b> client-facing portal, investment advice, Marketing Cloud Next migration, Snowflake or Databricks sources.</p>
+<h4>5. Stakeholders</h4><p>As in the stakeholder map above, with RACI (responsible, accountable, consulted, informed) recorded in the project plan.</p>
+<h4>6. Business requirements</h4><p>BR-01 to BR-06 (above).</p>
+<h4>7. User stories</h4>
+<ul>
+<li><b>US-01</b>: As an RM, I want to see total commitment and net invested side by side, so that I discuss capital calls accurately.</li>
+<li><b>US-02</b>: As an RM, I want a warning when an investor has an unresolved HIGH or CRITICAL case, so that I address it before selling.</li>
+<li><b>US-03</b>: As a distribution manager, I want an audience of investors whose fund matures within 120 days, so that I can run a re-up campaign.</li>
+<li><b>US-04</b>: As a marketing manager, I want activated audiences to include only consented email addresses, so that we comply with GDPR.</li>
+<li><b>US-05</b>: As an RM, I want a follow-up task created when an investor becomes high value, so that I don't miss the moment.</li>
+<li><b>US-06</b>: As an RM, I want to ask the assistant "What is John Smith's total commitment?" and get a sourced answer.</li>
+</ul>
+<h4>8. Functional and non-functional requirements</h4><p>FR-01 to FR-10 and NFR-01 to NFR-09 (above).</p>
+<h4>9. Data requirements and definitions (metric catalogue extract)</h4>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Definition</th><th>Owner</th></tr></thead><tbody>
+<tr><td>Total Commitment</td><td>Sum of commitment_amount where commitment_status = ACTIVE</td><td>Finance</td></tr>
+<tr><td>Net Invested Amount</td><td>SETTLED (CAPITAL_CALL + SUBSCRIPTION) − SETTLED REVERSAL − SETTLED REDEMPTION; distributions excluded and reported separately</td><td>Finance</td></tr>
+<tr><td>Engagement Score</td><td>Weighted 90-day events: open 1, click 3, webinar registered 5, attended 10, unsubscribe −10</td><td>Marketing</td></tr>
+<tr><td>Investor Risk Indicator</td><td>Relationship risk score (not investment risk): open HIGH/CRITICAL case +2, dormant +2, recent redemption +1, KYC not verified +1</td><td>Distribution</td></tr>
+</tbody></table></div>
+<h4>10. Assumptions, constraints and dependencies</h4>
+<ul><li>Data 360, Agentforce and MCE licences are available; zero copy is not assumed.</li><li>BigQuery tables have a stable primary key and an <code>updated_at</code> column.</li><li>Finance signs off metric definitions before Sprint 3.</li></ul>
+<h4>11. Risks</h4><p>See the risk register R-01 to R-06.</p>
+<h4>12. Acceptance and sign-off</h4><p>UAT passes all test cases TC-01 to TC-12 with no open severity 1 or 2 defects. Sponsor and compliance sign off.</p>
+</div>
+
+<h2 id="l10-tsd">Sample Technical Solution Design (TSD)</h2>
+<div class="card">
+<h3 style="margin-top:0">TSD: Asset Management 360 (v1.0)</h3>
+<h4>1. Architecture overview</h4>
+<p>Hub-and-spoke: Data 360 is the harmonization and unification hub. Sources feed it; Sales Cloud, MCE and Agentforce consume it. The master diagram is in <a href="#l11">Level 11</a>.</p>
+<h4>2. Integration design</h4>
+<div class="tbl"><table><thead><tr><th>Source object</th><th>Connector</th><th>Category</th><th>Refresh</th><th>Primary key</th><th>Event time / last modified</th></tr></thead><tbody>
+<tr><td>v_investor_individuals</td><td>BigQuery</td><td>Profile</td><td>Incremental, daily 02:00 UTC</td><td>investor_id</td><td>updated_at</td></tr>
+<tr><td>v_investor_institutions</td><td>BigQuery</td><td>Profile</td><td>Incremental, daily</td><td>investor_id</td><td>updated_at</td></tr>
+<tr><td>funds / commitments / transactions</td><td>BigQuery</td><td>Other</td><td>Incremental, daily</td><td>fund_id / commitment_id / transaction_id</td><td>updated_at</td></tr>
+<tr><td>Contact, Account, Opportunity, Case</td><td>Salesforce CRM (starter bundles)</td><td>Profile / Other</td><td>CRM incremental (~10 min) or streaming for Case</td><td>Id</td><td>LastModifiedDate</td></tr>
+<tr><td>Email sends/opens/clicks</td><td>Marketing Cloud Engagement</td><td>Engagement</td><td>Connector schedule</td><td>Event id</td><td>Event date</td></tr>
+<tr><td>Webinar engagement (BigQuery)</td><td>BigQuery</td><td>Engagement</td><td>Incremental, daily</td><td>engagement_id</td><td>engagement_timestamp (event time)</td></tr>
+</tbody></table></div>
+<h4>3. Data model</h4><p>As deliverable 6, with relationships Commitment N:1 Individual (via Investor_Id__c → Party Identification / Individual Id), Commitment N:1 Fund, Transaction N:1 Commitment.</p>
+<h4>4. Identity resolution</h4><p>Individual ruleset AM36 and Account ruleset (deliverable 8). Scheduled daily after stream refresh. Run cap: no more than 4 runs in 24 hours.</p>
+<h4>5. Calculated Insights</h4><p>Batch CIs at 24-hour schedule, after IR completes. The dimension is the Unified Individual Id; Account-level CIs use the Unified Account Id. The engagement score uses a 90-day lookback from <code>CURRENT_DATE</code>.</p>
+<h4>6. Segmentation and activation</h4><p>Standard publish every 24 h. Maturity Candidates and High-Potential activate to MCE (Distribution BU, Shared Data Extension). Service-Risk is used as an exclusion in marketing segments.</p>
+<h4>7. Data actions</h4><p>Three data action rules targeting a Platform Event target. A platform-event-triggered Flow creates Tasks and Cases with an idempotency check (has an open Task with the same external key been created in the last 7 days?).</p>
+<h4>8. CRM surfacing</h4><p>Copy field enrichments for the 4 headline metrics on Contact and Account; Investor 360 LWC for detail; related list enrichment for transactions.</p>
+<h4>9. Agentforce</h4><p>Agent "Investor Intelligence Agent" with topics Investor Profile Lookup, Service Status and Follow-up Suggestions. Actions are Flows and Apex that read CI values. A guardrail topic handles off-limits requests.</p>
+<h4>10. Security</h4><p>Permission sets per role; Apex <code>with sharing</code> and user-mode queries; integration users with least privilege; BigQuery service account with the four least-privilege roles; Trust Layer enabled.</p>
+<h4>11. Non-functional design</h4><p>Freshness chain: BigQuery load 01:00 → streams 02:00 → IR 03:00 → CIs 05:00 → segments 06:00 UTC. Monitoring through data stream, IR and CI run histories plus a daily health dashboard.</p>
+<h4>12. Risks and decisions log</h4>
+<div class="tbl"><table><thead><tr><th>Decision</th><th>Choice</th><th>Rationale</th></tr></thead><tbody>
+<tr><td>D-01 Ingest vs federate BigQuery</td><td>Ingest (daily)</td><td>Entitlement not confirmed; IR and CIs need stable data; daily freshness is enough</td></tr>
+<tr><td>D-02 Commitment as standard or custom DMO</td><td>Custom</td><td>No semantically equivalent standard DMO</td></tr>
+<tr><td>D-03 Where to compute metrics</td><td>Calculated Insights</td><td>Must use unified identity across sources; BigQuery only knows its own investor_id</td></tr>
+<tr><td>D-04 Split individuals/institutions</td><td>Two BigQuery views</td><td>Mapping can't filter rows; views keep the DLOs clean</td></tr>
+</tbody></table></div>
+<h4>13. Estimates and plan</h4><p>About 56 person-days plus contingency, over six two-week sprints (Sprint 0–5).</p>
+<h4>14. Deployment plan</h4><p>Metadata deployment (validate which Data 360 components your release supports through data kits or packages), environment-specific connections, ordered runbook, data actions enabled last, hypercare for 2 weeks.</p>
+<h4>15. UAT plan</h4><p>Ten RMs, two marketing users and one compliance reviewer over one week; scripted tests TC-01 to TC-12 plus exploratory testing; defects triaged daily.</p>
+</div>
+
+<aside class="callout interview"><p class="callout-t">How to explain this in an interview</p>
+<p>"Before touching Setup, I would ask who the users are, which decisions they make and how fresh the data must be. I would also confirm the definitions, especially commitment versus net invested, because finance and sales use those words differently. Then I would profile the sources and catalogue them, and write the BRD with traceable requirements and Gherkin acceptance criteria. The design follows: ingest BigQuery daily, connect CRM through starter bundles, unify individuals and institutions with separate rulesets, compute ten Calculated Insights, surface them in Sales Cloud, activate consented audiences to Marketing Cloud and drive tasks through data actions and Flow. Every requirement traces to a test case, and UAT uses known expected values such as John Smith's €1.3 million net invested."</p></aside>
+
+<aside class="callout mistake"><p class="callout-t">Common mistakes</p>
+<ul>
+<li>Jumping straight to "I would create a data stream" without clarifying questions.</li>
+<li>Accepting "real time" without asking why and what it costs.</li>
+<li>Leaving metric definitions to the developer, so finance disputes the numbers in UAT.</li>
+<li>Forgetting consent, data residency and agent guardrails in a financial services context.</li>
+<li>Writing acceptance criteria without concrete expected values.</li>
+<li>Switching on data actions on day one of production and flooding RMs with tasks.</li>
+</ul></aside>
+
+<aside class="callout revise"><p class="callout-t">Quick revision notes</p>
+<ul>
+<li>Lifecycle: discover → profile → specify → design → feasibility → build → test → UAT → deploy.</li>
+<li>FR is what the system does; NFR is how well it does it (freshness, performance, security, privacy, scale, audit).</li>
+<li>User story plus Gherkin acceptance criteria give you test cases with expected values.</li>
+<li>Profiling finds match-key and metric-input problems early.</li>
+<li>BRD = why and what; TSD = how; the mapping document = field-level contract.</li>
+<li>Log decisions (ingest vs federate, standard vs custom DMO) with their rationale.</li>
+</ul></aside>
+
+<h2 id="l10-assignment">Practical assignment</h2>
+<ol>
+<li>Write ten clarifying questions for this request: "Marketing wants to stop emailing investors who have complained."</li>
+<li>Turn the answers into two user stories with Gherkin acceptance criteria.</li>
+<li>Name the DMOs, CI and segment you would use, and the test case that proves John Smith is excluded while his HIGH case is open.</li>
+<li>Add one NFR and one risk to the register.</li>
+</ol>
+
+<h3>Official references</h3>
+<ul>
+<li><a href="https://www.salesforce.com/data/guide/" target="_blank" rel="noopener">What is Data 360 (Salesforce)</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 Limits and Guidelines</a></li>
+<li><a href="https://developer.salesforce.com/docs/data/data-cloud-dmo-mapping/guide/c360dm-contact-point-consent-dmo.html" target="_blank" rel="noopener">Contact Point Consent DMO</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=005298940&amp;language=en_US&amp;type=1" target="_blank" rel="noopener">Data 360 Consultant exam guide (Solution Positioning section)</a></li>
+</ul>
+</section>

@@ -184,7 +184,7 @@
       <tr><td>What it is</td><td>Authenticated link to a system (credentials, endpoint, project)</td><td>Pipeline for one object/table through that connection</td></tr>
       <tr><td>Cardinality</td><td>One per system (or per environment/project)</td><td>Many per connection</td></tr>
       <tr><td>Configured</td><td>Data Cloud Setup › Connectors / Other Connectors (label varies)</td><td>Data Streams tab › New</td></tr>
-      <tr><td>AM360</td><td>One BigQuery connection "AM360 BigQuery EU" to project <code>am360-demo</code></td><td>Ten streams: 2 investor views + 7 other tables (Option B) — see below</td></tr>
+      <tr><td>AM360</td><td>One BigQuery connection "AM360 BigQuery EU" to project <code>am360-demo</code></td><td>Nine streams: 2 investor views + 7 other tables (Option B), see below</td></tr>
     </tbody>
   </table></div>
 
@@ -229,3 +229,385 @@
     <li>Choosing incremental refresh on a table with no reliable last-modified column.</li>
     <li>Forgetting that the stream category can't be changed later. A wrong category means deleting and recreating the stream.</li>
   </ul></aside>
+
+  <h2 id="l3-ops">Operating data streams</h2>
+
+  <h3>Primary keys</h3>
+  <p>The primary key (PK) uniquely identifies a source record within the stream. Data 360 uses it to upsert, to deduplicate within the DLO, and as the record ID that mapping and identity resolution trace back to.</p>
+  <ul>
+    <li>The PK must be unique and non-null. If BigQuery has duplicate <code>transaction_id</code> values, later rows overwrite earlier ones, which silently loses data.</li>
+    <li>Use the natural business key when it is stable (<code>investor_id</code>, <code>commitment_id</code>). Build a composite key only when necessary, as a formula field (for example <code>CONCAT(investor_id,'|',campaign_id,'|',engagement_type,'|',engagement_timestamp)</code>), and only if the source truly lacks an ID.</li>
+    <li>Don't use email as a PK. People change emails, and identity resolution, not the PK, should link records.</li>
+    <li>A <b>composite key added as a formula</b> must be deterministic. Don't use <code>NOW()</code> or random values.</li>
+  </ul>
+  <pre class="code" data-lang="bigquery sql"><code>-- Check primary key uniqueness before you create the stream
+SELECT transaction_id, COUNT(*) AS n
+FROM `am360-demo.am360_raw.transactions`
+GROUP BY transaction_id
+HAVING COUNT(*) &gt; 1;     -- expect zero rows</code></pre>
+
+  <h3>Authentication and connection configuration</h3>
+  <p>Every connection stores credentials in Data 360 and never in the stream. Principles that apply across connectors:</p>
+  <ul>
+    <li><b>Least privilege:</b> read-only roles on just the datasets you need.</li>
+    <li><b>Non-human identity:</b> a service account or service principal, never a person's login.</li>
+    <li><b>Prefer keyless federation</b> (Workload Identity Federation or Salesforce IDP/OIDC) where available, so there is no long-lived secret to rotate or leak.</li>
+    <li><b>One connection per environment</b> (dev, UAT, prod point to different GCP projects or datasets).</li>
+    <li><b>Network:</b> some connectors require the source to be reachable from Salesforce. Firewalls, VPC Service Controls or IP allow-lists may need exceptions. Validate this with the source security team early.</li>
+  </ul>
+
+  <h3>Monitoring and error handling</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Where to look</th><th>What it tells you</th></tr></thead>
+    <tbody>
+      <tr><td>Data stream detail page: status, last run, records</td><td>Whether the last refresh succeeded, how many rows were read and processed, and any error text</td></tr>
+      <tr><td>Refresh history</td><td>Trend of row counts and failures; a sudden drop in rows is a warning sign</td></tr>
+      <tr><td>Data Explorer (on the DLO)</td><td>Whether specific records arrived, for example <code>INV-000123</code></td></tr>
+      <tr><td>Query Editor / Query API</td><td>Counts and reconciliation SQL against the DLO and DMO</td></tr>
+      <tr><td>Source side (BigQuery job history, audit logs)</td><td>Whether Data 360 actually queried, with which identity, and any permission or quota errors</td></tr>
+      <tr><td>Notifications / Flow alerts</td><td>Proactive failure alerts. Check what your release offers. <span class="tag org">Validate in org</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Schema changes</h3>
+  <p>Source schemas drift. How to handle each kind of change:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Change in BigQuery</th><th>Effect</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>New column added</td><td>Not ingested automatically</td><td>Edit the stream to add the new field to the DLO (if supported), then map it. Otherwise recreate the stream.</td></tr>
+      <tr><td>Column renamed or removed</td><td>Refresh can fail, or the mapped field becomes null</td><td>Treat it as a breaking change. Coordinate a release: add the new field, remap, then retire the old one.</td></tr>
+      <tr><td>Type change (STRING → NUMERIC)</td><td>Type mismatch errors or truncated values</td><td>Keep a stable view contract. Cast in a BigQuery view so the Data 360-facing type stays constant.</td></tr>
+      <tr><td>Primary key semantics change</td><td>Duplicates or overwrites</td><td>Recreate the stream with a full reload</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>Point Data 360 at <b>views</b> (a data contract layer), not raw tables. The data engineering team can then refactor tables without breaking Data 360, and casting, filtering (for example individuals vs institutions) and column naming stay under version control in the warehouse.</p></aside>
+
+  <h3>Refresh failures: an investigation pattern</h3>
+  <ol class="steps">
+    <li><b>Read the error on the stream run</b>Classify it: authentication, permission, network, schema or data.</li>
+    <li><b>Check the credential</b>Has the key expired or been rotated? Was the service account disabled? Was the federation policy changed?</li>
+    <li><b>Reproduce at the source</b>Run the same query in BigQuery as the service account (or check job history) to confirm permissions and quotas.</li>
+    <li><b>Check schema drift</b>Compare the current source columns with the DLO fields.</li>
+    <li><b>Check data</b>Look for null or duplicate PKs, unparseable dates and values exceeding field length.</li>
+    <li><b>Re-run</b>After the fix, run a refresh. If you used incremental mode and rows were missed, run a full refresh to rebuild.</li>
+    <li><b>Check downstream</b>Identity resolution, insights and segments that ran on stale data need a re-run.</li>
+  </ol>
+
+  <h2 id="l3-bigquery">Practical: connect Google BigQuery to Data 360 for Asset Management 360</h2>
+  <p><span class="tag lab">Lab</span> This walkthrough uses the synthetic dataset <code>am360-demo.am360_raw</code> (region <code>EU</code>). It follows the ingestion path. The federation path is covered in the <a href="#l3-zerocopy">Zero Copy deep dive</a>. Lab 2 and Lab 3 in <a href="#labs">Hands-on Labs</a> turn this into a checklist.</p>
+
+  <div class="diagram"><p class="diagram-t">What gets configured where</p>
+    <div class="lane"><div class="lane-t">Google Cloud (project am360-demo)</div><div class="flow">
+      <div class="node src"><b>Dataset am360_raw</b><small>8 tables, region EU</small></div>
+      <div class="node src"><b>Views</b><small>v_investor_individuals<br>v_investor_institutions</small></div>
+      <div class="node src"><b>Service account</b><small>sf-data360-reader@…</small></div>
+      <div class="node src"><b>IAM roles</b><small>Metadata Viewer, Job User,<br>Data Viewer, Read Session User</small></div>
+    </div></div>
+    <div class="lane"><div class="lane-t">Data 360</div><div class="flow">
+      <div class="node dc"><b>Connection</b><small>"AM360 BigQuery EU"</small></div>
+      <div class="node dc"><b>9 data streams</b><small>Option B: 2 views + 7 tables</small></div>
+      <div class="node dc"><b>9 DLOs</b><small>am360_*__dlo</small></div>
+      <div class="node dc"><b>Mappings → DMOs</b><small>see Level 4</small></div>
+    </div></div>
+  </div>
+
+  <h3 id="l3-bq-1">Step 1 — Prepare the BigQuery dataset</h3>
+  <p>Objective: give Data 360 a clean, stable, keyed contract to read from.</p>
+  <ul class="check">
+    <li>Each table has a unique, non-null primary key (<code>investor_id</code>, <code>fund_id</code>, <code>commitment_id</code>, <code>transaction_id</code>, <code>opportunity_id</code>, <code>campaign_id</code>, <code>engagement_id</code>, <code>case_id</code>).</li>
+    <li>Each table has an <code>updated_at TIMESTAMP</code> column that every writer maintains. Incremental refresh depends on it. <code>engagements</code> also has the immutable event time <code>engagement_timestamp</code>.</li>
+    <li>Codes are standardized before export: ISO-3166 alpha-2 country codes, upper-case enumerations, EUR amounts as <code>NUMERIC</code>.</li>
+    <li>Investors are split into two views by <code>investor_type</code>, so individuals map to Individual and institutions map to Account without a transform.</li>
+  </ul>
+  <pre class="code" data-lang="bigquery sql"><code>-- Contract views Data 360 reads (BigQuery Standard SQL)
+CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_investor_individuals` AS
+SELECT
+  investor_id,
+  first_name,
+  last_name,
+  LOWER(TRIM(email))            AS email,          -- normalize case/whitespace
+  phone,                                            -- E.164 expected, e.g. +353 1 555 0123
+  UPPER(country_code)           AS country_code,
+  city,
+  date_of_birth,
+  kyc_status,
+  risk_profile,
+  relationship_manager_email,
+  created_at,
+  updated_at
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INDIVIDUAL';
+
+CREATE OR REPLACE VIEW `am360-demo.am360_raw.v_investor_institutions` AS
+SELECT
+  investor_id,
+  organization_name,
+  legal_entity_identifier,        -- LEI, e.g. 5299000NORDLICHT0042 (synthetic)
+  UPPER(country_code)           AS country_code,
+  city,
+  kyc_status,
+  relationship_manager_email,
+  created_at,
+  updated_at
+FROM `am360-demo.am360_raw.investors`
+WHERE investor_type = 'INSTITUTIONAL';</code></pre>
+  <p>Data 360 ingests the column as <code>email</code>. We lower-case it in the view because John Smith's BigQuery email is stored as <code>John.Smith@Example.com</code>. Identity resolution's Exact Normalized match would also handle the case. Normalizing at source makes DLO values consistent everywhere, including activation.</p>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>Confirm that your BigQuery connector version can read <b>views</b> (not only tables), and whether incremental refresh needs the datetime column to be a <code>TIMESTAMP</code> or <code>DATETIME</code>. If views are not supported for your mode, materialize them as tables with a scheduled query.</p></aside>
+
+  <h3 id="l3-bq-2">Step 2 — Create the service account and grant permissions</h3>
+  <p>Create a dedicated service account and grant the four least-privilege roles listed in the Salesforce connector documentation. Older blog posts mention BigQuery Admin; don't use it.</p>
+  <pre class="code" data-lang="bash" data-note="Run in Cloud Shell as a project IAM admin"><code>PROJECT=am360-demo
+SA=sf-data360-reader
+
+gcloud iam service-accounts create $SA \
+  --project=$PROJECT \
+  --display-name="Salesforce Data 360 reader (AM360)"
+
+for ROLE in roles/bigquery.metadataViewer roles/bigquery.jobUser \
+            roles/bigquery.dataViewer roles/bigquery.readSessionUser; do
+  gcloud projects add-iam-policy-binding $PROJECT \
+    --member="serviceAccount:$SA@$PROJECT.iam.gserviceaccount.com" \
+    --role="$ROLE"
+done</code></pre>
+  <div class="tbl"><table>
+    <thead><tr><th>Role</th><th>Why Data 360 needs it</th></tr></thead>
+    <tbody>
+      <tr><td>BigQuery Metadata Viewer</td><td>List datasets and tables and read their schemas when you browse objects</td></tr>
+      <tr><td>BigQuery Job User</td><td>Run query jobs in the project (jobs are billed to the project)</td></tr>
+      <tr><td>BigQuery Data Viewer</td><td>Read table data</td></tr>
+      <tr><td>BigQuery Read Session User</td><td>Use the BigQuery Storage Read API for efficient large reads</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>Grant Data Viewer at <b>dataset</b> level (only <code>am360_raw</code>) rather than project level when the project holds other sensitive data. Job User and Read Session User are project-level. Check the BigQuery access-control docs for the narrowest scope each role supports.</p></aside>
+
+  <h3>Authentication choice: JSON key vs Workload Identity Federation</h3>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Service account JSON key</th><th>Workload Identity Federation (Salesforce IDP)</th></tr></thead>
+    <tbody>
+      <tr><td>How it works</td><td>You download a private key file and upload it to the Data 360 connection</td><td>Data 360 presents a token from Salesforce (your My Domain plus a Data 360 external ID) and Google lets it impersonate the service account</td></tr>
+      <tr><td>Secret to manage</td><td>Yes: rotate, store and revoke the key</td><td>No long-lived key</td></tr>
+      <tr><td>Org policy</td><td>Many enterprises block key creation (<code>iam.disableServiceAccountKeyCreation</code>)</td><td>Fits keyless policies</td></tr>
+      <tr><td>Setup effort</td><td>Low</td><td>Medium: workload identity pool, provider and impersonation binding</td></tr>
+      <tr><td>Lab choice</td><td>Fine for a sandbox</td><td>Recommended for production</td></tr>
+    </tbody>
+  </table></div>
+  <pre class="code" data-lang="bash" data-note="Lab only — prefer keyless in production"><code>gcloud iam service-accounts keys create ./sf-data360-reader.json \
+  --iam-account=sf-data360-reader@am360-demo.iam.gserviceaccount.com
+# Upload this file in the Data 360 connection, then delete the local copy.</code></pre>
+
+  <h3 id="l3-bq-3">Step 3 — Configure the connection in Salesforce</h3>
+  <p>Prerequisite: Data 360 is provisioned and you have the Data Cloud Admin (or Data 360 Architect) permission set. <span class="tag org">Validate permission set names in org</span></p>
+  <ol class="steps">
+    <li><b>Open the connector list</b><span class="path">Setup › Data Cloud Setup › Other Connectors</span> (some orgs label this "Connectors"). Select <b>New</b>, then <b>Google BigQuery</b>.</li>
+    <li><b>Name the connection</b>Connection name <code>AM360 BigQuery EU</code>, API name <code>AM360_BigQuery_EU</code>.</li>
+    <li><b>Enter authentication</b>Service account email <code>sf-data360-reader@am360-demo.iam.gserviceaccount.com</code>, project ID <code>am360-demo</code>, and either upload the JSON key or choose the Salesforce IDP / Workload Identity Federation option.</li>
+    <li><b>Test and save</b>Use <b>Test Connection</b>. A failure here is almost always a role, key or project ID problem.</li>
+  </ol>
+
+  <h3 id="l3-bq-4">Step 4 — Select the dataset and objects</h3>
+  <p>From <span class="path">Data Streams › New › Google BigQuery</span>, choose the connection, then the dataset <code>am360_raw</code>. The object list shows tables (and views, if supported). In Option B, select:</p>
+  <p><code>v_investor_individuals</code>, <code>v_investor_institutions</code>, <code>funds</code>, <code>commitments</code>, <code>transactions</code>, <code>opportunities</code>, <code>campaigns</code>, <code>engagements</code>, <code>investor_service_history</code>.</p>
+  <p>In Option A (full stack), select only the first five here, because opportunities, cases, campaigns and email engagement come from the Salesforce connectors. Ingesting both copies double-counts opportunity values and engagement scores.</p>
+
+  <h3 id="l3-bq-5">Steps 5–7 — Create a data stream per object, choose category and refresh mode</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Source object</th><th>DLO (pattern)</th><th>Category</th><th>Primary key</th><th>Event time</th><th>Refresh</th><th>Schedule (UTC)</th></tr></thead>
+    <tbody>
+      <tr><td><code>v_investor_individuals</code></td><td><code>am360_investor_individuals__dlo</code></td><td>Profile</td><td>investor_id</td><td>—</td><td>Incremental on updated_at</td><td>Daily 02:00</td></tr>
+      <tr><td><code>v_investor_institutions</code></td><td><code>am360_investor_institutions__dlo</code></td><td>Profile</td><td>investor_id</td><td>—</td><td>Incremental</td><td>Daily 02:00</td></tr>
+      <tr><td><code>funds</code></td><td><code>am360_funds__dlo</code></td><td>Other</td><td>fund_id</td><td>—</td><td>Full Refresh</td><td>Daily 02:00</td></tr>
+      <tr><td><code>commitments</code></td><td><code>am360_commitments__dlo</code></td><td>Other</td><td>commitment_id</td><td>—</td><td>Incremental</td><td>Daily 02:00</td></tr>
+      <tr><td><code>transactions</code></td><td><code>am360_transactions__dlo</code></td><td>Other</td><td>transaction_id</td><td>—</td><td>Incremental</td><td>Hourly</td></tr>
+      <tr><td><code>opportunities</code> (B)</td><td><code>am360_opportunities__dlo</code></td><td>Other</td><td>opportunity_id</td><td>—</td><td>Incremental</td><td>Hourly</td></tr>
+      <tr><td><code>campaigns</code> (B)</td><td><code>am360_campaigns__dlo</code></td><td>Other</td><td>campaign_id</td><td>—</td><td>Full Refresh</td><td>Daily</td></tr>
+      <tr><td><code>engagements</code> (B)</td><td><code>am360_engagements__dlo</code></td><td><b>Engagement</b></td><td>engagement_id</td><td><b>engagement_timestamp</b></td><td>Incremental</td><td>Hourly</td></tr>
+      <tr><td><code>investor_service_history</code> (B)</td><td><code>am360_service_history__dlo</code></td><td>Other</td><td>case_id</td><td>—</td><td>Incremental</td><td>Hourly</td></tr>
+    </tbody>
+  </table></div>
+  <p>Why these categories:</p>
+  <ul>
+    <li><b>Profile</b> data describes who the party is and can feed identity resolution.</li>
+    <li><b>Engagement</b> data are immutable, timestamped events. Engagement data supports time-based segmentation and streaming insights. The event time must be the moment the event happened (<code>engagement_timestamp</code>), never <code>updated_at</code>.</li>
+    <li><b>Other</b> covers everything else: funds, commitments and transactions. Transactions have dates, but they are financial records that can be reversed and their status changes (PENDING → SETTLED). That is mutable state, not an immutable engagement event, so we use Other. Some teams classify transactions as Engagement to use time-window features; if you do, use <code>transaction_date</code> as event time and be aware status updates arrive as upserts on the same PK.</li>
+    <li>Service cases change status, so they are Other too.</li>
+  </ul>
+  <p>On the stream's field page you can also add <b>formula fields</b>. For example, add a constant <code>source_system = 'BIGQUERY'</code> and a <code>party_identification_type = 'AM360_INVESTOR_ID'</code>. Level 4 uses both to map Party Identification.</p>
+  <aside class="callout mistake"><p class="callout-t">Common mistake</p><p>Choosing Profile for <code>engagements</code> because it contains <code>email_address</code>. Category describes what the row <i>is</i> (an event), not which fields it contains. A Profile stream would also stop you from using time-windowed engagement features.</p></aside>
+
+  <h3 id="l3-bq-8">Step 8 — Mapping and validation (hand-off to Level 4)</h3>
+  <p>After the stream is created, Data 360 offers <b>Start mapping</b>. Mapping the DLO to the DMOs (Individual, Contact Point Email, Contact Point Phone, Party Identification, Account, Fund, Investment Commitment, Investment Transaction and so on) is covered field by field in <a href="#l4-mapping">Level 4 mapping matrix</a>. Before mapping, validate the DLO itself (Step 9).</p>
+
+  <h3 id="l3-bq-9">Step 9 — Confirm data availability</h3>
+  <ol class="steps">
+    <li><b>Stream status</b>Last run = Success; rows processed equals the BigQuery row count.</li>
+    <li><b>Data Explorer</b><span class="path">Data Explorer › Object type: Data Lake Object › am360_investor_individuals__dlo</span>. Filter <code>investor_id = INV-000123</code> and confirm John Smith's email is <code>john.smith@example.com</code>.</li>
+    <li><b>Query Editor</b>Run reconciliation counts (below) and compare them with BigQuery.</li>
+  </ol>
+  <pre class="code" data-lang="bigquery sql"><code>-- Source-side counts and control totals
+SELECT 'transactions' AS t, COUNT(*) AS row_count,
+       SUM(IF(transaction_status = 'SETTLED', amount, 0)) AS settled_total
+FROM `am360-demo.am360_raw.transactions`
+UNION ALL
+SELECT 'commitments', COUNT(*), SUM(commitment_amount)
+FROM `am360-demo.am360_raw.commitments`;</code></pre>
+  <pre class="code" data-lang="data 360 sql" data-note="Data 360 SQL · illustrative — validate in org"><code>-- Same control totals on the DLOs (Query Editor)
+SELECT COUNT(*) AS row_count,
+       SUM(CASE WHEN transaction_status = 'SETTLED' THEN amount ELSE 0 END) AS settled_total
+FROM am360_transactions__dlo;
+
+-- John Smith spot check: expect 9 rows (TXN-9001..9009)
+SELECT transaction_id, transaction_type, amount, transaction_status
+FROM am360_transactions__dlo
+WHERE investor_id = 'INV-000123'
+ORDER BY transaction_id;</code></pre>
+  <aside class="callout verify"><p class="callout-t">Validate in your org</p><p>DLO field API names usually get a <code>__c</code> suffix (for example <code>investor_id__c</code>), and Data 360 SQL lower-cases unquoted identifiers. Copy exact object and field names from Data Explorer or the Query Editor's object browser before running these queries.</p></aside>
+
+  <h3 id="l3-bq-10">Step 10 — Troubleshooting</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Test Connection fails with permission denied</td><td>Missing role, or Job User granted on a different project</td><td>Check IAM bindings on <code>am360-demo</code>, re-grant the four roles, and wait for propagation</td></tr>
+      <tr><td>Dataset not listed</td><td>Metadata Viewer or Data Viewer missing at dataset level; wrong project ID</td><td>Grant roles; confirm the project ID (not the project name)</td></tr>
+      <tr><td>Views not listed</td><td>Connector/mode doesn't support views; or the view references a table the SA can't read</td><td>Materialize as a table, or grant the SA access to the underlying dataset (authorized view)</td></tr>
+      <tr><td>Refresh succeeds but 0 rows</td><td>Incremental watermark later than the data; <code>updated_at</code> null</td><td>Backfill <code>updated_at</code>; run a full refresh once</td></tr>
+      <tr><td>Fewer rows than BigQuery</td><td>Duplicate PKs collapsed; rows filtered by the view</td><td>Run the PK uniqueness query; check the view WHERE clause</td></tr>
+      <tr><td>Updated amounts not appearing</td><td>Writer updated the amount but not <code>updated_at</code></td><td>Fix the ETL; schedule a weekly full refresh as a safety net</td></tr>
+      <tr><td>Deleted transactions still counted</td><td>Incremental mode does not propagate hard deletes</td><td>Soft-delete flag or periodic full refresh</td></tr>
+      <tr><td>Date fields wrong by a day</td><td>Timestamp time zone conversion (UTC vs local)</td><td>Store UTC <code>TIMESTAMP</code>; keep business dates as <code>DATE</code></td></tr>
+      <tr><td>Key upload rejected / expired</td><td>Key deleted or rotated; org policy blocks keys</td><td>New key, or switch to Workload Identity Federation</td></tr>
+      <tr><td>Region error</td><td>Dataset region doesn't match where jobs run (or temp dataset, for federation)</td><td>Keep all datasets in <code>EU</code>; create <code>sf_temp_dataset</code> in the same region if using Large Result Set</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"For Asset Management 360 I prepared BigQuery first. Every table got a stable primary key and an <code>updated_at</code> column, and I created two views so individuals and institutions could map to different DMOs. I created a dedicated service account with the four read-only BigQuery roles the connector needs, Metadata Viewer, Job User, Data Viewer and Read Session User. In the lab I used a JSON key, but for production I'd use Workload Identity Federation so there's no key to rotate. In Data 360 I created one connection and a stream per object: profiles as Profile, engagement events as Engagement with <code>engagement_timestamp</code> as event time, and the financial tables as Other with incremental refresh. Then I reconciled row counts and settled totals against BigQuery before mapping."</p></aside>
+
+  <h2 id="l3-zerocopy">Deep dive: Zero Copy query federation</h2>
+  <p><b>Zero Copy</b> is Salesforce's name for working with data in an external platform without physically copying it into Data 360. It goes both ways:</p>
+  <ul>
+    <li><b>Inbound federation</b> (also called data federation): Data 360 reads BigQuery, Snowflake, Databricks or Redshift data in place.
+      <ul>
+        <li><b>Query federation</b> pushes SQL to the warehouse engine.</li>
+        <li><b>File federation</b> reads open table files (Iceberg) through a catalog.</li>
+      </ul>
+    </li>
+    <li><b>Outbound data sharing</b>: Data 360 exposes DLOs, DMOs and calculated insights to the warehouse as live views, without exporting files.</li>
+  </ul>
+  <p>The Zero Copy Partner Network was announced on 25 April 2024. Launch partners were AWS, Databricks, Google Cloud, Snowflake and Microsoft, and IBM joined later.</p>
+
+  <h3>How query federation works</h3>
+  <ol class="seq">
+    <li><span class="from">Admin</span><span class="via">→</span><span class="to">Data 360</span><span class="msg">Creates a data stream with the BigQuery connection in federation mode. An <b>external DLO</b> is created that holds metadata, not rows.</span></li>
+    <li><span class="from">Admin</span><span class="via">→</span><span class="to">Data 360</span><span class="msg">Maps the external DLO to DMOs exactly as with an ingested DLO.</span></li>
+    <li><span class="from">Insight / segment / query</span><span class="via">→</span><span class="to">Data 360 query engine</span><span class="msg">Plans a query that touches the federated DMO.</span></li>
+    <li><span class="from">Data 360</span><span class="via">→</span><span class="to">BigQuery</span><span class="msg">Pushes down the SQL it can translate (filters, projections, aggregates) and runs it as a BigQuery job under the service account.</span></li>
+    <li><span class="from">BigQuery</span><span class="via">→</span><span class="to">Data 360</span><span class="msg">Returns results. Large results may be staged through <code>sf_temp_dataset</code> and GCS when Large Result Set is enabled.</span></li>
+    <li><span class="from">Data 360</span><span class="via">→</span><span class="to">Consumer</span><span class="msg">Joins with local DMOs if needed and returns the result. With <b>acceleration</b>, results are cached in a DLO and reads hit the cache.</span></li>
+  </ol>
+
+  <h3>Entitlements, regions and how to check availability</h3>
+  <aside class="callout verify"><p class="callout-t">Federation is not available in every org</p><p>BigQuery query federation is GA for commercial orgs, but whether <i>your</i> org can use it depends on several things:</p><ul>
+    <li><b>Licence and edition:</b> the Data 360 edition and any add-ons, and whether federation-related credit consumption is contracted.</li>
+    <li><b>Org type:</b> commercial versus government cloud or other restricted environments.</li>
+    <li><b>Region:</b> the Data 360 instance region and the warehouse region (the BigQuery temp dataset must be in the same region as the source data).</li>
+    <li><b>Connector:</b> each connector supports a different set of query, file and share features.</li>
+  </ul></aside>
+  <p>To validate availability:</p>
+  <ol class="steps">
+    <li><b>Check the connector list</b>In Data Cloud Setup, check whether the BigQuery connector offers a federation or "zero copy" option during connection or stream creation.</li>
+    <li><b>Check the contract</b>Review the Data 360 edition and credit rate card with the Salesforce account team.</li>
+    <li><b>Check the docs</b>Read the current connector docs and release notes for your region and org type.</li>
+    <li><b>Run a proof-of-concept</b>Federate <code>funds</code>, map it, and query it from the Query Editor. Then check BigQuery job history to confirm the pushed-down query ran under the service account.</li>
+  </ol>
+
+  <h3>Acceleration</h3>
+  <p>Acceleration caches the results of a federated object in a Data 360 DLO on a schedule.</p>
+  <ul>
+    <li><b>When to use it:</b> the warehouse is slow or expensive for repeated reads; identity resolution or segmentation reads the object many times; the source is unavailable at times.</li>
+    <li><b>Trade-off:</b> freshness becomes schedule-bound, and some data is stored in Data 360 again.</li>
+  </ul>
+  <p>Federated and live gives one copy but slower, variable reads. Federated with acceleration gives fast reads with a cache. Ingested gives a full copy with full control.</p>
+
+  <h3>Large Result Set and <code>sf_temp_dataset</code></h3>
+  <p>For big results, the optional <b>Large Result Set</b> setting stages results in BigQuery and Google Cloud Storage. It needs extra permissions on top of the four base roles:</p>
+  <ul>
+    <li><code>bigquery.tables.create</code> and <code>bigquery.datasets.create</code></li>
+    <li><b>Storage Object User</b> on a GCS bucket</li>
+    <li>A dataset named <code>sf_temp_dataset</code> in the <b>same region</b> as the source data, with a default table expiration (6 hours in the docs) so temporary tables clean themselves up</li>
+  </ul>
+  <pre class="code" data-lang="bash" data-note="Only if you enable Large Result Set"><code>bq --location=EU mk --dataset \
+  --default_table_expiration 21600 \
+  am360-demo:sf_temp_dataset</code></pre>
+
+  <h3>Federation or ingestion for each AM360 table?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Table</th><th>Recommendation</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>investors (views)</td><td>Ingest</td><td>Feeds identity resolution daily; stable, moderate volume; predictable performance matters</td></tr>
+      <tr><td>funds</td><td>Federate (live)</td><td>Tiny reference table, owned by the investment team, read rarely</td></tr>
+      <tr><td>commitments</td><td>Ingest or federate with acceleration</td><td>Used in every insight; moderate volume</td></tr>
+      <tr><td>transactions</td><td>Federate with acceleration, or ingest</td><td>Largest table; the system of record is BigQuery; avoids a second copy of financial history. Acceleration keeps insight runs fast.</td></tr>
+      <tr><td>engagements</td><td>Ingest</td><td>Needs Engagement category, event-time features and possibly streaming. Federation support for real-time features is limited.</td></tr>
+      <tr><td>opportunities / cases / campaigns (Option A)</td><td>CRM / MC connectors</td><td>The Salesforce system of record is the right source</td></tr>
+    </tbody>
+  </table></div>
+  <aside class="callout expert"><p class="callout-t">What an experienced consultant should know</p><p>Judge the choice on four things:</p><ul>
+    <li><b>Cost:</b> Data 360 credits plus warehouse compute.</li>
+    <li><b>Freshness:</b> live, accelerated or scheduled.</li>
+    <li><b>Governance:</b> how many copies exist and where deletion requests are executed.</li>
+    <li><b>Feature fit:</b> real-time features and identity resolution performance.</li>
+  </ul><p>A mixed design is normal. "Zero copy for everything" and "ingest everything" are both red flags in an architecture review.</p></aside>
+
+  <h3>Data share out to BigQuery</h3>
+  <p>The reverse direction makes unified profiles and insights available to analysts in BigQuery without an export job.</p>
+  <ol class="steps">
+    <li><b>Create a Data Share Target</b>Choose type Google BigQuery, authenticated with a Google Cloud principal (a Workspace user or group) through Google sign-on.</li>
+    <li><b>Create a Data Share</b>Add DLOs, DMOs or calculated insights, for example <code>UnifiedssotIndividualAm36__dlm</code> and the Total Investor Commitment insight (<code>__cio</code>).</li>
+    <li><b>Link the share to the target</b>On the Google side, subscribe through <b>BigQuery sharing (Analytics Hub)</b>. The objects appear as views with live data.</li>
+    <li><b>Grant subscriber roles</b>Analytics Hub Subscriber and Viewer, plus BigQuery Data Viewer and Job User. If VPC Service Controls are in use, add an egress rule.</li>
+  </ol>
+  <p>AM360 use: the finance analytics team joins the unified investor ID and engagement score to their fund performance models in BigQuery, which gives them a closed loop with no file exports.</p>
+
+  <aside class="callout interview"><p class="callout-t">How to explain this in an interview</p><p>"Ingestion copies data into Data 360 DLOs on a refresh schedule. Zero Copy query federation creates an external DLO and pushes queries down to BigQuery at run time, so there's one copy and the data is live, but performance and cost depend on the warehouse. Acceleration caches federated results when I need speed. Federation needs the right entitlement, region and connector support, so I check those in Setup and with the account team before designing around it. For Asset Management 360, I ingested investors and engagements, which feed identity resolution and event features, and recommended federating funds and accelerating transactions so financial history stays mastered in BigQuery. In the other direction, Data Share sends unified profiles and insights back to BigQuery for analysts."</p></aside>
+
+  <aside class="callout revise"><p class="callout-t">Quick revision notes</p><ul>
+    <li>Connection = credentials + endpoint. Stream = one object, with category + PK + refresh + schedule. Each stream creates a DLO (<code>__dlo</code>). DLOs are mapped to DMOs (<code>__dlm</code>).</li>
+    <li>Categories: Profile, Engagement (needs an immutable event time), Other. The category can't be changed later.</li>
+    <li>Refresh modes: Full Refresh, Incremental (needs last-modified), Upsert (file connectors), Partial (Ingestion API). Schedules run in UTC.</li>
+    <li>CRM connector: starter bundles; incremental about every 10 minutes; optional streaming mode; periodic full refresh off by default.</li>
+    <li>Ingestion API: streaming JSON (≤200 KB, about every 3 minutes) vs bulk CSV (≤150 MB per file, full replace).</li>
+    <li>BigQuery: four roles (Metadata Viewer, Job User, Data Viewer, Read Session User); JSON key or Workload Identity Federation; ingestion and query federation.</li>
+    <li>Snowflake is zero copy only. Databricks file federation needs Unity Catalog.</li>
+    <li>Federation means live, one copy, compute at the source. Acceleration caches it. Entitlement, region and connector dependent.</li>
+    <li>Incremental refresh misses hard deletes. Use soft deletes or a periodic full refresh.</li>
+  </ul></aside>
+
+  <h2 id="l3-assignment">Practical assignment</h2>
+  <ol>
+    <li>Create the two investor views and verify PK uniqueness for all eight tables in BigQuery. Paste the query results into your notes.</li>
+    <li>Create the service account with the four roles. Explain in two sentences why BigQuery Admin is wrong.</li>
+    <li>Create all nine Option B streams with the categories and refresh modes in the table above. Screenshot each stream's settings.</li>
+    <li>Reconcile row counts and the settled-transaction total between BigQuery and the DLOs. Confirm John Smith has 9 transactions.</li>
+    <li>Change John's phone number in BigQuery <i>without</i> updating <code>updated_at</code>, run an incremental refresh, and explain what you observe. Then fix it properly.</li>
+    <li>Write a one-page recommendation: which AM360 tables you would federate, ingest or accelerate, and why. Include how you would validate federation availability.</li>
+  </ol>
+
+  <details class="qa"><summary>Check yourself: why would an engagement stream with event time set to updated_at give wrong segment results?</summary><div class="qa-body"><p>Event time must be the moment the event happened. If a backfill or correction touches old rows, <code>updated_at</code> changes to today, and old opens and clicks look recent. Maria Rossi, who is dormant, could appear active and fall out of the Dormant segment. Event time must also be immutable, and engagement time windows (last 90 days) are computed from it.</p></div></details>
+  <details class="qa"><summary>Check yourself: the transactions stream shows Success but John's net invested amount is €100,000 too high. What happened?</summary><div class="qa-body"><p>Most likely the REVERSAL row <code>TXN-9006</code> is missing, because it was inserted without a fresh <code>updated_at</code> or it was filtered out. Another possibility is that the insight doesn't subtract reversals. Check the DLO for <code>TXN-9006</code>, compare the settled totals by type with BigQuery, then check the insight logic in <a href="#l6">Level 6</a>.</p></div></details>
+
+  <h2 id="l3-refs">Official references</h2>
+  <ul>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-ingestion-data-stream.html" target="_blank" rel="noopener">Create an ingestion data stream (categories)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_data_stream_edit_settings.htm&amp;type=5" target="_blank" rel="noopener">Data stream settings and refresh modes</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_crm_connector_streaming.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">CRM connector streaming</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/references/data-cloud-ingestionapi-ref/c360-a-api-bulk-ingestion.html" target="_blank" rel="noopener">Ingestion API: bulk</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-bigquery-connector.html" target="_blank" rel="noopener">BigQuery connector</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-bigquery-connection.html" target="_blank" rel="noopener">Set up a BigQuery connection (roles, auth, Large Result Set)</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-bigquery-data-stream.html" target="_blank" rel="noopener">Create a BigQuery data stream</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_data_share_target_google_bq.htm&amp;language=en_US&amp;type=5" target="_blank" rel="noopener">BigQuery data share target</a></li>
+    <li><a href="https://docs.cloud.google.com/bigquery/docs/salesforce-quickstart" target="_blank" rel="noopener">Google: work with Data 360 data in BigQuery</a></li>
+    <li><a href="https://cloud.google.com/bigquery/docs/access-control" target="_blank" rel="noopener">BigQuery IAM roles</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-snowflake-connector.html" target="_blank" rel="noopener">Snowflake connector</a> · <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-databricks-file-federation-connection.html" target="_blank" rel="noopener">Databricks file federation</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html" target="_blank" rel="noopener">Object model (__dlo, __dlm)</a></li>
+    <li><a href="https://www.salesforce.com/news/press-releases/2024/04/25/zero-copy-partner-network/" target="_blank" rel="noopener">Zero Copy Partner Network announcement</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm" target="_blank" rel="noopener">Data 360 limits and guidelines</a></li>
+  </ul>
+</section>
