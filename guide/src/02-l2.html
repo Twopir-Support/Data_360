@@ -35,7 +35,7 @@
     </div>
     <div class="lane"><div class="lane-t">3 · Land: Data Lake Objects (source-shaped)</div>
       <div class="flow">
-        <div class="node dc"><b>am360_investors__dlo</b><small>Profile</small></div>
+        <div class="node dc"><b>am360_investor_individuals__dlo</b><small>Profile</small></div>
         <div class="node dc"><b>am360_transactions__dlo</b><small>Other</small></div>
         <div class="node dc"><b>Opportunity / Case DLOs</b><small>From CRM bundles</small></div>
         <div class="node dc"><b>Email engagement DLOs</b><small>Engagement (event time)</small></div>
@@ -146,7 +146,7 @@
     <dt>Validate</dt><dd>Output counts and sample values; run history.</dd>
     <dt>Mistakes</dt><dd>Using transforms for aggregations that belong in calculated insights; chaining many transforms that make lineage hard to follow.</dd>
     <dt>Troubleshoot</dt><dd>Failed runs → input schema changed; unexpected duplicates → join cardinality.</dd>
-    <dt>AM360</dt><dd>If you cannot create BigQuery views, a batch transform splits <code>am360_investors__dlo</code> into individual and institutional DLOs by <code>investor_type</code>. Preferred option: views in BigQuery (see <a href="#l4">Level 4</a>).</dd>
+    <dt>AM360</dt><dd>If you cannot create BigQuery views, a batch transform splits <code>am360_investor_individuals__dlo</code> into individual and institutional DLOs by <code>investor_type</code>. Preferred option: views in BigQuery (see <a href="#l4">Level 4</a>).</dd>
   </dl>
 EOF
 echo ok

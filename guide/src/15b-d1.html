@@ -27,7 +27,7 @@
   </table></div>
   <dl class="kv">
     <dt>Prerequisites</dt><dd>A Data 360 org with the Data Cloud Admin (or equivalent) permission set; a Google Cloud project you can administer (<code>am360-demo</code>); the synthetic CSV files from <a href="#l11">Level 11</a>.</dd>
-    <dt>Expected end state</dt><dd>Two investor DLOs, six other BigQuery DLOs (or four in Option A), CRM DLOs for Account, Contact, Opportunity and Case, all refreshing on schedule with a green last-run status. John Smith appears in <code>am360_investors__dlo</code> with <code>investor_id = INV-000123</code>.</dd>
+    <dt>Expected end state</dt><dd>Two investor DLOs, six other BigQuery DLOs (or four in Option A), CRM DLOs for Account, Contact, Opportunity and Case, all refreshing on schedule with a green last-run status. John Smith appears in <code>am360_investor_individuals__dlo</code> with <code>investor_id = INV-000123</code>.</dd>
     <dt>Time</dt><dd>About 60–90 minutes in a lab org, plus the first full refresh.</dd>
   </dl>
 
@@ -333,7 +333,7 @@ done</div>
         <div class="ui-wizard"><span class="done">Source ✓</span><span class="done">Objects ✓</span><span class="on">Configure</span><span>Details &amp; schedule</span><span>Review</span></div>
         <div class="ui-grid2">
           <div class="ui-field"><label>Data lake object label</label><div class="ui-input">AM360 Investors</div></div>
-          <div class="ui-field"><label>Data lake object API name</label><div class="ui-input hl" data-n="8">am360_investors__dlo</div></div>
+          <div class="ui-field"><label>Data lake object API name</label><div class="ui-input hl" data-n="8">am360_investor_individuals__dlo</div></div>
           <div class="ui-field"><label>Category <span class="req">*</span></label><div class="ui-select hl" data-n="5">Profile</div></div>
           <div class="ui-field"><label>Primary key <span class="req">*</span></label><div class="ui-select hl" data-n="6">investor_id</div></div>
           <div class="ui-field"><label>Record modified field</label><div class="ui-select hl" data-n="7">updated_at</div></div>
@@ -375,7 +375,7 @@ done</div>
 
     <div class="demo-step" data-path="Data Cloud app › Data Streams › AM360 Investors (Individuals)" data-caption="<b>Deploy and watch the first run.</b> The first run is always a full load (13). When it finishes, the record page shows rows processed (14). The DLO exists but isn't mapped yet; the stream warns you until mapping is done in Demo 2.">
       <div class="ui full"><div class="ui-main">
-        <div class="ui-toast">Data stream deployed. Data lake object am360_investors__dlo created.</div>
+        <div class="ui-toast">Data stream deployed. Data lake object am360_investor_individuals__dlo created.</div>
         <div class="ui-kpis">
           <div class="ui-kpi"><small>Last run status</small><b class="hl" data-n="13"><span class="ui-pill ok">Success</span></b></div>
           <div class="ui-kpi"><small>Total records</small><b class="hl" data-n="14">≈4,600</b></div>
@@ -644,14 +644,14 @@ FROM `am360-demo.am360_raw.transactions`;</div>
           <div class="ui-row">
             <div class="ui-field"><label>Data space</label><div class="ui-select">default</div></div>
             <div class="ui-field"><label>Object type</label><div class="ui-select hl" data-n="1">Data Lake Object</div></div>
-            <div class="ui-field"><label>Object</label><div class="ui-select">AM360 Investors (am360_investors__dlo)</div></div>
+            <div class="ui-field"><label>Object</label><div class="ui-select">AM360 Investors (am360_investor_individuals__dlo)</div></div>
           </div>
           <div class="ui-sub">Choose columns to display, then filter.</div>
         </div>
       </div>
     </div>
 
-    <div class="demo-step" data-path="Data Cloud app › Data Explorer › am360_investors__dlo" data-caption="<b>Find John.</b> Filter <code>investor_id equals INV-000123</code> (2). Compare with the BigQuery preview from walkthrough 1: the email is now lower-case because the view normalised it (3), and the phone is unchanged (4). That is expected; the original raw table still holds the mixed-case value.">
+    <div class="demo-step" data-path="Data Cloud app › Data Explorer › am360_investor_individuals__dlo" data-caption="<b>Find John.</b> Filter <code>investor_id equals INV-000123</code> (2). Compare with the BigQuery preview from walkthrough 1: the email is now lower-case because the view normalised it (3), and the phone is unchanged (4). That is expected; the original raw table still holds the mixed-case value.">
       <div class="ui full"><div class="ui-main">
         <div class="ui-row"><div class="ui-field"><label>Filter</label><div class="ui-input hl" data-n="2">investor_id = INV-000123</div></div></div>
         <table class="ui-table"><thead><tr><th>investor_id</th><th>first_name</th><th>last_name</th><th>email</th><th>phone</th><th>country_code</th><th>party_id_type</th></tr></thead>
@@ -661,7 +661,7 @@ FROM `am360-demo.am360_raw.transactions`;</div>
 
     <div class="demo-step" data-path="Data Cloud app › Query Editor" data-caption="<b>Count the DLO.</b> Use the Query Editor (or the Query API) to count rows (5). Data 360 SQL runs on the Hyper engine. Simple counts look the same as in BigQuery, but quote mixed-case identifiers and check your org's naming.">
       <div class="ui full"><div class="ui-main">
-        <div class="ui-code">SELECT COUNT(*) AS n FROM am360_investors__dlo</div>
+        <div class="ui-code">SELECT COUNT(*) AS n FROM am360_investor_individuals__dlo</div>
         <table class="ui-table hl" data-n="5"><thead><tr><th class="num">n</th></tr></thead><tbody><tr><td class="num">≈4,600</td></tr></tbody></table>
         <div class="ui-sub">Data 360 SQL · illustrative — validate object names in your org.</div>
       </div></div>
@@ -670,7 +670,7 @@ FROM `am360-demo.am360_raw.transactions`;</div>
     <div class="demo-step" data-path="Reconciliation worksheet" data-caption="<b>Reconcile against the source.</b> Put both counts side by side for every stream (6). A difference is only acceptable when you can explain it, for example a run in progress or rows loaded after the last refresh. Keep this table as evidence for UAT.">
       <div class="ui full"><div class="ui-main">
         <table class="ui-table hl" data-n="6"><thead><tr><th>Object</th><th class="num">BigQuery</th><th class="num">DLO</th><th>Result</th></tr></thead><tbody>
-          <tr><td>v_investor_individuals → am360_investors__dlo</td><td class="num">≈4,600</td><td class="num">same</td><td><span class="ui-pill ok">Match</span></td></tr>
+          <tr><td>v_investor_individuals → am360_investor_individuals__dlo</td><td class="num">≈4,600</td><td class="num">same</td><td><span class="ui-pill ok">Match</span></td></tr>
           <tr><td>v_investor_institutions → am360_institutions__dlo</td><td class="num">≈400</td><td class="num">same</td><td><span class="ui-pill ok">Match</span></td></tr>
           <tr><td>funds → am360_funds__dlo</td><td class="num">12</td><td class="num">12</td><td><span class="ui-pill ok">Match</span></td></tr>
           <tr><td>transactions → am360_transactions__dlo</td><td class="num">n</td><td class="num">n − 41</td><td><span class="ui-pill warn">Explained: today's run failed (walkthrough 7)</span></td></tr>
