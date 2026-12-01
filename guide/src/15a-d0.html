@@ -115,8 +115,8 @@
 <path d="M740,81 L740,571" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
 </svg><figcaption>Figure D0.1 · Master architecture. Solid borders are built in the lab. The dashed Snowflake / Databricks box is taught conceptually only.</figcaption></figure>
 <aside class="callout interview"><p class="callout-t">How to talk through this diagram</p><p>I start on the left with the four systems of record, walk down the Data 360 column (stream, DLO, DMO, identity, insight), then fan out to the consumers on the right. I point out that everything below the connectors is metadata-driven, and that the same unified profile feeds marketing, CRM workflow and the agent.</p></aside>
-<figure class="svgfig" id="d0-f2"><svg viewBox="0 0 960 470" role="img" aria-labelledby="d0-f2t"><title id="d0-f2t">Layered data flow with freshness</title><defs><marker id="d0-f2m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
-<rect x="0" y="0" width="960" height="470" fill="var(--surface)"/>
+<figure class="svgfig" id="d0-f2"><svg viewBox="0 0 960 486" role="img" aria-labelledby="d0-f2t"><title id="d0-f2t">Layered data flow with freshness</title><defs><marker id="d0-f2m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+<rect x="0" y="0" width="960" height="486" fill="var(--surface)"/>
 <rect x="20" y="40" width="118" height="104" rx="8" fill="var(--violet-soft)" stroke="var(--violet)" stroke-width="1.3"/>
 <rect x="20" y="40" width="118" height="4" rx="2" fill="var(--violet)"/>
 <text x="30" y="61" font-size="13" fill="var(--ink)" text-anchor="start" font-weight="700">Source change</text>
@@ -197,7 +197,7 @@
 <circle cx="890" cy="345" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
 <text x="890" y="325" font-size="12" fill="var(--ink)" text-anchor="middle" font-weight="700">06:30</text>
 <text x="890" y="370" font-size="11.5" fill="var(--muted)" text-anchor="middle" font-weight="400">in MCE</text>
-<rect x="20" y="400" width="920" height="52" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+<rect x="20" y="400" width="920" height="68" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
 <rect x="20" y="400" width="920" height="4" rx="2" fill="var(--ok)"/>
 <text x="30" y="421" font-size="13" fill="var(--ink)" text-anchor="start" font-weight="700">Need minutes, not hours?</text>
 <text x="30" y="438" font-size="11.5" fill="var(--muted)" text-anchor="start" font-weight="400">Use the CRM streaming path or Ingestion API streaming, Rapid Publish segments, or a Data Action on the DMO change. Don&#x27;t wait for the next</text>
@@ -387,8 +387,8 @@
 <path d="M290,419 L360,238" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#d0-f4m)"/>
 <rect x="306" y="82.5" width="37" height="15.5" rx="3" fill="var(--surface)"/>
 <text x="325" y="93" font-size="10.5" fill="var(--muted)" text-anchor="middle" font-weight="400">email</text>
-<rect x="286" y="242.5" width="79" height="15.5" rx="3" fill="var(--surface)"/>
-<text x="325" y="253" font-size="10.5" fill="var(--muted)" text-anchor="middle" font-weight="400">email, phone</text>
+<rect x="306" y="242.5" width="37" height="15.5" rx="3" fill="var(--surface)"/>
+<text x="325" y="253" font-size="10.5" fill="var(--muted)" text-anchor="middle" font-weight="400">email</text>
 <rect x="274" y="402.5" width="102" height="15.5" rx="3" fill="var(--surface)"/>
 <text x="325" y="413" font-size="10.5" fill="var(--muted)" text-anchor="middle" font-weight="400">email + Jon≈John</text>
 <path d="M610,238 L660,238" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#d0-f4m)"/>
@@ -414,13 +414,13 @@
 <text x="672" y="330" font-size="11.5" fill="var(--muted)" text-anchor="start" font-weight="400">Linked records</text>
 <text x="770" y="330" font-size="12" fill="var(--ink)" text-anchor="start" font-weight="600">3</text>
 <text x="770" y="345" font-size="10.5" fill="var(--muted)" text-anchor="start" font-weight="400" font-style="italic">—</text>
-<text x="20" y="520" font-size="11.5" fill="var(--muted)" text-anchor="start" font-weight="600">UnifiedLinkssotIndividualAm36__dlm (confirm name in Data Model tab):</text>
+<text x="20" y="520" font-size="11.5" fill="var(--muted)" text-anchor="start" font-weight="600">UnifiedLinkssotIndividualAm36__dlm: three rows, all pointing to the same UnifiedRecordId (confirm object name in the Data Model tab)</text>
 <rect x="20" y="530" width="290" height="24" rx="5" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.2"/>
-<text x="28" y="546" font-size="11" fill="var(--ink)" text-anchor="start" font-weight="400" font-family="var(--f-mono)">BigQuery: INV-000123 → same UnifiedRecordId</text>
+<text x="28" y="546" font-size="11" fill="var(--ink)" text-anchor="start" font-weight="400" font-family="var(--f-mono)">INV-000123 (BigQuery)</text>
 <rect x="330" y="530" width="290" height="24" rx="5" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.2"/>
-<text x="338" y="546" font-size="11" fill="var(--ink)" text-anchor="start" font-weight="400" font-family="var(--f-mono)">Sales Cloud: 003Wx000004JsMiAAK → same UnifiedRecordId</text>
+<text x="338" y="546" font-size="11" fill="var(--ink)" text-anchor="start" font-weight="400" font-family="var(--f-mono)">003Wx000004JsMiAAK (Sales Cloud)</text>
 <rect x="640" y="530" width="290" height="24" rx="5" fill="var(--surface-2)" stroke="var(--line)" stroke-width="1.2"/>
-<text x="648" y="546" font-size="11" fill="var(--ink)" text-anchor="start" font-weight="400" font-family="var(--f-mono)">MCE: MC-SK-104577 → same UnifiedRecordId</text>
+<text x="648" y="546" font-size="11" fill="var(--ink)" text-anchor="start" font-weight="400" font-family="var(--f-mono)">MC-SK-104577 (MCE)</text>
 </svg><figcaption>Figure D0.4 · One investor, three source IDs. Normalisation fixes the email case and phone format, fuzzy matching tolerates "Jon". Reconciliation rules choose the surviving values without changing source data.</figcaption></figure>
 <aside class="callout interview"><p class="callout-t">How to talk through this diagram</p><p>I show the three raw records first, so the interviewer sees why exact matching alone fails. Then I explain which rule links each pair, how reconciliation picks one value per field, and that the link object keeps all three source IDs so every consumer can trace back.</p></aside>
 <figure class="svgfig" id="d0-f5"><svg viewBox="0 0 960 500" role="img" aria-labelledby="d0-f5t"><title id="d0-f5t">Institutional vs individual investor model</title><defs><marker id="d0-f5m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
@@ -634,7 +634,8 @@
 <text x="740" y="343" font-size="11" fill="var(--muted)" text-anchor="start" font-weight="400">(Calculated Insight output,</text>
 <text x="740" y="358" font-size="11" fill="var(--muted)" text-anchor="start" font-weight="400">__cio)</text>
 <text x="835" y="400" font-size="22" fill="var(--ok)" text-anchor="middle" font-weight="800">€1,300,000</text>
-<text x="730" y="450" font-size="11" fill="var(--muted)" text-anchor="start" font-weight="400">Reported separately: distributions €80,000 · pending €150,000</text>
+<text x="730" y="442" font-size="11" fill="var(--muted)" text-anchor="start" font-weight="400">Reported separately:</text>
+<text x="730" y="458" font-size="11" fill="var(--muted)" text-anchor="start" font-weight="400">distributions €80,000 · pending €150,000</text>
 </svg><figcaption>Figure D0.7 · From nine transaction rows to one insight value. The rules come from the business definition in Level 6.</figcaption></figure>
 <aside class="callout interview"><p class="callout-t">How to talk through this diagram</p><p>I walk through it row by row: only settled money counts, reversals and redemptions reduce it, distributions are reported separately rather than netted, and pending calls wait until they settle. The join to the unified link is what makes the number belong to the person rather than to one source ID.</p></aside>
 <h2>Using the unified profile</h2>

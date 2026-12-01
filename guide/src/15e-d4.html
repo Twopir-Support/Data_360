@@ -542,3 +542,192 @@
     <tr><td>Enrichment value null</td><td>Related path not resolvable, or insight not yet processed</td><td>Check relationships in the data model; run the insight</td></tr>
     <tr><td>Insight not offered as trigger object</td><td>Release or feature limitation</td><td>Trigger on the source DMO and evaluate the threshold in Flow (see <a href="#l8">Level 8</a>)</td></tr>
   </tbody></table></div>
+
+  <!-- ===================== Walkthrough 7 ===================== -->
+  <h2 id="d4-w7">Walkthrough 7 · Build the platform event-triggered Flow</h2>
+  <div class="demo" id="demo-d4-flow">
+    <div class="demo-head"><b>Walkthrough · Flow "AM360 Data Action Router"</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Setup › Process Automation › Flows › New Flow" data-caption="<b>Choose the flow type.</b> In the receiving CRM org, create a <b>Platform Event-Triggered Flow</b> <b>(1)</b>. It runs as the Automated Process user in its own transaction, separate from Data 360 processing.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">New Flow · choose a type</div>
+        <div class="ui-tiles">
+          <div class="ui-tile">Screen Flow<small>User interaction</small></div>
+          <div class="ui-tile">Record-Triggered Flow<small>Record changes</small></div>
+          <div class="ui-tile">Schedule-Triggered Flow<small>On a schedule</small></div>
+          <div class="ui-tile on hl" data-n="1">Platform Event-Triggered Flow<small>When an event is received</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Cancel</span><span class="ui-btn primary">Create</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Flow Builder › Start › Select Platform Event" data-caption="<b>Select the event.</b> Choose <code>DataObjectDataChgEvent</code> <b>(2)</b>, the standard event Data 360 publishes for Platform Event targets. Every AM360 data action arrives here, so the Flow must route by action name next.">
+      <div class="ui full"><div class="ui-main"><div class="ui-modal">
+        <div class="ui-h">Configure start</div>
+        <div class="ui-field hl" data-n="2"><label>Platform event <span class="req">*</span></label><div class="ui-select">Data Object Data Change Event (DataObjectDataChgEvent)</div></div>
+        <div class="ui-sub">The flow runs once per received event; events arrive in batches.</div>
+        <div class="ui-btns"><span class="ui-btn primary">Done</span></div>
+      </div></div></div>
+    </div>
+
+    <div class="demo-step" data-path="Flow Builder › AM360 Data Action Router (canvas)" data-caption="<b>Route, parse and dedupe.</b> A Decision routes on <code>ActionDeveloperName</code> <b>(3)</b>. The escalation branch calls the invocable Apex parser from Level 8 <b>(4)</b>, builds the dedupe key <code>A2|INV-000452|2026-Q4</code>, and runs <b>Get Records</b> on <code>Data_Action_Log__c</code> by <code>Dedupe_Key__c</code> <b>(5)</b>.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-flowcanvas">
+          <div class="fn start"><b>Start</b><small>Platform event: DataObjectDataChgEvent</small></div><div class="fl"></div>
+          <div class="fn dec hl" data-n="3"><b>Decision · Which action?</b><small>A1 HighValue_Followup · A2 Critical_Case_HighValue · A3 Large_Opportunity</small></div><div class="fl"></div>
+          <div class="fn act hl" data-n="4"><b>Action · Parse AM360 Data Action payload</b><small>Apex: AM360DataActionParser → caseId, priority, totalCommitment</small></div><div class="fl"></div>
+          <div class="fn"><b>Assignment · Build dedupe key</b><small>"A2|" + investorId + "|" + fiscal quarter</small></div><div class="fl"></div>
+          <div class="fn hl" data-n="5"><b>Get Records · Data_Action_Log__c</b><small>Dedupe_Key__c = {!dedupeKey} · first record only</small></div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Flow Builder › AM360 Data Action Router (canvas)" data-caption="<b>Decide, then act.</b> Skip if a log record exists or the commitment is under €1M <b>(6)</b>. Otherwise re-read the live Case (still open?), set it to escalated with the Investor Escalation queue as owner <b>(7)</b>, create a Task for the RM, and <b>upsert</b> the log on <code>Dedupe_Key__c</code> <b>(8)</b>.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-flowcanvas">
+          <div class="fn dec hl" data-n="6"><b>Decision · Proceed?</b><small>Skip if log found OR totalCommitment &lt; 1,000,000 OR case closed</small></div><div class="fl"></div>
+          <div class="fn act hl" data-n="7"><b>Update Records · Case</b><small>Escalated = true · Owner = Investor Escalation queue</small></div><div class="fl"></div>
+          <div class="fn act"><b>Create Records · Task</b><small>Owner = RM · Subject "Critical case – high-value investor" · Due today</small></div><div class="fl"></div>
+          <div class="fn act hl" data-n="8"><b>Upsert · Data_Action_Log__c</b><small>External ID Dedupe_Key__c · Status PROCESSED · EventUuid</small></div><div class="fl"></div>
+          <div class="fn"><b>End</b></div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Flow Builder › AM360 Data Action Router (fault paths)" data-caption="<b>Add fault paths.</b> Every DML and Apex element gets a fault connector <b>(9)</b>. It writes the error and raw payload to <code>Data_Action_Log__c</code> with status FAILED and notifies the support queue. That turns a lost event into a visible, replayable record. Then <b>Save</b> and <b>Activate</b> <b>(10)</b>.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-flowcanvas">
+          <div class="fn act"><b>Update Records · Case</b><small>…</small></div><div class="fl"></div>
+          <div class="fn hl" data-n="9"><b>Fault path → Create Records · Data_Action_Log__c</b><small>Status FAILED · Error {!$Flow.FaultMessage} · Payload stored</small></div><div class="fl"></div>
+          <div class="fn act"><b>Action · Send custom notification</b><small>Recipient: AM360 Support queue</small></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn">Debug</span><span class="ui-btn">Save</span><span class="ui-btn primary hl" data-n="10">Activate</span></div>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_intro.htm">Platform Events Developer Guide</a> and <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5">Data action targets</a>. Verify field labels in your org.</p>
+  </div>
+  <aside class="callout interview">
+    <p class="callout-t">What to say in the interview</p>
+    <p>"One platform event-triggered Flow on DataObjectDataChgEvent routes all three data actions by developer name. Each branch parses the payload, builds a business dedupe key, checks a log object, re-reads the live record, acts, and upserts the log. Fault paths write failures to the same log, so support can see and replay them. For high volume I'd move parsing into an Apex trigger."</p>
+  </aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Flow never starts</td><td>Flow not activated, or subscribed to a different event</td><td>Activate; confirm the event is DataObjectDataChgEvent</td></tr>
+    <tr><td>Parser returns nulls</td><td>Payload field names differ from the illustrative example</td><td>Capture a real event in a sandbox and update the parser</td></tr>
+    <tr><td>Insufficient access on Case update</td><td>Automated Process user lacks object access</td><td>Configure the flow's running user (if available) or grant access</td></tr>
+    <tr><td>Two Tasks for one case</td><td>Duplicate delivery with no dedupe check</td><td>Unique external ID on Dedupe_Key__c plus upsert</td></tr>
+  </tbody></table></div>
+
+  <!-- ===================== Walkthrough 8 ===================== -->
+  <h2 id="d4-w8">Walkthrough 8 · Test and monitor end to end</h2>
+  <div class="demo" id="demo-d4-test">
+    <div class="demo-head"><b>Walkthrough · Escalate John's case and watch the chain fire</b><span class="tag illus">Schematic recreation · labels vary by release</span></div>
+
+    <div class="demo-step" data-path="Service Console › Cases › CS-00001234" data-caption="<b>Change the test record.</b> In a sandbox, open John's case CS-00001234, &quot;Q3 capital account statement discrepancy&quot;. Change Priority from <b>HIGH</b> to <b>CRITICAL</b> <b>(1)</b>. This is the positive test. Before this change, John correctly did not fire.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Case CS-00001234 <span class="ui-pill warn">ESCALATED</span></div>
+        <div class="ui-sub">Contact John Smith · Category STATEMENT_QUERY · Opened 2026-11-12</div>
+        <div class="ui-grid2">
+          <div class="ui-field hl" data-n="1"><label>Priority</label><div class="ui-select">CRITICAL (was HIGH)</div></div>
+          <div class="ui-field"><label>Status</label><div class="ui-select">ESCALATED</div></div>
+        </div>
+        <div class="ui-btns"><span class="ui-btn primary">Save</span></div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Data Cloud › Data Streams › Salesforce CRM · Case" data-caption="<b>Wait for the change to reach Data 360.</b> The CRM Case stream picks up the change on its next run <b>(2)</b>: about 10 minutes incrementally, or near real time in streaming mode. Freshness is the main reason a data action seems to do nothing. Check the stream's last run before you debug the Flow.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Salesforce CRM · Case</div>
+        <table class="ui-table hl" data-n="2"><thead><tr><th>Run (UTC)</th><th>Mode</th><th>Status</th><th class="num">Rows processed</th></tr></thead><tbody>
+          <tr class="on"><td>2026-12-01 10:20</td><td>Incremental</td><td><span class="ui-pill ok">Success</span></td><td class="num">1</td></tr>
+          <tr><td>2026-12-01 10:10</td><td>Incremental</td><td><span class="ui-pill ok">Success</span></td><td class="num">0</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Setup › Flows › AM360 Data Action Router › Run history" data-caption="<b>Confirm the event fired and the Flow ran.</b> Check the Flow's run history or debug logs. Event-monitoring views vary by org. An interview for action A2 completed <b>(3)</b>. The parsed values show priority CRITICAL and total commitment €2,000,000, which passes the €1M check.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">AM360 Data Action Router · recent interviews</div>
+        <table class="ui-table hl" data-n="3"><thead><tr><th>Started (UTC)</th><th>Action</th><th>Investor</th><th>Outcome</th></tr></thead><tbody>
+          <tr class="on"><td>2026-12-01 10:21:04</td><td>AM360_Critical_Case_HighValue</td><td>INV-000123</td><td><span class="ui-pill ok">PROCESSED</span></td></tr>
+          <tr><td>2026-11-20 09:14:05</td><td>AM360_Critical_Case_HighValue</td><td>INV-000452</td><td><span class="ui-pill ok">PROCESSED</span></td></tr>
+        </tbody></table>
+        <div class="ui-code">priority        = CRITICAL
+totalCommitment = 2000000
+dedupeKey       = A2|INV-000123|2026-Q4
+logFound        = false  → proceed</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Sales Console › Contacts › John Smith › Activity" data-caption="<b>Check the CRM result.</b> John's contact shows a new Task for Priya Nair <b>(4)</b>. The case is now owned by the Investor Escalation queue <b>(5)</b>. One event produced one Task and one Case update.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">John Smith · Activity</div>
+        <div class="ui-card hl" data-n="4"><b>Task · Critical case – high-value investor</b>Assigned to Priya Nair · Due 2026-12-01 · Related to CS-00001234 · <span class="ui-pill info">Open</span></div>
+        <div class="ui-card hl" data-n="5"><b>Case CS-00001234</b>Owner: Investor Escalation (queue) · Priority CRITICAL · Escalated ✓</div>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Setup › Data_Action_Log__c › A2|INV-000123|2026-Q4" data-caption="<b>Replay the event to test idempotency.</b> Re-deliver the same event, for example by re-saving the case with no priority change in a test org, or by replaying a captured payload. The second interview finds the log record <b>(6)</b> and ends as <b>SKIPPED_DUPLICATE</b> <b>(7)</b>. Still exactly one Task.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Data Action Log · A2|INV-000123|2026-Q4</div>
+        <table class="ui-table"><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>
+          <tr class="hl" data-n="6"><td>Dedupe_Key__c (External ID, unique)</td><td>A2|INV-000123|2026-Q4</td></tr>
+          <tr><td>Status</td><td>PROCESSED</td></tr>
+          <tr><td>First EventUuid</td><td>c41e…9a02</td></tr>
+          <tr class="hl" data-n="7"><td>Last outcome</td><td>SKIPPED_DUPLICATE (2026-12-01 10:34)</td></tr>
+          <tr><td>Tasks created</td><td>1</td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+
+    <div class="demo-step" data-path="Test plan · AM360 data action A2" data-caption="<b>Record the results.</b> The four cases you ran <b>(8)</b>. Afterwards, reset John's case to HIGH in the sandbox so later labs keep the canonical data: one HIGH case, relationship risk MEDIUM.">
+      <div class="ui full"><div class="ui-main">
+        <div class="ui-h">Test results</div>
+        <table class="ui-table hl" data-n="8"><thead><tr><th>#</th><th>Scenario</th><th>Expected</th><th>Result</th></tr></thead><tbody>
+          <tr><td>1</td><td>John's case HIGH (baseline)</td><td>No event</td><td><span class="ui-pill ok">Pass</span></td></tr>
+          <tr><td>2</td><td>John's case → CRITICAL</td><td>1 event, 1 Task, case escalated</td><td><span class="ui-pill ok">Pass</span></td></tr>
+          <tr><td>3</td><td>Same event delivered twice</td><td>Second run SKIPPED_DUPLICATE</td><td><span class="ui-pill ok">Pass</span></td></tr>
+          <tr><td>4</td><td>Flow Case update fails (remove queue access)</td><td>Log FAILED + support notification</td><td><span class="ui-pill ok">Pass</span></td></tr>
+        </tbody></table>
+      </div></div>
+    </div>
+    <p class="demo-src">Real screens: <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5">Data action targets</a>, <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_crm_connector_streaming.htm&amp;language=en_US&amp;type=5">CRM connector streaming</a> and <a href="https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_intro.htm">Platform Events</a>. Verify field labels in your org.</p>
+  </div>
+  <aside class="callout interview">
+    <p class="callout-t">What to say in the interview</p>
+    <p>"I tested the chain with a negative and a positive case on the same record. John's HIGH case didn't fire; escalating it to CRITICAL produced exactly one event, one Task and one case update. Replaying the event was skipped by the dedupe key, and a forced failure landed in the log with a notification. When something 'doesn't fire', I check stream freshness first, then the action's rules, then the Flow's run history, in that order."</p>
+  </aside>
+  <div class="tbl"><table><thead><tr><th>If it fails</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+    <tr><td>Nothing after 30 minutes</td><td>Case stream not refreshed, or change didn't meet the "is changed" rule</td><td>Check stream run history and the DMO record value in Data Explorer</td></tr>
+    <tr><td>Event fired but no Task</td><td>Flow decision skipped it (commitment below threshold, log found)</td><td>Debug the interview; inspect parsed variables</td></tr>
+    <tr><td>Task created twice</td><td>Dedupe key missing a unique constraint</td><td>Make Dedupe_Key__c a unique external ID; use upsert</td></tr>
+    <tr><td>Test data left in CRITICAL</td><td>Forgot reset step</td><td>Reset in sandbox; segments and risk scores depend on HIGH</td></tr>
+  </tbody></table></div>
+
+  <h2 id="d4-revise">Quick revision</h2>
+  <aside class="callout revise">
+    <p class="callout-t">Quick revision notes</p>
+    <ul>
+      <li>MCE connection: enterprise-level admin user, select only the BUs and starter bundles you need.</li>
+      <li>One activation target per BU. Targets belong to a data space.</li>
+      <li>An activation needs segment, target, contact point (source order), attributes, filters and a schedule.</li>
+      <li><b>Subscriber Key = Party of the selected contact point.</b> John's legacy key MC-SK-104577 means the MC source goes first.</li>
+      <li>Validate on both sides: activated count = segment population (2), and the Shared DE in the right BU holds 2 correct rows.</li>
+      <li>Data Actions publish events (Platform Event <code>DataObjectDataChgEvent</code>, webhook, MCE, Kinesis). They never write CRM records.</li>
+      <li>Fire on transitions ("is changed"), enrich the payload, and enforce business thresholds in the Flow.</li>
+      <li>The Flow pattern is route → parse → dedupe key → check log → re-read → act → upsert log, with fault paths.</li>
+      <li>Test negative (John HIGH), positive (John CRITICAL), duplicate and failure cases, then reset the test data.</li>
+    </ul>
+  </aside>
+
+  <h2 id="d4-refs">Official references</h2>
+  <ul>
+    <li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_activation_targets.htm&amp;type=5">Activation targets (Salesforce Help)</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=000396882&amp;language=en_US&amp;type=1">Marketing Cloud Engagement activation and Subscriber Key</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US">Publish a segment</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5">Data action targets</a></li>
+    <li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_crm_connector_streaming.htm&amp;language=en_US&amp;type=5">CRM connector streaming</a></li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-dmo-mapping/guide/c360dm-contact-point-consent-dmo.html">Contact Point Consent DMO</a></li>
+    <li><a href="https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_intro.htm">Platform Events Developer Guide</a></li>
+    <li><a href="https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-next-for-marketing-cloud-engagement-foundations/get-to-know-marketing-cloud-next-with-marketing-cloud-engagement">Marketing Cloud Next with Marketing Cloud Engagement (Trailhead)</a></li>
+  </ul>
+</section>
