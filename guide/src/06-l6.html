@@ -4,6 +4,7 @@
     <h1>SQL and Calculated Insights</h1>
     <p class="lead">Part A teaches SQL from zero on the Asset Management 360 BigQuery tables. Part B explains Calculated Insights (CIs), the Data 360 (formerly Data Cloud) feature that turns SQL aggregations into reusable profile metrics. Part C builds the ten project metrics end to end, with John Smith's expected values so you can check your work.</p>
   </header>
+  <aside class="callout example watch"><p class="callout-t">Watch it before you read it</p><ul><li><a href="#d3">Demo: Insights & Segments</a>: watch the Net Invested and Engagement Score insights being built, run and checked.</li></ul></aside>
 
   <aside class="callout warn"><p class="callout-t">Two SQL dialects in this chapter</p><p><b>BigQuery SQL</b> (GoogleSQL) runs in BigQuery against <code>am360_raw</code>; blocks are labelled <code>bigquery sql</code>. <b>Data 360 SQL</b> runs inside Data 360 (Calculated Insights, Query Editor, Query API) on the Hyper engine dialect, against DMOs (<code>__dlm</code>) and fields (<code>__c</code>); blocks are labelled <code>data 360 sql</code> and marked <i>illustrative — validate in org</i>. They are not interchangeable. Functions such as <code>DATE_DIFF</code>, <code>SAFE_DIVIDE</code> and <code>QUALIFY</code> are BigQuery-specific.</p></aside>
 

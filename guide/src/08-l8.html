@@ -4,6 +4,7 @@
     <h1>Data Actions and Event-Driven Architecture</h1>
     <p class="lead">Segments react in hours; Data Actions react to individual changes in near real time. This level explains what Data Actions are, which targets they support, how they hand off to Platform Events and Salesforce Flow, and how to make the whole chain reliable with idempotency, retries and monitoring. You will design and test three Asset Management 360 actions.</p>
   </header>
+  <aside class="callout example watch"><p class="callout-t">Watch it before you read it</p><ul><li><a href="#d4">Demo: Activate & Act</a>: watch the Data Action, Platform Event and Flow configured and tested.</li></ul></aside>
 
   <aside class="callout warn"><p class="callout-t">The one rule to remember</p><p>A Data Action does <b>not</b> create or update arbitrary Salesforce records. It <b>publishes an event</b> to a supported target: a Salesforce Platform Event, a webhook, Marketing Cloud Engagement or Amazon Kinesis. Something on the receiving side, such as a Flow, Apex trigger, middleware or a journey, decides what to do. In AM360, a <b>platform event-triggered Flow</b> creates the Task or escalates the Case.</p></aside>
 

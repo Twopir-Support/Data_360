@@ -4,6 +4,7 @@
     <h1>Identity Resolution</h1>
     <p class="lead">Identity resolution is how Data 360 (formerly Data Cloud) decides that several source records describe the same person. In this chapter we start with the basic idea and work up to architect-level ruleset design. You will configure a ruleset that turns John Smith's three separate records in BigQuery, Sales Cloud and Marketing Cloud Engagement into one Unified Individual. You will also learn how to stop an institutional investor being merged with one of its employees.</p>
   </header>
+  <aside class="callout example watch"><p class="callout-t">Watch it before you read it</p><ul><li><a href="#d2">Demo: Model & Unify</a>: watch the AM36 ruleset being configured and John Smith’s three records unifying in Profile Explorer.</li></ul></aside>
 
   <h2 id="l5-basics">1. The idea in plain language</h2>
   <p>Every system your company uses keeps its own copy of a customer. Each copy has its own ID. The investment platform calls John Smith <code>INV-000123</code>. Sales Cloud calls him Contact <code>003Wx000004JsMiAAK</code>, and Marketing Cloud Engagement (MCE) calls him Subscriber Key <code>MC-SK-104577</code>. None of these systems knows about the others, so without help a relationship manager sees three partial people instead of one investor.</p>
