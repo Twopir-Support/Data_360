@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEF Data 360 and Agentforce BRD</title>
+<meta name="claude:search" content="A draft business requirements document for unified financial advisor intelligence using Salesforce Data 360 and Agentforce. Readers scroll numbered sections covering business background, five use cases, data and source system assessments, Agentforce and Data 360 requirements, governance, prioritisation and stakeholder questions. Styled like a transit map, with a metro-line diagram of data sources feeding an advisor lifecycle and colour-coded evidence labels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: formal consulting BRD; conclusion first, calm, every caveat kept.
+   IDEA: a transit map – data sources are lines, the advisor lifecycle is the main line, sections are stations.
+   PICTURE: metro diagram of four source lines converging on Data 360, feeding Agentforce, over the lifecycle line.
+   COLOUR and TYPE: white / night ground, metro red, blue, amber, green and black; Figtree 800 headings, Figtree body.
+   LAYOUT: title and statement, full-width map, metro-style section rail, then one column of sections up to 1240px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e8ecf2);--mute:light-dark(#555d6b,#9ea7b6);--line:light-dark(#e2e5ea,#272e39);--panel:light-dark(#f4f6f9,#151a22);--red:light-dark(#e6261f,#ff5a52);--blue:light-dark(#0a5cff,#6b97ff);--amber:#ffb400;--green:light-dark(#00804a,#35c985)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1340px;margin:0 auto}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+h1,h2,h3,h4{font-weight:800;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);letter-spacing:-.01em;max-width:22ch}
+h2{font-size:clamp(26px,3vw,34px);display:flex;align-items:center;gap:14px}
+h3{font-size:21px;margin:30px 0 10px}h4{font-size:17px;margin:0 0 8px}
+p,li{max-width:78ch}ul,ol{padding-left:1.3em}li{margin:4px 0}
+header .sub{color:var(--mute);font-weight:600;margin:12px 0 22px}
+.lede{font-size:clamp(18px,2vw,21px);line-height:1.5;font-weight:600;max-width:70ch}
+.no{flex:none;width:46px;height:46px;border-radius:50%;border:5px solid var(--red);display:grid;place-items:center;font-size:17px;background:var(--bg)}
+.pt{color:var(--mute);font-size:18px;margin:10px 0 18px}
+.hero{margin:26px 0 0}.hero svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+.ln{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}.dash{stroke:var(--mute);stroke-width:2.5}
+.s-blue{stroke:var(--blue)}.s-amber{stroke:var(--amber)}.s-green{stroke:var(--green)}.s-ink{stroke:var(--ink)}.s-red{stroke:var(--red)}
+.term{fill:var(--bg);stroke-width:4}.stn{fill:var(--bg);stroke:var(--ink);stroke-width:5}
+.hub{fill:var(--bg);stroke:var(--ink);stroke-width:5}.agent{fill:var(--ink)}
+svg text{fill:currentColor;font-family:Figtree,sans-serif}.lbl{font-size:15px;font-weight:600}.sm{font-size:13px}.big{font-size:21px;font-weight:800}.inv{fill:var(--bg)}
+.toc{display:flex;gap:6px;padding:12px max(5vw,16px);border-block:1px solid var(--line);background:var(--bg);position:relative}
+.toc a{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:22px;border:2px solid var(--line);white-space:nowrap;min-height:40px;display:flex;align-items:center}
+.toc a:hover,.toc a:focus-visible{border-color:var(--red);outline:none}
+@media(min-width:900px){.toc{position:sticky;top:0;z-index:5}}
+.tag{display:inline-block;font-size:12px;font-weight:800;line-height:1.3;padding:2px 8px;border-radius:12px;margin-right:4px;white-space:nowrap;vertical-align:1px}
+.t-K{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)}
+.t-A{background:color-mix(in srgb,var(--amber) 32%,transparent);color:var(--ink)}
+.t-R{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.t-V{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.t-C{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.rid{font-size:13px;margin-right:4px;white-space:nowrap}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.legend p{margin:6px 0 0;font-size:14.5px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px;margin:16px 0}
+.card{background:var(--panel);border-radius:14px;padding:18px 20px}.card p{margin:4px 0}
+.src dl{margin:10px 0 0}.src dt{font-weight:800;font-size:14px;margin-top:10px}.src dd{margin:2px 0 0}.st{font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th{text-align:left;font-size:13.5px;color:var(--mute);font-weight:800;border-bottom:2px solid var(--ink);padding:8px 10px;vertical-align:bottom}
+td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv td:first-child{font-weight:800;width:15em}
+.wide .dm{min-width:1500px;font-size:14px}
+.prio{min-width:900px}
+.ucnav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.ucnav a{color:var(--ink);font-weight:700;font-size:14px;padding:8px 14px;border-radius:22px;background:var(--panel);text-decoration:none;min-height:40px;display:flex;align-items:center}
+.ucnav a:focus-visible{outline:3px solid var(--red)}
+.uc{border-top:5px solid var(--ink);margin-top:40px;padding-top:6px}
+.uc h3{display:flex;gap:12px;align-items:center;font-size:25px}
+.chip{background:var(--ink);color:var(--bg);font-size:14px;padding:4px 12px;border-radius:16px;flex:none}
+.ucgrid{display:grid;grid-template-columns:15em minmax(0,1fr);margin:16px 0}
+.ucgrid .f{display:contents}
+.ucgrid dt,.ucgrid dd{border-bottom:1px solid var(--line);padding:10px 12px 10px 0;margin:0}
+.ucgrid dt{font-weight:800;font-size:14.5px}.ucgrid dd p{margin:0}.ucgrid dd ul,.ucgrid dd ol{margin:0}
+.scen{background:var(--panel);border-radius:14px;padding:18px 20px;margin-top:10px}
+.mm{margin:22px 0}.mmbox{background:var(--panel);border-radius:14px;padding:16px;overflow-x:auto}
+.mmbox pre{margin:0;font-size:13px;white-space:pre-wrap}.mmbox svg{max-width:100%;height:auto;display:block;margin:auto}
+button.copy{font:600 13px Figtree,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:6px 12px;min-height:36px;cursor:pointer;margin-left:6px}
+button.copy:focus-visible{outline:3px solid var(--red)}
+.pill{font-size:13px;font-weight:800;padding:3px 10px;border-radius:12px;white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.pill.open{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.pill.prop{background:color-mix(in srgb,var(--amber) 32%,transparent)}
+.verdict{background:var(--panel);border-radius:14px;padding:16px 20px;max-width:none;font-size:17px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:760px){.ucgrid{grid-template-columns:1fr}.ucgrid dt{border:0;padding-bottom:0;color:var(--mute)}}
+@media(max-width:600px){table{font-size:13px}.wide .dm,.prio{min-width:0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:800;color:var(--mute)}.stack td:empty{display:none}.kv td:first-child{width:auto}.no{width:38px;height:38px;border-width:4px;font-size:15px}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band">
+<h1>AEF – Unified Financial Advisor Intelligence</h1>
+<p class="sub">Business Requirements Document · Salesforce Data 360 and Agentforce · Version 0.1, draft for review · Twopir Consulting · 9 December 2026</p>
+{{EXEC}}
+{{HERO}}
+</header>
+{{NAV}}
+<main>{{BODY}}</main>
+<footer class="band">Prepared by Twopir Consulting for internal review with Gopal Maheshwari and Ganesh, and later validation with AEF stakeholders. Scenario names and figures are fictional and illustrative. Stage 1 (business requirements) only; no architecture or implementation decisions are made in this document.</footer>
+{{MSRC}}
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+{
+  const src = k => (document.getElementById('src-' + k) || {}).textContent || '';
+  const pres = [...document.querySelectorAll('pre.mermaid')];
+  for (const p of pres) p.textContent = src(p.id.slice(3));
+  const attr = document.documentElement.dataset.theme;
+  const dark = attr ? attr === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  if (window.mermaid) {
+    try {
+      mermaid.initialize({startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral', fontFamily: 'Figtree, sans-serif', flowchart: {htmlLabels: true, curve: 'basis'}});
+      mermaid.run({nodes: pres}).catch(() => {});
+    } catch (e) {}
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button.copy');
+    if (!b) return;
+    const text = src(b.dataset.src);
+    const done = ok => { b.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { b.textContent = 'Copy Mermaid source'; }, 1600); };
+    try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+  });
+}
+</script>
+</body>
+</html>
