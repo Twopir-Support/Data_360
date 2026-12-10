@@ -2,8 +2,10 @@
 
 DOC_INFO = [
     ("Document title", "AEF – Unified Financial Advisor Intelligence using Salesforce Data 360 and Agentforce: Business Requirements Document (BRD)"),
-    ("Version", "0.1 (first draft)"),
-    ("Date", "9 December 2026"),
+    ("Version", "0.2 (draft with UI requirements)"),
+    ("Date", "10 December 2026"),
+    ("Change in 0.2", "Added Section 7A, UI and user experience requirements, with illustrative mockups inspired by the Salesforce Data 360 demonstration Gopal referenced; updated each use case's expected user experience, scope, questions, risks, next steps and readiness checklist."),
+    ("UI reference", "Salesforce Data 360 marketing page (salesforce.com/in/marketing/data) and six screenshots from the Data 360 demo video supplied by the Twopir team."),
     ("Prepared by", "Twopir Consulting"),
     ("Business context", "AEF – investment product distribution through financial firms and financial advisors"),
     ("Document status", "Draft for review. Not approved. Not a specification for build."),

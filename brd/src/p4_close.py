@@ -28,6 +28,7 @@ SECURITY = [
     "SEC-10 [R] External system authentication uses named service accounts or OAuth with least privilege and secret rotation.",
     "SEC-11 [R] Warehouse access is limited to approved views; no broad schema access.",
     "SEC-12 [R] Internal sales information is kept separate from anything shown to external advisors on the Gateway; no internal insight is exposed externally.",
+    "SEC-14 [R] Custom UI components check the user's record access, field-level security and Data 360 permissions before showing any value.",
     "SEC-13 [C] The Einstein Trust Layer settings (data masking, zero data retention with model providers) are reviewed with AEF security before agent use.",
 ]
 SEC_QUESTIONS = [
@@ -91,6 +92,7 @@ LISTS = {
     "Agent answers exceed user permissions if Data 360 access is not designed carefully.",
     "Low adoption if recommendations are not trusted.",
     "Licence cost or consumption exceeds expectations.",
+    "A demo-style custom UI raises build and maintenance effort, and looks better than the underlying data quality supports.",
 ],
 "Constraints": [
     "No AEF production data is used for the demonstration; synthetic data only.",
@@ -120,6 +122,7 @@ QUESTIONS = {
     "How is the existing Next Best Action implemented, and what inputs does it use?",
     "What data quality issues are already known (duplicates, missing identifiers)?",
     "Which use cases look feasible for a demonstration with synthetic data, and which need real integrations first?",
+    "Can the Section 7A screens be built on standard Lightning pages with custom components, and how should they read Data 360 data quickly and securely?",
 ],
 "C. AEF IT and Salesforce administration": [
     "Object API names and relationships for Account, Contact, Opportunity, Donor Application Fund, Donor Fund and Investment Account.",
@@ -154,10 +157,10 @@ SCORES = {
     "UC-05": ([4, 4, 4, 3, 3], "Mostly Salesforce data; valuable but least dependent on Data 360, so weaker as a Data 360 showcase."),
 }
 
-IN_SCOPE = ["AEF advisor-centric business requirements", "Five proposed business use cases", "Source system assessment", "Data requirements", "Data 360 business capabilities", "Agentforce business requirements", "Existing Salesforce capability reuse", "Security and governance requirements", "Business KPIs", "Stakeholder validation questions"]
-OUT_SCOPE = ["Actual Salesforce configuration", "Data 360 ingestion configuration", "Data model object creation", "Identity resolution rule implementation", "Snowflake integration development", "Gateway integration development", "Apex and Flow development", "Agentforce implementation", "Production deployment", "Marketing Cloud Next implementation", "Retail investor Customer 360"]
+IN_SCOPE = ["AEF advisor-centric business requirements", "Five proposed business use cases", "Source system assessment", "Data requirements", "Data 360 business capabilities", "Agentforce business requirements", "Existing Salesforce capability reuse", "Security and governance requirements", "Business KPIs", "Stakeholder validation questions", "UI and user experience requirements with illustrative mockups"]
+OUT_SCOPE = ["Actual Salesforce configuration", "Data 360 ingestion configuration", "Data model object creation", "Identity resolution rule implementation", "Snowflake integration development", "Gateway integration development", "Apex and Flow development", "Agentforce implementation", "Production deployment", "Marketing Cloud Next implementation", "Building Lightning pages, custom components and dashboards", "Retail investor Customer 360"]
 
-NEXT_STEPS = ["Review this document with Gopal.", "Review technical assumptions with Ganesh.", "Validate business requirements with AEF stakeholders.", "Obtain the relevant Salesforce data model information.", "Confirm available external systems and datasets.", "Finalise the use cases.", "Proceed to solution architecture.", "Design Data 360 data ingestion and modelling.", "Design Agentforce capabilities.", "Prepare synthetic data and demonstration scenarios.", "Implement and test the solution."]
+NEXT_STEPS = ["Review this document with Gopal.", "Walk Gopal and two or three representatives through the Section 7A mockups and agree the UI direction.", "Review technical assumptions with Ganesh.", "Validate business requirements with AEF stakeholders.", "Obtain the relevant Salesforce data model information.", "Confirm available external systems and datasets.", "Finalise the use cases.", "Proceed to solution architecture.", "Design Data 360 data ingestion and modelling.", "Design Agentforce capabilities.", "Prepare synthetic data and demonstration scenarios.", "Implement and test the solution."]
 
 TOP10 = [
     "Which business outcome should this initiative move first: activation, distribution growth, conversion or representative productivity?",
@@ -182,6 +185,7 @@ GANESH_INFO = [
     "Gateway technology, event logging and identifier strategy.",
     "Known data quality issues and duplicate rates.",
     "Feasibility view on each use case for a synthetic-data demonstration.",
+    "Feasibility and effort of the Section 7A UI: custom Lightning Web Components, Data 360 enrichments, dashboard tooling and the existing NBA component.",
     "Licensing and environment constraints for Data 360 and Agentforce.",
 ]
 
@@ -208,5 +212,7 @@ CHECKLIST = [
     ("Business definitions agreed (contribution, potential, stalled)", "Open", "Section 16A and D."),
     ("Security and AI governance requirements confirmed", "Open", "Section 14 questions."),
     ("Licensing and environment confirmed", "Open", "Data 360 and Agentforce."),
+    ("UI direction agreed (Section 7A mockups)", "Proposed", "Awaiting Gopal and representative feedback."),
+    ("UI build approach reviewed (custom components vs standard)", "Open", "Ganesh to assess effort and performance."),
     ("First demonstration scenario agreed", "Proposed", "Awaiting Gopal's approval."),
 ]

@@ -6,6 +6,7 @@ from p1_intro import *
 from p2_usecases import *
 from p3_data import *
 from p4_close import *
+from p5_ui import *
 
 TAGS = {k: (k, n) for k, n, _ in LABELS}
 
@@ -110,7 +111,7 @@ def uc_block(u):
     rows = []
     rows.append(f'<div class="f"><dt>Use case ID</dt><dd>{u["id"]}</dd></div><div class="f"><dt>Use case name</dt><dd>{u["name"]}</dd></div>')
     for k, label in FIELDS:
-        v = u[k]
+        v = UX_OVERRIDE[u["id"]] if k == "ux" else u[k]
         dd = ul(v, k == "workflow") if isinstance(v, list) else f"<p>{t(v)}</p>"
         rows.append(f'<div class="f"><dt>{label}</dt><dd>{dd}</dd></div>')
     extra = mm("uc4", UC4_FLOW, "UC-04 decision flow. Field names and actions are [K] from the existing project and [V] for current build status.") if u["id"] == "UC-04" else ""
@@ -136,6 +137,8 @@ def build():
     ucnav = '<nav class="ucnav">' + "".join(f'<a href="#{u["id"].lower()}">{u["id"]} {u["short"]}</a>' for u in USE_CASES) + "</nav>"
     S.append(section(7, "s7", "Detailed business use cases", "Five candidate use cases, each with workflow, data, rules, contributions, metrics, risks, questions and a scenario.",
         ucnav + "".join(uc_block(u) for u in USE_CASES)))
+    S.append(section("7A", "s7a", "UI and user experience requirements", "Adopt the Salesforce Data 360 demo's layout patterns, filled with AEF advisor content and kept explainable, sourced and permission-aware.",
+        ui_section_body(t, ul, table)))
     S.append(section(8, "s8", "Data requirements", "Sixteen data domains; most outside Salesforce are still to be validated. No field names are invented.",
         '<div class="scroll wide">' + table(DATA_COLS, DATA_MATRIX, "stack dm") + "</div>"))
     srcs = "".join(f'<div class="card src"><h4>{s["name"]}</h4><p class="st">{t(s["status"])}</p><dl>' +
@@ -184,7 +187,7 @@ def build():
         '<p class="verdict">[C] <strong>Verdict:</strong> the BRD is ready for internal review and stakeholder validation. It is <strong>not yet ready for architecture design</strong>: the data model, source systems, identifiers and business definitions marked Open must be confirmed first. Stage 1 stops here pending review and approval.</p>'))
 
     nav = '<nav class="toc scroll" aria-label="Sections">' + "".join(
-        f'<a href="#{sid}">{lab}</a>' for sid, lab in [("s1", "1 Info"), ("s2", "2 Summary"), ("s3", "3 Background"), ("s4", "4 Current state"), ("s5", "5 Challenges"), ("s6", "6 Vision"), ("s7", "7 Use cases"), ("s8", "8 Data"), ("s9", "9 Sources"), ("s10", "10 Agentforce"), ("s11", "11 Data 360"), ("s12", "12 Reuse"), ("s13", "13 KPIs"), ("s14", "14 Security"), ("s15", "15 Assumptions"), ("s16", "16 Questions"), ("s17", "17 Priority"), ("s18", "18 Scope"), ("s19", "19 Next steps"), ("summary", "Review summary")]) + "</nav>"
+        f'<a href="#{sid}">{lab}</a>' for sid, lab in [("s1", "1 Info"), ("s2", "2 Summary"), ("s3", "3 Background"), ("s4", "4 Current state"), ("s5", "5 Challenges"), ("s6", "6 Vision"), ("s7", "7 Use cases"), ("s7a", "7A UI"), ("s8", "8 Data"), ("s9", "9 Sources"), ("s10", "10 Agentforce"), ("s11", "11 Data 360"), ("s12", "12 Reuse"), ("s13", "13 KPIs"), ("s14", "14 Security"), ("s15", "15 Assumptions"), ("s16", "16 Questions"), ("s17", "17 Priority"), ("s18", "18 Scope"), ("s19", "19 Next steps"), ("summary", "Review summary")]) + "</nav>"
     srcs_js = "".join(f'<script type="text/plain" id="src-{k}">{v}</script>' for k, v in MERMAID.items())
     tpl = (pathlib.Path(__file__).parent / "template.html").read_text()
     out = (tpl.replace("{{EXEC}}", t(EXEC_STATEMENT)).replace("{{HERO}}", hero()).replace("{{NAV}}", nav)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AEF Data 360 and Agentforce BRD</title>
-<meta name="claude:search" content="A draft business requirements document for unified financial advisor intelligence using Salesforce Data 360 and Agentforce. Readers scroll numbered sections covering business background, five use cases, data and source system assessments, Agentforce and Data 360 requirements, governance, prioritisation and stakeholder questions. Styled like a transit map, with a metro-line diagram of data sources feeding an advisor lifecycle and colour-coded evidence labels.">
+<meta name="claude:search" content="A draft business requirements document for unified financial advisor intelligence using Salesforce Data 360 and Agentforce. Readers scroll numbered sections covering business background, five use cases, data and source system assessments, Agentforce and Data 360 requirements, governance, prioritisation and stakeholder questions. Styled like a transit map, with a metro-line diagram of data sources feeding an advisor lifecycle, colour-coded evidence labels, and clickable Salesforce-style screen mockups for an advisor profile page, a daily priority list and a manager dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -79,13 +79,65 @@ button.copy:focus-visible{outline:3px solid var(--red)}
 .pill.open{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .pill.prop{background:color-mix(in srgb,var(--amber) 32%,transparent)}
 .verdict{background:var(--panel);border-radius:14px;padding:16px 20px;max-width:none;font-size:17px}
+
+/* Mockups (Section 7A): Salesforce-like frame, scoped under .mk */
+.mk-lbl{font-size:14px;color:var(--mute);margin:6px 0 0}
+.mk{--sb:light-dark(#ffffff,#151a22);--sk:light-dark(#f3f3f3,#0b0e13);--sl:light-dark(#0b5cab,#78b0fd);border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--sk);font-size:14px;line-height:1.45;margin:14px 0 22px}
+.mk p,.mk li{max-width:none}.mk p{margin:4px 0}.mk button{font:600 13px Figtree,sans-serif;color:var(--ink);background:var(--sb);border:1px solid var(--line);border-radius:16px;padding:6px 12px;min-height:36px;cursor:pointer}
+.mk button:focus-visible{outline:3px solid var(--sl);outline-offset:1px}
+.mk-top{display:flex;align-items:center;gap:18px;padding:10px 16px;background:var(--sb);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mk-app{font-weight:800;font-size:16px}.mk-tabs{display:flex;gap:16px;color:var(--mute);font-size:13px;flex-wrap:wrap}.mk-tabs b{color:var(--sl);border-bottom:2px solid var(--sl)}
+.mk-rec{padding:12px 16px;background:var(--sb);border-bottom:1px solid var(--line)}.mk-rec small{color:var(--mute)}.mk-rec h5{margin:0;font-size:22px;font-weight:800}
+.mk-hl{display:flex;flex-wrap:wrap;gap:8px 30px;margin:8px 0 4px;font-size:13.5px}.mk-hl span{color:var(--mute);display:block;font-size:12px}
+.mk-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px}
+@media(max-width:960px){.mk-body{grid-template-columns:1fr}}
+.mk-hero{background:linear-gradient(120deg,#032d60,#0b5cab 65%,#1b96ff);color:#fff;border-radius:14px;padding:18px;display:flex;gap:14px;align-items:flex-start}
+.mk-av{flex:none;width:54px;height:54px;border-radius:50%;border:2px solid #ffffff99;display:grid;place-items:center;font-weight:800;font-size:18px;background:#ffffff26}
+.mk-hero h6{margin:0;font-size:20px;font-weight:800}.mk-sub{font-size:13px;opacity:.9}
+.mk-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.mk-chip{background:#ffffff21;border:1px solid #ffffff47;border-radius:12px;padding:3px 9px;font-size:12px;font-weight:600}.mk-chip.flag{background:#ba0517;border-color:#ba0517}
+.mk-why{display:flex;gap:16px;margin-top:12px;border-radius:12px;padding:14px;background:light-dark(#fdeceb,#2b1517);border:1px solid light-dark(#f4b6b0,#5c2a2a)}
+.mk-urg{flex:none;text-align:center;color:light-dark(#ba0517,#ff8a80)}.mk-urg b{display:block;font-size:22px}.mk-urg span{font-size:12px}
+.mk-whyh{font-weight:800;font-size:15px}.mk-sig{margin:6px 0;padding-left:1.1em}.mk-sig li{margin:2px 0}.mk-act{font-weight:700}
+.mk-src{font-style:normal;font-size:11.5px;color:var(--mute);background:var(--sk);border-radius:8px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.mk-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.mk-tile{background:light-dark(#eaf5fe,#13263b);border-radius:12px;padding:12px}.mk-tile span,.mk-tile small{display:block;font-size:12px;color:var(--mute)}.mk-tile b{display:block;font-size:24px;margin:2px 0}
+.mk-card{background:var(--sb);border-radius:14px;padding:14px;margin-top:12px;border:1px solid var(--line)}.mk-rail .mk-card:first-child{margin-top:0}
+.mk-ch{font-weight:800;font-size:14.5px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mk-tabbar{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:-4px 0 12px;overflow-x:auto}
+.mk .mk-tabbar button{border:0;border-radius:0;background:none;border-bottom:3px solid transparent;color:var(--mute);flex:none}
+.mk .mk-tabbar button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--sl)}
+.mk-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}.mk-dl>div{padding:8px 10px;border-radius:10px;background:var(--sk)}.mk-dl span{display:block;font-size:12px;color:var(--mute)}
+.mk-dl .mk-conf{background:light-dark(#fff4d6,#2e2510)}
+.mk-step{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0 0 10px}.mk-step li{flex:1 1 120px;background:var(--sk);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--mute)}.mk-step b{display:block;font-size:20px;color:var(--ink)}
+.mk-t{font-size:13.5px;margin:0}.mk-t th{border-bottom-width:1px}
+.mk-p{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.mk-p.ok{background:light-dark(#dff4e6,#123323);color:light-dark(#056a35,#7fdca6)}.mk-p.bad{background:light-dark(#fde2e0,#3a1716);color:light-dark(#ba0517,#ff8a80)}
+.mk-p.warn{background:light-dark(#fff0c2,#3a2e0e);color:light-dark(#7a4b00,#ffcf66)}.mk-p.info{background:light-dark(#e1efff,#13263b);color:var(--sl)}.mk-p.mute{background:var(--sk);color:var(--mute)}
+.mk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}.mk-stats div{background:var(--sk);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mute)}.mk-stats b{display:block;font-size:20px;color:var(--ink)}
+.mk-filt{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.mk .mk-filt button[aria-pressed=true]{background:var(--sl);color:#fff;border-color:var(--sl)}
+.mk-tl{list-style:none;padding:0;margin:0}.mk-tl li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.mk-tl li>span:not(.mk-p){grid-column:1;font-size:12.5px;color:var(--mute)}.mk-tl b{grid-column:1}.mk-tl .mk-p{grid-column:2;grid-row:1}.mk-tl time{grid-column:3;grid-row:1;font-size:12px;color:var(--mute);white-space:nowrap}
+.mk-bars{display:flex;align-items:flex-end;gap:14px;height:140px;padding:6px 4px 0;border-bottom:1px solid var(--line)}.mk-bars div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.mk-bars i{display:block;width:100%;max-width:56px;background:var(--sl);border-radius:6px 6px 0 0}.mk-bars span{font-size:12px;color:var(--mute)}
+.mk-note{font-size:12.5px;color:var(--mute)}
+.mk-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mk-nbas{font-weight:700;color:var(--sl);min-height:1.2em}
+.mk-ans{margin-top:10px;padding:10px;border-radius:10px;background:var(--sk);font-size:13px}
+.mk-mini{list-style:none;padding:0;margin:0}.mk-mini li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.mk-list{list-style:none;margin:0;padding:8px 14px 14px}.mk-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--sb);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px}
+.mk-list li span:not(.mk-p):not(.mk-btns){font-size:13px;color:var(--mute)}.mk-list .mk-btns{margin:0}.mk-rank{width:30px;height:30px;border-radius:50%;background:var(--sk);display:grid;place-items:center}
+@media(max-width:640px){.mk-list li{grid-template-columns:auto minmax(0,1fr)}.mk-list li>.mk-p,.mk-list li>.mk-btns{grid-column:2}}
+.mk-dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:14px}.mk-dash .mk-card{margin:0}.mk-wide{grid-column:1/-1}
+.mk-big{font-size:30px;font-weight:800}.mk-spk{display:block;width:100%;height:52px;margin:8px 0}.mk-spk polyline{fill:none;stroke:var(--sl);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.mk-seg{display:grid;grid-template-columns:90px minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:13px}.mk-seg div{display:flex;height:18px;border-radius:6px;overflow:hidden}
+.mk-seg i,.mk-key i{display:block}.mk-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 12px}.mk-key{font-size:12.5px;color:var(--mute)}
+.mk i.a{background:#0b5cab}.mk i.b{background:#2fa36b}.mk i.c{background:#e8a000}.mk i.d{background:#9aa3b2}
+.mk-fun div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;background:light-dark(#e1efff,#13263b);border-radius:8px;padding:8px 12px;margin:6px 0;font-size:13px;min-width:min(100%,230px)}.mk-fun em{font-style:normal;color:light-dark(#ba0517,#ff8a80);font-weight:700;font-size:12px}
 footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 @media(max-width:760px){.ucgrid{grid-template-columns:1fr}.ucgrid dt{border:0;padding-bottom:0;color:var(--mute)}}
 @media(max-width:600px){table{font-size:13px}.wide .dm,.prio{min-width:0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:800;color:var(--mute)}.stack td:empty{display:none}.kv td:first-child{width:auto}.no{width:38px;height:38px;border-width:4px;font-size:15px}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="band">
 <h1>AEF – Unified Financial Advisor Intelligence</h1>
-<p class="sub">Business Requirements Document · Salesforce Data 360 and Agentforce · Version 0.1, draft for review · Twopir Consulting · 9 December 2026</p>
+<p class="sub">Business Requirements Document · Salesforce Data 360 and Agentforce · Version 0.2, draft for review · Twopir Consulting · 10 December 2026</p>
 {{EXEC}}
 {{HERO}}
 </header>
@@ -113,6 +165,19 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
     const text = src(b.dataset.src);
     const done = ok => { b.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { b.textContent = 'Copy Mermaid source'; }, 1600); };
     try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+  });
+  document.addEventListener('click', e => {
+    const mk = e.target.closest('.mk'); if (!mk) return;
+    const tb = e.target.closest('[data-tab]');
+    if (tb) { mk.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b === tb))); mk.querySelectorAll('.mk-pane').forEach(p => { p.hidden = p.dataset.pane !== tb.dataset.tab; }); }
+    const ch = e.target.closest('[data-ch]');
+    if (ch) { const pane = ch.closest('.mk-pane'); pane.querySelectorAll('[data-ch]').forEach(b => b.setAttribute('aria-pressed', String(b === ch))); pane.querySelectorAll('.mk-tl li').forEach(li => { li.hidden = ch.dataset.ch !== 'all' && li.dataset.c !== ch.dataset.ch; }); }
+    const nb = e.target.closest('[data-nba]');
+    if (nb) { const msg = {acc: 'Accepted – a call task would be created by the existing Flow (mockup).', rej: 'Rejected – a reason would be requested and logged (mockup).', snz: 'Snoozed for 7 days unless a new signal arrives (mockup).'}; nb.closest('.mk-nba').querySelector('.mk-nbas').textContent = msg[nb.dataset.nba]; }
+    const ask = e.target.closest('[data-ask]');
+    if (ask) { mk.querySelectorAll('.mk-ans').forEach(a => { a.hidden = a.dataset.ans !== ask.dataset.ask; }); }
+    const fl = e.target.closest('.mk-rec .mk-filt button');
+    if (fl) { fl.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === fl))); }
   });
 }
 </script>
