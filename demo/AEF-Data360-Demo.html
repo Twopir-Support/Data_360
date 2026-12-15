@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEF Data 360 demo</title>
+<meta name="claude:search" content="Interactive Salesforce Lightning demo org for advisor intelligence on Data 360 and Agentforce. Every advisor, firm, opportunity, donor application and Donor Fund opens its own record page; list views, standard reports, a Lightning dashboard, a Data Cloud app and a docked Agentforce assistant. A guided walkthrough covers five use cases: Advisor 360, performance, engagement, Next Best Action and pipeline. Sample data.">
+<style>
+/* VOICE a live client walkthrough of a configured Salesforce org; it must read as the real product
+   IDEA Lightning Experience itself: global header, app nav, record pages per record, list views, reports, dashboards, Data Cloud, docked Agentforce
+   PICTURE each screen is the org screen; a dark walkthrough bar narrates five use cases like a presenter
+   COLOUR Lightning palette: white surfaces on #eef1f6 page band, brand #0176d3, standard object icon colours, Agentforce indigo-violet
+   TYPE system UI stack as Lightning uses (Salesforce Sans fallback)
+   LAYOUT sticky header + nav; record pages main column + 360px rail; Agentforce docks right at 400px; stacks below 1000px */
+:root{color-scheme:light;
+--page:#eef1f6;--band:#cfdcef;--sf:#fff;--sf2:#f8f9fb;--sunk:#f3f3f3;--bd:#dddbda;--bd2:#e5e5e5;--tx:#181818;--tx2:#5c5c5c;--tx3:#747474;
+--br:#0176d3;--brd:#014486;--ln:#0b5cab;--ok:#2e844a;--okb:#e8f6ec;--wn:#8c4b02;--wnb:#fef1dc;--er:#ba0517;--erb:#fdecea;--ai:#5a1ba9;--aib:#f3edfc;--aig:linear-gradient(135deg,#0176d3,#7526e3);
+--path:#ecebea;--pdone:#3ba755;--pcur:#014486;--sh:0 2px 2px rgba(0,0,0,.08)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--page);color:var(--tx);font:13px/1.45 "Salesforce Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip;padding-bottom:96px}
+a{color:var(--ln);text-decoration:none}a:hover{text-decoration:underline}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--br);outline-offset:2px}
+.banner{background:#3a49da;color:#fff;font-size:12px;text-align:center;padding:3px 8px}
+@media(max-width:760px){.banner .long{display:none}}
+.chrome{position:sticky;top:0;z-index:50}
+.gh{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;background:var(--sf);border-bottom:1px solid var(--bd2)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap}
+.logo i{display:grid;place-items:center;width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#014486,#0176d3);color:#fff;font-style:normal;font-size:11px}
+.search{flex:1;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--bd);border-radius:16px;color:var(--tx3)}
+.search input{border:0;background:transparent;flex:1;outline:none;color:var(--tx)}
+.ghi{display:flex;gap:4px;align-items:center}
+.ib{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:0;background:none;cursor:pointer;color:var(--tx2);position:relative;flex:none}
+.ib:hover{background:var(--sf2)}.ib svg{width:18px;height:18px;fill:currentColor}
+.afb{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 4px;border:1px solid var(--bd);border-radius:16px;background:var(--sf);cursor:pointer;font-weight:600;color:var(--ai);flex:none;margin:0 4px}
+.afb:hover{background:var(--aib)}.afb[aria-pressed="true"]{background:var(--aib);border-color:#b48ae8}
+.afi{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--aig);flex:none}.afi svg{width:14px;height:14px;fill:#fff}
+@media(max-width:1060px){.afb .t{display:none}.afb{padding:0 4px}}
+.dot{position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--er)}
+.av{width:30px;height:30px;border-radius:50%;background:#7f8de1;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.nav{display:flex;align-items:stretch;height:40px;background:var(--sf);border-bottom:3px solid var(--br);box-shadow:var(--sh);overflow-x:auto;scrollbar-width:none}
+.nav>*{flex:none}
+.nav .app{display:flex;align-items:center;gap:10px;padding:0 16px 0 10px;font-size:16px;white-space:nowrap;border-right:1px solid var(--bd2);background:none;border-top:0;border-bottom:0;border-left:0;cursor:pointer}
+.waf{display:grid;grid-template-columns:repeat(3,4px);gap:2px}.waf b{width:4px;height:4px;border-radius:50%;background:var(--tx2)}
+.nav a{display:flex;align-items:center;gap:4px;padding:0 12px;color:var(--tx);white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-3px}
+.nav a:hover{background:var(--sf2);text-decoration:none}.nav a.on{border-bottom-color:var(--brd);font-weight:600;background:var(--sf2)}
+.nav a .cv{color:var(--tx3);font-size:10px}
+.band{height:120px;background:linear-gradient(var(--band),var(--page));margin-bottom:-108px}
+main{position:relative;padding:12px 12px;max-width:1440px;margin:0 auto;transition:margin .2s}
+@media(min-width:1100px){body.ag main{margin-right:400px;margin-left:0}}
+.card{background:var(--sf);border:1px solid var(--bd2);border-radius:4px;box-shadow:var(--sh);margin-bottom:12px}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 16px 0;min-height:44px;flex-wrap:wrap}.ch h3{margin:0;font-size:14px;font-weight:700;flex:1}
+.cb{padding:12px 16px 16px}.cf{border-top:1px solid var(--bd2);padding:10px 16px;text-align:center}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;align-items:start}
+.c2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.c4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)}.c4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.c2{grid-template-columns:minmax(0,1fr)}.search{display:none}.gh{justify-content:space-between}}
+@media(max-width:420px){.c4{grid-template-columns:minmax(0,1fr)}}
+.ico{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:4px;flex:none}
+.ico svg{width:20px;height:20px;fill:#fff}.ico.sm{width:24px;height:24px;border-radius:3px}.ico.sm svg{width:15px;height:15px}.ico.lg{width:48px;height:48px;border-radius:6px}.ico.lg svg{width:30px;height:30px}
+.rh{padding:14px 16px}.rht{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.rhn{flex:1;min-width:200px}.rhn small{display:block;color:var(--tx2);font-size:12px}.rhn h1{margin:0;font-size:18px;font-weight:700;line-height:1.3}
+.btns{display:flex;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 14px;border:1px solid var(--bd);background:var(--sf);color:var(--ln);border-radius:4px;cursor:pointer;white-space:nowrap;flex:none}
+.btns .btn{border-radius:0;margin-left:-1px}.btns .btn:first-child{border-radius:4px 0 0 4px;margin-left:0}.btns .btn:last-child{border-radius:0 4px 4px 0}.btns .btn:only-child{border-radius:4px}
+.btn:hover{background:var(--sf2)}.btn.brand{background:var(--br);border-color:var(--br);color:#fff}.btn.brand:hover{background:var(--brd)}
+.btn.ai{background:var(--ai);border-color:var(--ai);color:#fff}.btn.sm{height:26px;padding:0 10px;font-size:12px}
+.hl{display:flex;flex-wrap:wrap;gap:8px 32px;margin-top:14px}.hl small{display:block;color:var(--tx2);font-size:12px}
+.path{display:flex;align-items:center;gap:8px;padding:12px 16px;flex-wrap:wrap}.path ol{flex:1;display:flex;list-style:none;margin:0;padding:0;overflow-x:auto;scrollbar-width:none;min-width:260px}
+.path li{flex:1 0 auto;height:32px;display:flex;align-items:center;justify-content:center;padding:0 18px 0 24px;background:var(--path);white-space:nowrap;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%,12px 50%);margin-right:-8px}
+.path li:first-child{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);border-radius:16px 0 0 16px;padding-left:16px}
+.path li:last-child{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,12px 50%);border-radius:0 16px 16px 0;margin-right:0}
+.path li.done{background:var(--pdone);color:#fff}.path li.cur{background:var(--pcur);color:#fff;font-weight:600}.path li.done::before{content:"✓ "}
+.tabs{display:flex;border-bottom:1px solid var(--bd);padding:0 16px;overflow-x:auto;scrollbar-width:none}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 12px 9px;cursor:pointer;white-space:nowrap;color:var(--tx2);flex:none}
+.tabs button.on{border-bottom-color:var(--br);color:var(--tx);font-weight:600}
+.st{background:var(--sf2);border-radius:4px;padding:6px 10px;font-weight:700;margin:4px 0 10px}
+.fields{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}@media(max-width:640px){.fields{grid-template-columns:1fr}}
+.f{border-bottom:1px solid var(--bd2);padding:6px 2px 7px;min-height:48px;position:relative}.f small{display:block;color:var(--tx2);font-size:12px}
+.f .pen{position:absolute;right:2px;bottom:8px;color:var(--tx3);font-size:12px;opacity:.6}
+.tw{overflow-x:auto}table.t{width:100%;border-collapse:collapse}
+.t th{background:var(--sf2);text-align:left;font-weight:600;color:var(--tx2);padding:7px 10px;border-bottom:1px solid var(--bd);white-space:nowrap;font-size:12px}
+.t td{padding:8px 10px;border-bottom:1px solid var(--bd2);vertical-align:top}.t tr:hover td{background:var(--sf2)}
+.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.t tfoot td{font-weight:700;background:var(--sf2)}
+.t tr.grp td{background:#f3f6fa;font-weight:700}
+.bdg{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--sunk);color:var(--tx2);white-space:nowrap;border:1px solid var(--bd2)}
+.bdg.ok{background:var(--okb);color:var(--ok);border-color:transparent}.bdg.wn{background:var(--wnb);color:var(--wn);border-color:transparent}
+.bdg.er{background:var(--erb);color:var(--er);border-color:transparent}.bdg.ai{background:var(--aib);color:var(--ai);border-color:transparent}
+.bdg.info{background:#e5f1fb;color:var(--brd);border-color:transparent}
+.src{display:inline-block;font-size:11px;padding:0 6px;border-radius:3px;background:var(--sunk);color:var(--tx2);border:1px solid var(--bd2);white-space:nowrap;margin-left:4px}
+.lvh{display:flex;align-items:center;gap:12px;padding:14px 16px;flex-wrap:wrap}.lvh .t1{flex:1;min-width:180px}.lvh small{color:var(--tx2);font-size:12px;display:block}.lvh h1{margin:0;font-size:18px;font-weight:700}
+.lvm{padding:0 16px 10px;color:var(--tx2);font-size:12px}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:flex;gap:10px;padding:8px 0;align-items:flex-start}.tl p{margin:0}.tl small{color:var(--tx2)}.tl .grow{flex:1}
+.metric{padding:14px 16px}.metric small{color:var(--tx2);display:block}.metric b{display:block;font-size:24px;font-weight:300;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}.metric span{font-size:12px;color:var(--tx3)}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:4px;margin-bottom:12px}
+.alert.wn{background:var(--wnb)}.alert.ok{background:var(--okb)}.alert.ai{background:var(--aib)}.alert b{display:block}
+.muted{color:var(--tx2)}.sm{font-size:12px}.mt{margin-top:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--bd);background:var(--sf);border-radius:14px;padding:3px 12px;cursor:pointer;font-size:12px;color:var(--tx2);flex:none}.chip.on{background:var(--brd);border-color:var(--brd);color:#fff}
+.chip.ag{border-color:#b48ae8;color:var(--ai)}
+.why{border:1px solid #f0b8b4;border-left:4px solid var(--er);background:var(--erb);border-radius:4px;padding:12px 16px}
+.why .u{color:var(--er);font-size:12px;font-weight:700}.why ul{margin:6px 0;padding-left:18px}
+.why.med{border-color:#f5c26b;border-left-color:#dd7a01;background:var(--wnb)}.why.med .u{color:var(--wn)}
+.why.low{border-color:var(--bd);border-left-color:var(--tx3);background:var(--sf2)}.why.low .u{color:var(--tx2)}
+.tile{border:1px solid var(--bd2);border-radius:4px;padding:10px 12px;background:var(--sf2)}.tile small{color:var(--tx2);font-size:12px}.tile b{display:block;font-size:20px;font-weight:600;white-space:nowrap}.tile span{font-size:12px;color:var(--tx2)}
+.lwc{font-size:11px;color:var(--tx3);margin-left:auto}
+.bars{display:grid;gap:8px}.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:12px}
+.bar .tr{height:16px;background:var(--sunk);border-radius:2px;overflow:hidden;display:flex}.bar .tr i{display:block;height:100%}.bar .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.comp{display:flex;gap:6px;border-bottom:1px solid var(--bd2);padding-bottom:10px;margin-bottom:6px;flex-wrap:wrap}
+.tlx{border-left:2px solid var(--bd);margin-left:11px;padding-left:16px}.tlx li{position:relative}.tlx li>.ico{position:absolute;left:-29px;top:8px}
+pre.code{background:#0b1f3a;color:#d6e4ff;border-radius:4px;padding:12px 14px;font:12px/1.55 ui-monospace,Consolas,monospace;overflow-x:auto;margin:0}
+.dash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.dash{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:640px){.dash{grid-template-columns:minmax(0,1fr)}}
+.dc{background:var(--sf);border:1px solid var(--bd2);border-radius:4px;box-shadow:var(--sh);display:flex;flex-direction:column;min-height:260px}
+.dc h4{margin:0;padding:12px 14px 4px;font-size:14px}.dc .dsub{padding:0 14px;color:var(--tx2);font-size:12px}.dc .dbody{flex:1;padding:10px 14px;display:flex;flex-direction:column;justify-content:center}
+.dc .dft{border-top:1px solid var(--bd2);padding:8px 14px;font-size:12px}
+.big{font-size:46px;font-weight:300;text-align:center;font-variant-numeric:tabular-nums}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:12px;margin:5px 0}.hbar i{display:block;height:20px;background:#1b96ff;border-radius:2px}
+.vbars{display:flex;align-items:flex-end;gap:8px;height:150px;border-bottom:1px solid var(--bd)}.vbars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--tx2)}
+.vbars i{display:block;width:100%;max-width:34px;background:#1b96ff;border-radius:2px 2px 0 0}.vbars span{margin-top:4px;text-align:center}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--tx2);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rpt-h{background:var(--sf);border:1px solid var(--bd2);border-radius:4px;padding:14px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rsum{display:flex;gap:28px;padding:10px 16px;border-bottom:1px solid var(--bd2);flex-wrap:wrap}.rsum small{display:block;color:var(--tx2);font-size:12px}.rsum b{font-size:20px;font-weight:400}
+.setup{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px}@media(max-width:760px){.setup{grid-template-columns:minmax(0,1fr)}}
+.tree a{display:block;padding:6px 10px;color:var(--tx);border-radius:3px}.tree a.on{background:#e5f1fb;font-weight:600}.tree b{display:block;padding:10px 10px 4px;font-size:12px;color:var(--tx2)}
+.flow{display:grid;grid-template-columns:minmax(0,1.1fr) 44px minmax(0,1fr) 44px minmax(0,1fr);align-items:center}
+.flow .col{display:grid;gap:8px}.flow .nd{border:1px solid var(--bd);border-radius:4px;padding:8px 10px;background:var(--sf);font-size:12px}.flow .nd b{display:block}
+.flow .ar{height:2px;background:var(--br);position:relative}.flow .ar::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:var(--br)}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}.flow .ar{height:20px;width:2px;margin:0 auto}.flow .ar::after{right:-4px;top:auto;bottom:-1px;border-left-color:transparent;border-top-color:var(--br)}}
+.conn{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.cn{border:1px solid var(--bd2);border-radius:4px;padding:14px;background:var(--sf);display:flex;gap:12px}.cn b{display:block}.cn small{color:var(--tx2);display:block}
+.agent{position:fixed;right:0;top:108px;bottom:56px;width:min(400px,100%);background:var(--sf);border-left:1px solid var(--bd);box-shadow:-6px 0 18px rgba(0,0,0,.12);z-index:60;display:flex;flex-direction:column}
+.agent header{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--bd2)}.agent header .ttl{flex:1}.agent header b{display:block;font-size:15px}.agent header small{color:var(--tx2)}
+.agent header button{background:none;border:0;font-size:18px;cursor:pointer;width:30px;height:30px;color:var(--tx2);border-radius:4px}.agent header button:hover{background:var(--sf2)}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:grid;gap:10px;align-content:start}
+.msg{max-width:94%;padding:9px 12px;border-radius:10px;font-size:13px;white-space:pre-wrap}
+.msg.u{justify-self:end;background:var(--br);color:#fff;border-bottom-right-radius:2px}.msg.a{justify-self:start;background:var(--sf2);border:1px solid var(--bd2);border-bottom-left-radius:2px}
+.msg .srcs{margin-top:6px;white-space:normal}.used{justify-self:start;font-size:12px;color:var(--ok)}.used.run{color:var(--tx2)}
+.prompts{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--bd2)}
+.prompts button{border:1px solid #b48ae8;color:var(--ai);background:var(--sf);border-radius:14px;padding:4px 10px;cursor:pointer;font-size:12px;text-align:left}
+.agin{display:flex;gap:8px;padding:10px 12px 4px}.agin input{flex:1;height:36px;border:1px solid var(--bd);border-radius:18px;padding:0 14px;font-size:16px}
+.agft{font-size:11px;color:var(--tx3);padding:0 14px 8px}
+.typing::after{content:"▍";animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.backdrop{position:fixed;inset:0;background:rgba(8,7,7,.55);z-index:96;display:grid;place-items:center;padding:16px}
+.modal{background:var(--sf);border-radius:4px;width:min(760px,100%);max-height:88vh;overflow:auto}
+.modal header{padding:16px;text-align:center;border-bottom:1px solid var(--bd2);font-size:18px}.modal .mb{padding:16px}.modal footer{padding:10px 16px;border-top:1px solid var(--bd2);background:var(--sf2);display:flex;justify-content:flex-end;gap:8px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.apps button{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--bd2);border-radius:4px;padding:12px;background:var(--sf);cursor:pointer}.apps button:hover{background:var(--sf2)}.apps small{display:block;color:var(--tx2)}
+.toast{position:fixed;left:50%;top:100px;transform:translateX(-50%);z-index:99;background:var(--ok);color:#fff;padding:10px 20px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:14px;max-width:calc(100% - 24px)}
+.guide{position:fixed;left:0;right:0;bottom:0;z-index:95;background:#032d60;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:14px;box-shadow:0 -2px 10px rgba(0,0,0,.2)}
+.guide .gs{font-size:12px;opacity:.8;white-space:nowrap}.guide .gt{flex:1}.guide .gt b{display:block;font-size:14px}.guide .gt span{display:block;font-size:12.5px;opacity:.92}
+.guide .gt b .uc{display:inline-block;background:#1b96ff;color:#fff;border-radius:3px;padding:0 6px;font-size:11px;font-weight:700;margin-right:6px;vertical-align:1px;opacity:1}
+.guide button{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:4px;height:32px;padding:0 12px;cursor:pointer;white-space:nowrap;flex:none}
+.guide button.pri{background:#fff;color:#032d60;border-color:#fff;font-weight:600}
+.guide select{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:4px;height:32px;max-width:230px}.guide select option{color:#000}
+.guide .pg{position:absolute;left:0;top:0;height:3px;background:#1b96ff;width:0}
+@media(max-width:760px){.guide{flex-wrap:wrap;gap:8px}.guide .gt{flex-basis:100%;order:-1}.guide select{flex:1}.guide .gs{display:none}body{padding-bottom:160px}}
+.fun{display:grid;gap:6px}.fr{display:grid;grid-template-columns:170px minmax(0,1fr) 44px 120px;gap:10px;align-items:center;font-size:12px}.fr .tr{height:22px;background:var(--sunk);border-radius:2px;overflow:hidden}.fr .tr i{display:block;height:100%;background:#0176d3}.fr b{text-align:right;font-variant-numeric:tabular-nums}.fr small{color:var(--tx2)}
+@media(max-width:640px){.fr{grid-template-columns:110px minmax(0,1fr) 40px}.fr small{display:none}}
+.enter{animation:fade .35s ease}@keyframes fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.enter,.typing::after{animation:none}}
+</style>
+</head>
+<body>
+<div class="chrome" id="chrome">
+ <div class="banner">Demo org · sample data<span class="long"> · advisors, firms, funds and figures are illustrative · shows the proposed AEF Advisor Intelligence solution on Salesforce Data 360 and Agentforce</span></div>
+ <div class="gh">
+  <div class="logo"><i>AEF</i></div>
+  <div class="search" role="search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search Contacts, Accounts, Donor Funds and more…" aria-label="Search"></div>
+  <div class="ghi" id="ghi"></div>
+ </div>
+ <nav class="nav" id="nav" aria-label="App navigation"></nav>
+</div>
+<div class="band"></div>
+<main id="main" tabindex="-1"></main>
+<div id="agentw"></div><div id="layer"></div>
+<div class="guide" id="guide"><span class="pg" id="pg"></span><span class="gs" id="gs"></span><div class="gt" id="gt"></div><select id="gsel" aria-label="Jump to step"></select><button type="button" data-act="prev">‹ Back</button><button type="button" data-act="voice" id="voiceb" aria-pressed="true" hidden>🔊 Voice on</button><button type="button" class="pri" data-act="play" id="playb">▶ Play</button><button type="button" data-act="next">Next ›</button></div>
+
+<script>
+{
+"use strict";
+const NARRATED=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const P={
+account:"M4 21V6l8-4 8 4v15h-6v-5h-4v5zm4-12v2h2V9zm6 0v2h2V9zm-6 4v2h2v-2zm6 0v2h2v-2z",
+contact:"M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm-8 9c0-4 3.6-7 8-7s8 3 8 7z",
+opp:"M3 8l4.5 4L12 4l4.5 8L21 8l-2 12H5z",
+report:"M4 20V11h4v9zm6 0V4h4v16zm6 0v-6h4v6z",
+dash:"M12 4a9 9 0 0 0-9 9v3h3v-3a6 6 0 0 1 12 0v3h3v-3a9 9 0 0 0-9-9zm-1 10 5-6-3 7z",
+doc:"M6 2h8l5 5v15H6zm8 1v5h5",
+fund:"M12 2l9 5v2H3V7zM5 10h3v8H5zm5.5 0h3v8h-3zM16 10h3v8h-3zM3 19h18v3H3z",
+task:"M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
+event:"M7 2v2H4v18h16V4h-3V2h-2v2H9V2zm-1 8h12v10H6z",
+call:"M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.2 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.6 1 1 0 0 1-.3 1z",
+email:"M3 5h18v14H3zm2 2v.6l7 4.6 7-4.6V7z",
+cloud:"M7 19a5 5 0 0 1-.6-10A6.5 6.5 0 0 1 18.5 9 5 5 0 0 1 18 19z",
+agent:"M12 2a1.2 1.2 0 0 1 1.2 1.2V4H17a3 3 0 0 1 3 3v7.5a3 3 0 0 1-3 3h-2.6L12 21l-2.4-3.5H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h3.8v-.8A1.2 1.2 0 0 1 12 2zM8.8 9a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm6.4 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z",
+seg:"M11 2v10l7.6 6.4A10 10 0 0 1 11 2zm2 0a10 10 0 0 1 8.6 14.7L13 10z",
+ident:"M8 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm8 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM1 20c0-3.3 3.1-6 7-6s7 2.7 7 6zm14.5 0c0-2-.8-3.8-2.2-5.1A7 7 0 0 1 23 20z",
+bulb:"M9 21h6v-2H9zm3-19a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z",
+stream:"M3 7h13l-3-3 1.4-1.4L20 8l-5.6 5.4L13 12l3-3H3zm18 10H8l3 3-1.4 1.4L4 16l5.6-5.4L11 12l-3 3h13z",
+model:"M4 4h6v6H4zm10 0h6v6h-6zM9 14h6v6H9zM7 10v2h10v-2h-2v1H9v-1z",
+gear:"M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.3 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.3-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z",
+bell:"M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 0 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1z",
+help:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17h-2v-2h2zm2.1-7.7-.9.9A3.4 3.4 0 0 0 13 15h-2v-.5a4 4 0 0 1 1.2-2.8l1.2-1.3a2 2 0 1 0-3.4-1.4H8a4 4 0 1 1 7.1 2.3z",
+plus:"M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7z",star:"M12 3l2.8 5.9 6.2.7-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.2-.7z",
+code:"M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6z"};
+const CO={account:"#5867e8",contact:"#a094ed",opp:"#fcb95b",report:"#2ecbbe",dash:"#ef6e64",doc:"#3ba755",fund:"#04844b",task:"#4bc076",event:"#cb65ff",call:"#48c3cc",email:"#939393",cloud:"#00a1e0",agent:"#7526e3",seg:"#d4504c",ident:"#9050e9",bulb:"#e3066a",stream:"#0b5cab",model:"#5867e8",gear:"#706e6b",code:"#032d60"};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${P[k]}"/></svg>`;
+const ico=(k,c="")=>`<span class="ico ${c}" style="background:${CO[k]||"#706e6b"}">${svg(k)}</span>`;
+const bdg=(t,k="")=>`<span class="bdg ${k}">${esc(t)}</span>`;
+const src=t=>`<span class="src">${esc(t)}</span>`;
+const card=(t,b,o={})=>`<section class="card">${t?`<div class="ch">${o.i?ico(o.i,"sm"):""}<h3>${t}</h3>${o.a||""}</div>`:""}<div class="cb">${b}</div>${o.f?`<div class="cf">${o.f}</div>`:""}</section>`;
+const flds=l=>`<div class="fields">${l.map(f=>`<div class="f"><small>${esc(f[0])}</small><span>${f[1]}</span>${f[2]===0?"":'<span class="pen" aria-hidden="true">✎</span>'}</div>`).join("")}</div>`;
+const sec=t=>`<div class="st">▾ ${esc(t)}</div>`;
+const tbl=(h,r,o={})=>`<div class="tw"><table class="t"><thead><tr>${h.map(x=>`<th${x[0]==="#"?' class="n"':""}>${esc(x.replace(/^#/,""))}</th>`).join("")}</tr></thead><tbody>${r.length?r.map(row=>row.grp?`<tr class="grp"><td colspan="${h.length}">${row.grp}</td></tr>`:`<tr>${row.map((c,j)=>`<td${h[j]&&h[j][0]==="#"?' class="n"':""}>${c}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${h.length}" class="muted">No records to display</td></tr>`}</tbody>${o.foot?`<tfoot><tr>${o.foot.map((c,j)=>`<td${h[j]&&h[j][0]==="#"?' class="n"':""}>${c}</td>`).join("")}</tr></tfoot>`:""}</table></div>`;
+const btns=l=>`<div class="btns">${l.map(b=>`<button type="button" class="btn ${b[1]||""}" ${b[2]?`data-act="${b[2]}"`:""} ${b[3]?`data-id="${b[3]}"`:""}>${b[0]}</button>`).join("")}</div>`;
+const pathBar=(st,cur,btn)=>`<div class="path"><ol>${st.map((s,i)=>`<li class="${i<cur?"done":i===cur?"cur":""}">${esc(s)}</li>`).join("")}</ol>${btn||""}</div>`;
+const tabsBar=(l,on,key)=>`<div class="tabs" role="tablist">${l.map(t=>`<button type="button" role="tab" aria-selected="${t===on}" class="${t===on?"on":""}" data-tab="${key}" data-val="${esc(t)}">${esc(t)}</button>`).join("")}</div>`;
+const head=o=>`<div class="rh"><div class="rht">${ico(o.i,"lg")}<div class="rhn"><small>${esc(o.obj)}</small><h1>${o.name}</h1></div>${o.acts?btns(o.acts):""}</div>${o.hl?`<div class="hl">${o.hl.map(h=>`<div><small>${esc(h[0])}</small><span>${h[1]}</span></div>`).join("")}</div>`:""}</div>`;
+const lvHead=(i,obj,name,acts,meta)=>`<div class="lvh">${ico(i)}<div class="t1"><small>${obj}</small><h1>${name} <span class="muted" style="font-size:12px">▾</span></h1></div>${acts?btns(acts):""}</div><div class="lvm">${meta}</div>`;
+const uB=u=>u&&u!=="—"?bdg(u,u==="High"?"er":u==="Medium"?"wn":""):"";
+const tB=t=>bdg(t,t==="High"?"ok":t==="Dormant"||t==="Low"?"":"info");
+
+/* ================= sample data: one object per record ================= */
+const AC={
+lakeside:{n:"Lakeside Wealth Partners",type:"RIA",city:"Chicago, IL",adv:14,gw:9,assets:"$212.4M",owner:"Tom Reyes",phone:"(312) 555-0100",web:"lakesidewp.example",trend:"▲ 5%",conv:"41%",qtd:"$12.8M",grants:"1,184",fid:"LWP-0211",others:[["Aisha Khan","Financial Advisor",71],["Mark Hollis","Managing Partner",60]],branch:"Lakeside WP · Akron branch · 4 advisors"},
+keystone:{n:"Keystone Financial Group",type:"Broker-Dealer",city:"Hudson, OH",adv:22,gw:15,assets:"$341.0M",owner:"Tom Reyes",phone:"(330) 555-0100",web:"keystonefg.example",trend:"▲ 12%",conv:"47%",qtd:"$19.4M",grants:"2,310",fid:"KFG-0087",others:[["Ben Ortega","Senior Advisor",58],["Dana Whitlock","Financial Advisor",44]],branch:"Keystone · Canton branch · 6 advisors"},
+harbor:{n:"Harbor Trust Private Client",type:"Bank Trust",city:"Pittsburgh, PA",adv:31,gw:12,assets:"$188.7M",owner:"Ana Patel",phone:"(412) 555-0100",web:"harbortrust.example",trend:"▼ 9%",conv:"29%",qtd:"$9.1M",grants:"1,402",fid:"HTP-0140",others:[["Laura Kim","Trust Officer",33],["Paul Seward","Senior Trust Advisor",30]],branch:"Harbor Trust · Erie office · 8 advisors"},
+northbridge:{n:"Northbridge Wealth",type:"RIA",city:"Cleveland, OH",adv:18,gw:11,assets:"$96.2M",owner:"Tom Reyes",phone:"(216) 555-0100",web:"northbridgewealth.example",trend:"▲ 3%",conv:"38%",qtd:"$7.6M",grants:"640",fid:"NBW-0302",others:[["Sam Patel","Financial Advisor",49]],branch:"Northbridge · Westlake office · 5 advisors"},
+summit:{n:"Summit Ridge Advisors",type:"RIA",city:"Columbus, OH",adv:9,gw:6,assets:"$54.9M",owner:"Ana Patel",phone:"(614) 555-0100",web:"summitridge.example",trend:"▲ 2%",conv:"35%",qtd:"$3.2M",grants:"288",fid:"SRA-0419",others:[["Nina Brooks","Associate Advisor",28]],branch:""},
+crescent:{n:"Crescent Lake Capital",type:"Family Office",city:"Akron, OH",adv:4,gw:1,assets:"$39.5M",owner:"Tom Reyes",phone:"(330) 555-0177",web:"crescentlake.example",trend:"▼ 4%",conv:"22%",qtd:"$0.9M",grants:"96",fid:"CLC-0511",others:[["Robert Hale","Principal",22],["Mei Tanaka","Advisor",18]],branch:""}};
+
+const CT={
+sarah:{n:"Sarah Chen",ac:"lakeside",title:"Senior Wealth Advisor",phone:"(312) 555-0148",email:"s.chen@lakesidewp.example",tier:"High",urg:"High",crd:"5512047",pg:"PG-118204",since:"2019",seg:"Growth",score:72,eng:86,prop:"78%",nfunds:11,
+ head:"Donor Fund application started 3 days ago and not submitted",why:"Donor Fund application started 3 days ago, not submitted",
+ sig:[["Stopped at step 2 of 4, Investment Policy Statement","Partner Gateway · today 6:00 AM"],["Viewed the Investment Policy Statement guide 4 times in 7 days","Partner Gateway"],["Clicked the Giving Season 2026 email","Marketing Cloud · Dec 2"],["No representative contact for 22 days","Salesforce"]],
+ act:"call to help complete the application before December 31.",
+ tiles:[["Open opportunities","2","Oldest 34 days"],["Applications in progress","1","Started Dec 7"],["Donor Fund assets advised","$18.4M","▲ 8% vs last quarter"]],
+ nba:["Application started 3 days ago, not submitted","Help Sarah finish the Chen Family Foundation application before year end","“I saw you started a Donor Fund application on Partner Gateway. Can I walk you through the Investment Policy Statement step?”","Finishing the Chen Family Foundation DAF application"],
+ segs:["Growth","Charitable Planning · warm","Year-end giving 2026"],
+ tl:[["doc","Donor Fund application started · Chen Family Foundation","Partner Gateway · stopped at step 2 of 4, Investment Policy Statement","Not submitted","er","Dec 7","Gateway"],["cloud","Viewed Investment Policy Statement guide (×4)","Partner Gateway · Data Cloud engagement","Interest","info","Dec 3–9","Gateway"],["email","Giving Season 2026 · clicked “Open a DAF before Dec 31”","Marketing Cloud Engagement (ExactTarget)","Clicked","ok","Dec 2","Email"],["doc","Downloaded Charitable Planning white paper","Account Engagement form handler","Completed","ok","Nov 27","Email"],["event","Let's Talk DAFs advisor session","Marketing Cloud · event","Registered, did not attend","wn","Nov 20","Email"],["call","Call with Tom Reyes · asked for the DAF Checklist","Logged call","Completed","ok","Nov 18","Rep"],["fund","Client grant · $25,000 to Greater Chicago Food Depository","AEF DAF Platform","Paid","ok","Nov 14","DAF Platform"]]},
+daniel:{n:"Daniel Ortiz",ac:"northbridge",title:"Financial Advisor",phone:"(216) 555-0190",email:"d.ortiz@northbridgewealth.example",tier:"High",urg:"High",crd:"6620913",pg:"PG-120577",since:"2021",seg:"Newly engaged",score:64,eng:74,prop:"54%",nfunds:3,
+ head:"Researching charitable planning on Partner Gateway, with no recent conversation",why:"5 Partner Gateway logins in 30 days on charitable planning; no contact in 31 days",
+ sig:[["5 Partner Gateway logins in 30 days, all on charitable planning","Partner Gateway"],["Downloaded the DAF Checklist","Account Engagement · Dec 4"],["Opened 3 of the last 4 Giving Season emails","Marketing Cloud"],["Last call 31 days ago; only one early-stage opportunity","Salesforce"]],
+ act:"call to find out which client he is planning for and offer a year-end DAF walkthrough.",
+ tiles:[["Open opportunities","1","Qualification · 5 days"],["Applications in progress","0","—"],["Donor Fund assets advised","$2.1M","▲ 2% vs last quarter"]],
+ nba:["5 Gateway logins on charitable planning this month","Find out which client is considering a DAF and book a planning session","“I noticed you've been looking at our charitable planning resources. Is there a client you're thinking about for year-end giving?”","Year-end charitable planning for your clients"],
+ segs:["Newly engaged","Charitable Planning · warm"],
+ tl:[["cloud","Viewed Charitable Planning hub (5 sessions)","Partner Gateway","Interest","info","Nov 12–Dec 9","Gateway"],["doc","Downloaded DAF Checklist","Account Engagement form handler","Completed","ok","Dec 4","Email"],["email","Giving Season 2026 · opened","Marketing Cloud Engagement (ExactTarget)","Opened","ok","Dec 2","Email"],["call","Intro call with Tom Reyes","Logged call","Completed","ok","Nov 8","Rep"],["fund","Client grant · $5,000 to Cleveland Food Bank","AEF DAF Platform","Paid","ok","Oct 30","DAF Platform"]]},
+marcus:{n:"Marcus Bell",ac:"keystone",title:"Managing Director",phone:"(330) 555-0117",email:"m.bell@keystonefg.example",tier:"High",urg:"Medium",crd:"4471820",pg:"PG-109342",since:"2016",seg:"High potential",score:81,eng:79,prop:"61%",nfunds:7,
+ head:"Attended the Giving Season webinar and is working a $3.5M liquidity event",why:"Attended the Giving Season webinar; downloaded the DAF Checklist twice",
+ sig:[["Attended the Giving Season 2026 webinar for 52 minutes","Marketing Cloud · Dec 3"],["Downloaded the DAF Checklist twice","Account Engagement"],["$3.5M liquidity-event opportunity in Needs Analysis","Salesforce"],["Firm contributions up 12% this quarter","Snowflake · Zero Copy"]],
+ act:"follow up on the webinar and agree next steps for the liquidity-event DAF.",
+ tiles:[["Open opportunities","1","Needs Analysis · 12 days"],["Applications in progress","0","—"],["Donor Fund assets advised","$9.7M","▲ 6% vs last quarter"]],
+ nba:["Webinar attendee with a $3.5M liquidity event in play","Move the liquidity-event DAF to Proposal","“Thanks for joining the Giving Season session. Shall we map out the DAF for your client's liquidity event?”","Next steps for your client's liquidity-event DAF"],
+ segs:["High potential","Year-end giving 2026"],
+ tl:[["event","Giving Season 2026 advisor webinar · attended","Marketing Cloud · event","Attended","ok","Dec 3","Email"],["doc","Downloaded DAF Checklist (×2)","Account Engagement","Completed","ok","Dec 3–5","Email"],["opp","Opportunity created · Liquidity event DAF","Salesforce","Needs Analysis","info","Nov 29","Rep"],["fund","Client grant · $40,000 to Akron Children's Hospital","AEF DAF Platform","Paid","ok","Nov 21","DAF Platform"]]},
+priya:{n:"Priya Raman",ac:"harbor",title:"Private Wealth Advisor",phone:"(412) 555-0163",email:"p.raman@harbortrust.example",tier:"Medium",urg:"Medium",crd:"5830114",pg:"PG-114902",since:"2018",seg:"Declining",score:48,eng:41,prop:"44%",nfunds:9,
+ head:"New contributions down three quarters in a row",why:"New contributions down 3 quarters in a row; last call 60 days ago",
+ sig:[["New contributions down 3 quarters in a row (−31%)","Snowflake · Zero Copy"],["Partner Gateway logins fell from 9 to 1 a month","Partner Gateway"],["Last representative call 60 days ago","Salesforce"],["$6M foundation transfer still in Negotiation","Salesforce"]],
+ act:"schedule a relationship review and protect the $6M foundation transfer.",
+ tiles:[["Open opportunities","1","Negotiation · 8 days"],["Applications in progress","0","—"],["Donor Fund assets advised","$11.2M","▼ 7% vs last quarter"]],
+ nba:["Contributions down 3 quarters; no call in 60 days","Re-engage Priya and understand what has changed","“It's been a while since we caught up. How are your clients thinking about giving this year?”","Catching up on your clients' giving plans"],
+ segs:["Declining"],
+ tl:[["fund","New contributions this quarter · $0.6M (−31%)","Snowflake · Zero Copy","Declining","wn","Q4 to date","DAF Platform"],["cloud","Partner Gateway login","Partner Gateway","1 this month","wn","Nov 30","Gateway"],["opp","Foundation transfer moved to Negotiation","Salesforce","Negotiation","info","Dec 2","Rep"],["call","Call with Tom Reyes","Logged call","Completed","ok","Oct 11","Rep"]]},
+james:{n:"James Wu",ac:"summit",title:"Wealth Advisor",phone:"(614) 555-0122",email:"j.wu@summitridge.example",tier:"Medium",urg:"Medium",crd:"6012557",pg:"PG-117730",since:"2020",seg:"Growth",score:59,eng:57,prop:"39%",nfunds:4,
+ head:"Proposal stalled for 41 days",why:"Opportunity in Proposal for 41 days, above the 30-day threshold",
+ sig:[["Client DAF bundle in Proposal for 41 days (threshold 30)","Opportunity Stage Age insight"],["Opened the proposal email 3 times","Marketing Cloud"],["No Gateway application started yet","Partner Gateway"]],
+ act:"ask what is holding up the proposal and offer to join a client meeting.",
+ tiles:[["Open opportunities","1","Proposal · 41 days"],["Applications in progress","0","—"],["Donor Fund assets advised","$4.6M","▲ 1% vs last quarter"]],
+ nba:["Proposal stalled for 41 days","Unblock the $900K client DAF bundle","“Is there anything your clients need from us to move the DAF proposal forward?”","Moving your clients' DAF proposal forward"],
+ segs:["Growth"],
+ tl:[["email","Proposal email · opened (×3)","Marketing Cloud Engagement","Opened","ok","Nov 28","Email"],["opp","Stage moved to Proposal","Salesforce","Proposal","info","Oct 31","Rep"],["call","Proposal walkthrough","Logged call","Completed","ok","Oct 30","Rep"]]},
+kevin:{n:"Kevin Doyle",ac:"harbor",title:"Senior Advisor",phone:"(412) 555-0108",email:"k.doyle@harbortrust.example",tier:"Medium",urg:"Medium",crd:"3381206",pg:"PG-102215",since:"2015",seg:"Growth",score:55,eng:52,prop:"47%",nfunds:6,
+ head:"Donor Fund application idle for 4 days at step 1",why:"Donor Fund application idle 4 days at step 1",
+ sig:[["Whitfield Charitable Fund application idle at step 1 of 4","Partner Gateway · Dec 6"],["8 other Harbor Trust applications are also idle","Application Abandonment Flag"]],
+ act:"check whether Harbor's paperwork process is blocking the application.",
+ tiles:[["Open opportunities","0","—"],["Applications in progress","1","Started Dec 6"],["Donor Fund assets advised","$6.8M","▼ 3% vs last quarter"]],
+ nba:["Application idle 4 days at step 1","Find out what is blocking the Whitfield application","“I saw the Whitfield application is in progress. Is there anything on the donor details we can help with?”","Help with the Whitfield Charitable Fund application"],
+ segs:["Growth"],
+ tl:[["doc","Donor Fund application started · Whitfield Charitable Fund","Partner Gateway · step 1 of 4","Not submitted","er","Dec 6","Gateway"],["call","Quarterly check-in","Logged call","Completed","ok","Nov 14","Rep"],["fund","Client grant · $12,000 to Pittsburgh Symphony","AEF DAF Platform","Paid","ok","Nov 2","DAF Platform"]]},
+grace:{n:"Grace Liu",ac:"keystone",title:"Financial Advisor",phone:"(330) 555-0141",email:"g.liu@keystonefg.example",tier:"Low",urg:"Medium",crd:"7120944",pg:"PG-123401",since:"2023",seg:"Newly engaged",score:46,eng:63,prop:"58%",nfunds:0,
+ head:"First Donor Fund application idle for 5 days at step 3",why:"First Donor Fund application idle 5 days at step 3",
+ sig:[["Ng Family Giving application idle at step 3 of 4, Successors","Partner Gateway · Dec 5"],["Her first Donor Fund with AEF","AEF DAF Platform"],["Attended new-advisor onboarding","Marketing Cloud · Nov 19"]],
+ act:"offer help with the successor designations so she can submit.",
+ tiles:[["Open opportunities","0","—"],["Applications in progress","1","Started Dec 2"],["Donor Fund assets advised","$0","First fund in progress"]],
+ nba:["First application idle 5 days at step 3","Help Grace submit her first Donor Fund application","“Congratulations on starting your first DAF with us. Can I help with the successor step?”","Finishing the Ng Family Giving application"],
+ segs:["Newly engaged"],
+ tl:[["doc","Donor Fund application · Ng Family Giving","Partner Gateway · step 3 of 4","Not submitted","er","Dec 5","Gateway"],["event","New advisor onboarding session","Marketing Cloud · event","Attended","ok","Nov 19","Email"]]},
+omar:{n:"Omar Haddad",ac:"northbridge",title:"Financial Advisor",phone:"(216) 555-0133",email:"o.haddad@northbridgewealth.example",tier:"Medium",urg:"Medium",crd:"6893310",pg:"PG-119812",since:"2021",seg:"Growth",score:51,eng:49,prop:"52%",nfunds:5,
+ head:"Donor Fund application idle for 6 days at step 1",why:"Donor Fund application idle 6 days at step 1",
+ sig:[["Rivera Legacy DAF application idle at step 1 of 4","Partner Gateway · Dec 4"],["Opened the Giving Season email","Marketing Cloud · Dec 2"]],
+ act:"call to help with the donor details before the year-end deadline.",
+ tiles:[["Open opportunities","0","—"],["Applications in progress","1","Started Dec 4"],["Donor Fund assets advised","$3.1M","▲ 4% vs last quarter"]],
+ nba:["Application idle 6 days at step 1","Help Omar move the Rivera Legacy DAF past step 1","“I noticed the Rivera Legacy application is started. Shall we go through the donor details together?”","Next step on the Rivera Legacy DAF application"],
+ segs:["Growth","Year-end giving 2026"],
+ tl:[["doc","Donor Fund application started · Rivera Legacy DAF","Partner Gateway · step 1 of 4","Not submitted","er","Dec 4","Gateway"],["email","Giving Season 2026 · opened","Marketing Cloud Engagement","Opened","ok","Dec 2","Email"],["call","Call with Tom Reyes","Logged call","Completed","ok","Oct 22","Rep"]]},
+elena:{n:"Elena Rossi",ac:"lakeside",title:"Financial Advisor",phone:"(330) 555-0185",email:"e.rossi@lakesidewp.example",tier:"Dormant",urg:"Low",crd:"7004218",pg:"PG-121066",since:"2022",seg:"Dormant",score:22,eng:9,prop:"12%",nfunds:2,
+ head:"No engagement in 120 days",why:"No engagement in 120 days; previously high potential",
+ sig:[["No Partner Gateway login in 120 days","Partner Gateway"],["No email opens since August","Marketing Cloud"],["Opened 2 Donor Funds in 2024","AEF DAF Platform"]],
+ act:"send a light-touch check-in with the year-end giving guide.",
+ tiles:[["Open opportunities","0","—"],["Applications in progress","0","—"],["Donor Fund assets advised","$1.3M","Flat vs last quarter"]],
+ nba:["No engagement in 120 days","Re-open the conversation with a useful resource","“I thought this year-end giving guide might be useful for your clients.”","A year-end giving guide for your clients"],
+ segs:["Dormant"],
+ tl:[["cloud","Last Partner Gateway login","Partner Gateway","Dormant","wn","Aug 12","Gateway"],["email","Summer newsletter · opened","Marketing Cloud","Opened","ok","Aug 4","Email"],["fund","Donor Fund opened · Rossi Client Fund","AEF DAF Platform","Active","ok","Mar 2024","DAF Platform"]]}};
+const CTO=Object.keys(CT);
+const STG=["Prospecting","Qualification","Needs Analysis","Proposal","Negotiation","Closed"];
+const OP={
+o1:{n:"Year-end DAF · new client",ac:"lakeside",c:"sarah",st:3,amt:1200000,close:"Dec 31, 2026",days:34,prob:"60%",type:"New Donor Fund",lsrc:"Advisor referral",next:"Finish Investment Policy Statement",app:"a1"},
+o2:{n:"Liquidity event DAF · Bell",ac:"keystone",c:"marcus",st:2,amt:3500000,close:"Jan 31, 2027",days:12,prob:"40%",type:"New Donor Fund",lsrc:"Webinar",next:"Agree DAF structure for the liquidity event"},
+o3:{n:"Foundation transfer",ac:"harbor",c:"priya",st:4,amt:6000000,close:"Dec 20, 2026",days:8,prob:"75%",type:"Foundation conversion",lsrc:"Existing advisor",next:"Confirm transfer documents"},
+o4:{n:"Annual giving program",ac:"northbridge",c:"daniel",st:1,amt:400000,close:"Feb 28, 2027",days:5,prob:"20%",type:"New Donor Fund",lsrc:"Partner Gateway",next:"Identify the client and giving goals"},
+o5:{n:"Client DAF bundle",ac:"summit",c:"james",st:3,amt:900000,close:"Dec 31, 2026",days:41,prob:"50%",type:"Multiple Donor Funds",lsrc:"Advisor referral",next:"Client meeting to review the proposal"},
+o6:{n:"Business-owner liquidity event",ac:"lakeside",c:"sarah",st:2,amt:2400000,close:"Mar 31, 2027",days:9,prob:"30%",type:"New Donor Fund",lsrc:"Advisor referral",next:"Introduce AEF to the business owner"},
+o7:{n:"Patel Giving Fund",ac:"lakeside",c:"sarah",st:5,amt:600000,close:"Aug 14, 2026",days:0,prob:"100%",type:"New Donor Fund",lsrc:"Advisor referral",next:"—",fund:"f5"}};
+const ASTG=["Started","In Progress","Submitted","Under Review","Approved","Donor Fund Created"];
+const GWS=["Donor and fund details","Investment Policy Statement","Successors and grant preferences","Review and submit"];
+const AP={
+a1:{no:"DAP-2026-04471",n:"Chen Family Foundation",c:"sarah",ac:"lakeside",opp:"o1",step:2,amt:"$250,000",ctype:"Publicly traded stock",inv:"Advisor-managed (Lakeside)",started:"Dec 7, 2026 9:12 AM",last:"Dec 7, 2026 9:31 AM",idle:3,ev:[["Dec 9","Viewed IPS guide"],["Dec 8","Viewed IPS guide"],["Dec 7","Saved step 2 draft"],["Dec 7","Completed step 1"]]},
+a2:{no:"DAP-2026-04463",n:"Whitfield Charitable Fund",c:"kevin",ac:"harbor",opp:"",step:1,amt:"$150,000",ctype:"Cash",inv:"AEF investment pool",started:"Dec 6, 2026 2:40 PM",last:"Dec 6, 2026 2:52 PM",idle:4,ev:[["Dec 6","Saved step 1 draft"],["Dec 6","Started application"]]},
+a3:{no:"DAP-2026-04452",n:"Ng Family Giving",c:"grace",ac:"keystone",opp:"",step:3,amt:"$80,000",ctype:"Cash",inv:"AEF investment pool",started:"Dec 2, 2026 10:05 AM",last:"Dec 5, 2026 4:18 PM",idle:5,ev:[["Dec 5","Saved step 3 draft"],["Dec 4","Completed step 2"],["Dec 2","Completed step 1"]]},
+a4:{no:"DAP-2026-04440",n:"Rivera Legacy DAF",c:"omar",ac:"northbridge",opp:"",step:1,amt:"$500,000",ctype:"Appreciated securities",inv:"Advisor-managed (Northbridge)",started:"Dec 4, 2026 11:20 AM",last:"Dec 4, 2026 11:26 AM",idle:6,ev:[["Dec 4","Started application"]]}};
+const FD={
+f1:{n:"Hollis Family Foundation",adv:"Mark Hollis",c:"",ac:"lakeside",inv:"Advisor-managed",bal:"$4,812,300",grants:38,opened:"2017",contrib:"$600,000",ia:"IA-30118"},
+f2:{n:"Morrison Family DAF",c:"sarah",ac:"lakeside",inv:"Advisor-managed",bal:"$2,104,900",grants:22,opened:"2020",contrib:"$250,000",ia:"IA-30562"},
+f3:{n:"Keystone Employee Giving",c:"marcus",ac:"keystone",inv:"AEF investment pool",bal:"$1,906,450",grants:61,opened:"2018",contrib:"$410,000",ia:"IA-29877"},
+f4:{n:"Okafor Legacy Fund",c:"sarah",ac:"lakeside",inv:"Advisor-managed",bal:"$1,388,250",grants:14,opened:"2021",contrib:"$100,000",ia:"IA-31004"},
+f5:{n:"Patel Giving Fund",c:"sarah",ac:"lakeside",inv:"Advisor-managed",bal:"$612,400",grants:9,opened:"2026",contrib:"$600,000",ia:"IA-33190"}};
+const money=v=>"$"+v.toLocaleString("en-US");
+const cL=(id,t)=>CT[id]?`<a href="#contact_${id}">${esc(t||CT[id].n)}</a>`:esc(t||"");
+const aL=(id,t)=>`<a href="#account_${id}">${esc(t||AC[id].n)}</a>`;
+const oL=(id,t)=>`<a href="#opportunity_${id}">${esc(t||OP[id].n)}</a>`;
+const apL=(id,t)=>`<a href="#application_${id}">${esc(t||AP[id].no)}</a>`;
+const fL=(id,t)=>`<a href="#fund_${id}">${esc(t||FD[id].n)}</a>`;
+const advOf=f=>f.c?cL(f.c):esc(f.adv);
+const DEF={stream:"snowflake",contact:"sarah",account:"lakeside",opportunity:"o1",application:"a1",fund:"f2",report:"pipe",setup:"apex"};
+const S={rr:{},view:"home",id:"",step:0,play:false,voice:false,agent:false,chat:[],busy:false,nba:{},ctab:"Advisor 360",chan:"All",atab:"Related",otab:"Details",irtab:"Details",seg:0,filter:"All"};
+
+/* ================= header & nav ================= */
+const APPS={sales:{name:"AEF Sales",tabs:[["Home","home"],["Contacts","contacts"],["Accounts","accounts"],["Opportunities","opportunities"],["Donor Applications","applications"],["Donor Funds","funds"],["Reports","reports"],["Dashboards","dashboard"]]},
+ dc:{name:"Data Cloud",tabs:[["Data Cloud Home","dc-home"],["Data Streams","dc-streams"],["Data Model","dc-model"],["Identity Resolutions","dc-identity"],["Profile Explorer","dc-profile"],["Calculated Insights","dc-insights"],["Segments","dc-segment"]]}};
+const OF={stream:"dc-streams",contact:"contacts",account:"accounts",opportunity:"opportunities",application:"applications",fund:"funds",report:"reports",setup:""};
+const appOf=v=>v.startsWith("dc-")||v==="stream"?"dc":"sales";
+function renderChrome(){const a=APPS[appOf(S.view)];const on=OF[S.view]!==undefined?OF[S.view]:S.view;
+ $("#nav").innerHTML=`<button class="app" type="button" data-act="launcher" aria-label="App Launcher"><span class="waf" aria-hidden="true">${"<b></b>".repeat(9)}</span>${a.name}</button>`+a.tabs.map(t=>`<a href="#${t[1]}" class="${t[1]===on?"on":""}">${t[0]}${t[1]==="home"||t[1]==="dc-home"?"":' <span class="cv">▾</span>'}</a>`).join("");
+ $("#ghi").innerHTML=`<button class="ib" type="button" aria-label="Favorites">${svg("star")}</button><button class="ib" type="button" aria-label="Global Actions">${svg("plus")}</button><button class="afb" type="button" data-act="agent" aria-pressed="${S.agent}" title="Agentforce · AEF Advisor Assistant" aria-label="Agentforce: AEF Advisor Assistant"><span class="afi">${svg("agent")}</span><span class="t">AEF Advisor Assistant</span></button><button class="ib" type="button" aria-label="Help">${svg("help")}</button><a class="ib" href="#setup_agents" aria-label="Setup">${svg("gear")}</a><button class="ib" type="button" aria-label="Notifications">${svg("bell")}<i class="dot"></i></button><div class="av" title="Tom Reyes · Relationship Manager">TR</div>`;}
+
+/* ================= views ================= */
+const V={};
+const agentCard=pr=>card("Agentforce",`<div class="chips">${pr.map(p=>`<button type="button" class="chip ag" data-ask="${esc(p)}">${esc(p)}</button>`).join("")}</div>`,{i:"agent"});
+V.home=()=>{const l=CTO.filter(id=>S.filter==="All"||CT[id].urg===S.filter);const open=Object.keys(OP).filter(k=>OP[k].st<5);return `
+<div class="cols"><div>
+<section class="card"><div class="ch">${ico("agent","sm")}<h3>Advisors to contact today</h3><span class="lwc">Next Best Action · Data Cloud</span></div><div class="cb">
+<div class="chips" style="margin-bottom:6px">${["All","High","Medium","Low"].map(f=>`<button type="button" class="chip ${S.filter===f?"on":""}" data-filter="${f}">${f}</button>`).join("")}</div>
+${tbl(["Advisor","Firm","Why now","Urgency",""],l.map(id=>{const c=CT[id];return [cL(id),aL(c.ac),esc(c.why),uB(c.urg),S.nba[id]?bdg(S.nba[id],"ok"):`<button class="btn sm" type="button" data-act="accept" data-id="${id}">Accept</button>`];}))}
+</div><div class="cf"><a href="#contacts">View All</a></div></section>
+<div class="c2">
+${card("Key Deals - Recent Opportunities",tbl(["Opportunity","Stage","#Amount"],open.slice(0,5).map(k=>[oL(k),STG[OP[k].st],money(OP[k].amt)])),{i:"opp",f:'<a href="#opportunities">View All</a>'})}
+${card("Application completion",`<div class="big" style="font-size:40px">58%</div><div class="bars mt"><div class="bar" style="grid-template-columns:90px minmax(0,1fr) 50px"><span>This quarter</span><div class="tr"><i style="width:58%;background:#1b96ff"></i></div><span class="n">58%</span></div><div class="bar" style="grid-template-columns:90px minmax(0,1fr) 50px"><span>Target</span><div class="tr"><i style="width:70%;background:#c9c7c5"></i></div><span class="n">70%</span></div></div><p class="muted sm">23 Partner Gateway applications started and not submitted.</p>`,{i:"dash",f:'<a href="#dashboard">View Dashboard</a>'})}
+</div></div><div>
+${card("Today's Tasks",`<ul class="tl">${[["sarah","Call Sarah Chen · application help","Due today"],["daniel","Call Daniel Ortiz · charitable planning","Due today"],["marcus","Follow up Marcus Bell · webinar","Tomorrow"]].map(t=>`<li><input type="checkbox" aria-label="Complete task" style="margin-top:3px"><div><p>${cL(t[0],t[1])}</p><small>${t[2]}</small></div></li>`).join("")}</ul>`,{i:"task",f:'<a href="#home">View All</a>'})}
+${card("Today's Events",`<ul class="tl">${[["10:00 AM","Call · Sarah Chen"],["11:30 AM","Firm visit · Keystone Financial Group"],["2:00 PM","Pipeline review · Ravi Menon"],["4:00 PM","Giving Season advisor webinar"]].map(e=>`<li>${ico("event","sm")}<div><p>${e[1]}</p><small>${e[0]}</small></div></li>`).join("")}</ul>`,{i:"event"})}
+${agentCard(["Who should I contact today?","Prepare a call brief for Sarah Chen","Which applications are stuck?"])}
+</div></div>`;};
+
+V.contacts=()=>`<section class="card">${lvHead("contact","Contacts","My Advisors",[["New"],["Import"],["Printable View"]],`${CTO.length} items · Sorted by NBA Urgency · Filtered by My contacts, Record Type = Advisor · Updated a few seconds ago`)}
+${tbl(["Name","Account Name","Title","Phone","Engagement Tier","NBA Urgency","Contact Owner"],CTO.map(id=>{const c=CT[id];return [cL(id),aL(c.ac),esc(c.title),c.phone,tB(c.tier),uB(c.urg),"Tom Reyes"];}))}</section>
+<p class="muted sm">Engagement Tier and NBA Urgency are Data Cloud fields shown on the Contact through Data Cloud enrichment.</p>`;
+
+function relList(i,t,h,r,more){return `<section class="card" style="box-shadow:none"><div class="ch">${ico(i,"sm")}<h3>${t}</h3><button class="btn sm" type="button">New</button></div><div class="cb" style="padding-top:6px">${tbl(h,r)}</div>${more?`<div class="cf"><a href="#${more}">View All</a></div>`:""}</section>`;}
+function cTab(id){const c=CT[id],t=S.ctab;
+ if(t==="Advisor 360"){const k=S.chan;const rows=c.tl.filter(r=>k==="All"||r[6]===k);const cls=c.urg==="High"?"":c.urg==="Medium"?"med":"low";return `
+ <div class="why ${cls}"><span class="u">${c.urg.toUpperCase()} URGENCY · WHY NOW</span><div style="font-size:15px;font-weight:600;margin-top:2px">${esc(c.head)}</div><ul class="sm">${c.sig.map(s=>`<li>${esc(s[0])} ${src(s[1])}</li>`).join("")}</ul><b>Recommended action:</b> ${esc(c.act)}</div>
+ <div class="c4 mt">${c.tiles.concat([["Likelihood to fund (30d)",c.prop,"Model Builder prediction"]]).map(m=>`<div class="tile"><small>${m[0]}</small><b>${m[1]}</b><span>${m[2]}</span></div>`).join("")}</div>
+ <div class="row mt" style="justify-content:space-between"><b>Unified engagement timeline</b><div class="chips">${["All","Gateway","Email","Rep","DAF Platform"].map(x=>`<button type="button" class="chip ${k===x?"on":""}" data-chan="${x}">${x}</button>`).join("")}</div></div>
+ <ul class="tl tlx mt">${rows.length?rows.map(r=>`<li>${ico(r[0],"sm")}<div class="grow"><p><b>${esc(r[1])}</b></p><small>${esc(r[2])}</small></div><div style="text-align:right">${bdg(r[3],r[4])}<br><small>${r[5]}</small></div></li>`).join(""):`<li class="muted">No activity on this channel.</li>`}</ul>`;}
+ if(t==="Details")return sec("Contact Information")+flds([["Name",esc(c.n)],["Account Name",aL(c.ac)],["Title",esc(c.title)],["Email",`<a href="#contact_${id}">${c.email}</a>`],["Phone",c.phone],["Mailing City",AC[c.ac].city],["Contact Owner","Tom Reyes"],["Lead Source","Advisor network"]])+sec("Advisor Profile")+flds([["Record Type","Advisor",0],["CRD Number",c.crd],["Partner Gateway User ID",c.pg],["Advisor Since",c.since],["Segment",c.seg],["Advisor Score",String(c.score)],["Region","Midwest"],["Preferred Channel","Phone"]])+sec("Data Cloud")+flds([["Unified Individual ID",`${c.crd.slice(0,4)}-a82e-${c.pg.slice(3)}`,0],["Engagement Tier",c.tier,0],["Engagement Score (30d)",String(c.eng),0],["Fund Propensity (30d)",c.prop,0]]);
+ if(t==="Related"){const ops=Object.keys(OP).filter(k=>OP[k].c===id),aps=Object.keys(AP).filter(k=>AP[k].c===id),fds=Object.keys(FD).filter(k=>FD[k].c===id);
+  return relList("opp",`Opportunities (${ops.length})`,["Opportunity Name","Stage","#Amount","Close Date"],ops.map(k=>[oL(k),OP[k].st===5?"Closed Won":STG[OP[k].st],money(OP[k].amt),OP[k].close]),"opportunities")
+  +relList("doc",`Donor Applications (${aps.length})`,["Application","Donor Fund Name","Status","Started"],aps.map(k=>[apL(k),esc(AP[k].n),bdg(AP[k].step===1?"Started":"In Progress","wn"),AP[k].started.split(",").slice(0,2).join(",")]),"applications")
+  +relList("fund",`Donor Funds (${c.nfunds})`,["Donor Fund","Status","#Balance"],fds.map(k=>[fL(k),bdg("Active","ok"),FD[k].bal]),"funds")
+  +relList("cloud",`Gateway Engagement (Data Cloud) (${c.tl.filter(r=>r[6]==="Gateway").length})`,["Event","Detail","Date"],c.tl.filter(r=>r[6]==="Gateway").map(r=>[esc(r[1]),esc(r[2]),r[5]]))
+  +relList("email",`Campaign History (${c.tl.filter(r=>r[6]==="Email").length})`,["Activity","Status","Date"],c.tl.filter(r=>r[6]==="Email").map(r=>[esc(r[1]),r[3],r[5]]));}
+ return "";}
+V.contact=()=>{const id=CT[S.id]?S.id:"sarah",c=CT[id],first=c.n.split(" ")[0],st=S.nba[id],reps=c.tl.filter(r=>r[6]==="Rep");return `<section class="card">${head({i:"contact",obj:"Contact",name:esc(c.n),acts:[["+ Follow"],["Edit"],["New Note"],["Log a Call","","logcall",id],["▾"]],hl:[["Title",esc(c.title)],["Account Name",aL(c.ac)],["Phone",c.phone],["Email",`<a href="#contact_${id}">${c.email}</a>`],["Contact Owner","Tom Reyes"]]})}</section>
+<div class="cols"><section class="card">${tabsBar(["Advisor 360","Details","Related"],S.ctab,"ctab")}<div class="cb">${cTab(id)}</div></section>
+<div>
+<section class="card" style="border-top:3px solid var(--ai)"><div class="ch">${ico("agent","sm")}<h3>Next Best Action</h3>${uB(c.urg)}</div><div class="cb">
+${[["Why Now Headline",c.nba[0]],["Call Objective",c.nba[1]],["Talk Track Line 1",c.nba[2]],["Email Subject",c.nba[3]]].map(f=>`<div style="margin-bottom:8px"><small class="muted" style="font-weight:600">${f[0]}</small><div>${esc(f[1])}</div></div>`).join("")}
+<div class="row">${st?`${bdg(st,st==="Accepted"?"ok":"")} <span class="muted sm">${st==="Accepted"?"Call task created, due today":st==="Snoozed"?"Hidden for 7 days":"Reason: "+esc(S.rr[id]||"logged")}</span>`:btns([["Accept","brand","accept",id],["Reject","","reject",id],["Snooze","","snooze",id]])}</div></div></section>
+<section class="card"><div class="ch"><h3>Activity</h3></div><div class="cb"><div class="comp">${["Log a Call","New Task","New Event","Email"].map(x=>`<button class="btn sm" type="button" data-act="logcall" data-id="${id}">${x}</button>`).join("")}</div>
+<b class="sm">Upcoming &amp; Overdue</b><ul class="tl">${st==="Accepted"?`<li>${ico("task","sm")}<div><p>Call ${esc(first)} · ${esc(c.nba[1])}</p><small>Today · from Next Best Action</small></div></li>`:""}<li>${ico("event","sm")}<div><p>${esc(AC[c.ac].n)} quarterly review</p><small>Jan 14</small></div></li></ul>
+<b class="sm">Past activity</b><ul class="tl">${reps.length?reps.map(r=>`<li>${ico(r[0],"sm")}<div><p>${esc(r[1])}</p><small>${r[5]} · Tom Reyes</small></div></li>`).join(""):`<li class="muted">No past activity</li>`}</ul></div></section>
+${agentCard([`Prepare a call brief for ${c.n}`,`Why is ${first} a priority?`,`Draft a follow-up email to ${first}`])}
+</div></div>`;};
+
+V.accounts=()=>`<section class="card">${lvHead("account","Accounts","Financial Firms · Midwest",[["New"],["Import"]],`${Object.keys(AC).length} items · Sorted by Account Name · Filtered by Record Type = Financial Firm`)}
+${tbl(["Account Name","Type","Billing City","Advisors","Active on Gateway","#Assets Advised","Trend QoQ","Account Owner"],Object.keys(AC).map(k=>{const a=AC[k];return [aL(k),a.type,a.city,a.adv,a.gw,a.assets,`<span style="color:${a.trend[0]==="▲"?"var(--ok)":"var(--er)"}">${a.trend}</span>`,a.owner];}))}</section>`;
+V.account=()=>{const id=AC[S.id]?S.id:"lakeside",a=AC[id],t=S.atab;const cs=CTO.filter(k=>CT[k].ac===id);const ops=Object.keys(OP).filter(k=>OP[k].ac===id);const aps=Object.keys(AP).filter(k=>AP[k].ac===id);let b="";
+ if(t==="Related")b=relList("contact",`Contacts (${a.adv})`,["Name","Title","Engagement Tier","NBA Urgency"],cs.map(k=>[cL(k),esc(CT[k].title),tB(CT[k].tier),uB(CT[k].urg)]).concat(a.others.map(o=>[esc(o[0]),esc(o[1]),tB(o[2]>60?"High":o[2]>40?"Medium":"Low"),""])),"contacts")
+  +relList("opp",`Opportunities (${ops.length})`,["Opportunity Name","Stage","#Amount"],ops.map(k=>[oL(k),OP[k].st===5?"Closed Won":STG[OP[k].st],money(OP[k].amt)]),"opportunities")
+  +relList("doc",`Donor Applications (${aps.length})`,["Application","Advisor","Gateway Step"],aps.map(k=>[apL(k),cL(AP[k].c),`${AP[k].step} of 4`]),"applications");
+ if(t==="Details")b=sec("Account Information")+flds([["Account Name",esc(a.n)],["Type",a.type],["Parent Account","—"],["Website",a.web],["Phone",a.phone],["Account Owner",a.owner],["Industry","Wealth Management"],["Billing City",a.city]])+sec("Data Cloud")+flds([["Firm ID (warehouse)",a.fid,0],["Firm Conversion Rate",a.conv,0],["Contribution Trend",a.trend+" vs last quarter",0],["Advisors Active on Gateway",String(a.gw),0]]);
+ if(t==="Firm 360"){const sc=cs.map(k=>[CT[k].n,CT[k].eng]).concat(a.others.map(o=>[o[0],o[2]])).sort((x,y)=>y[1]-x[1]);
+  b=`<div class="c4">${[["Advisors",a.adv],["Active on Gateway",a.gw],["Contributions trend",a.trend],["Opportunity → Investment Account",a.conv]].map(m=>`<div class="tile"><small>${m[0]}</small><b>${m[1]}</b></div>`).join("")}</div><div class="bars mt">${sc.map(r=>`<div class="bar"><span>${esc(r[0])}</span><div class="tr"><i style="width:${r[1]}%;background:#1b96ff"></i></div><span class="n">${r[1]}</span></div>`).join("")}</div><p class="muted sm">Engagement score by advisor · Data Cloud calculated insight</p>`;}
+ return `<section class="card">${head({i:"account",obj:"Account",name:esc(a.n),acts:[["+ Follow"],["New Contact"],["Edit"],["▾"]],hl:[["Type",a.type],["Phone",a.phone],["Website",`<a href="#account_${id}">${a.web}</a>`],["Account Owner",a.owner],["Advisors",String(a.adv)]]})}</section>
+ <div class="cols"><section class="card">${tabsBar(["Related","Details","Firm 360"],t,"atab")}<div class="cb">${b}</div></section><div>
+ ${card("Account Hierarchy",`<ul class="tl"><li>${ico("account","sm")}<div><p><b>${esc(a.n)}</b></p><small>${a.city} · ${a.adv} advisors</small></div></li>${a.branch?`<li style="padding-left:24px">${ico("account","sm")}<div><p>${esc(a.branch.split(" · ").slice(0,2).join(" · "))}</p><small>${esc(a.branch.split(" · ")[2])}</small></div></li>`:""}</ul>`,{i:"account"})}
+ ${agentCard([`Summarize performance for ${a.n}`,`Which advisors at ${a.n} need attention?`])}
+ ${card("Firm insights",`${[["New contributions QTD",a.qtd],["Trend vs last quarter",a.trend],["Grants by advisors' clients 2026",a.grants],["Applications in progress",String(aps.length)]].map(r=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--bd2);padding:6px 0"><span class="muted">${r[0]}</span><b>${r[1]}</b></div>`).join("")}<p class="muted sm">From Snowflake through Data Cloud Zero Copy</p>`,{i:"cloud"})}
+ </div></div>`;};
+
+V.opportunities=()=>{const ks=Object.keys(OP).filter(k=>OP[k].st<5);return `<section class="card">${lvHead("opp","Opportunities","My Open Opportunities",[["New"]],`${ks.length} items · Sorted by Close Date · Filtered by My opportunities, Open`)}
+${tbl(["Opportunity Name","Account Name","Advisor","Stage","#Amount","Close Date","Days in Stage"],ks.map(k=>{const o=OP[k];return [oL(k),aL(o.ac),cL(o.c),STG[o.st],money(o.amt),o.close,o.days>30?bdg(o.days+" · stalled","wn"):String(o.days)];}))}</section>`;};
+V.opportunity=()=>{const id=OP[S.id]?S.id:"o1",o=OP[id],t=S.otab,won=o.st===5;return `<section class="card">${head({i:"opp",obj:"Opportunity",name:esc(o.n),acts:[["+ Follow"],["Edit"],["New Note"],["▾"]],hl:[["Account Name",aL(o.ac)],["Advisor",cL(o.c)],["Close Date",o.close],["Amount",money(o.amt)],["Opportunity Owner","Tom Reyes"]]})}
+${pathBar(won?STG.slice(0,5).concat(["Closed Won"]):STG,won?6:o.st,won?"":`<button class="btn brand" type="button" data-toast="Stage updated">✓ Mark Stage as Complete</button>`)}</section>
+${o.days>30?`<div class="alert wn"><span>!</span><div><b>${o.days} days in ${STG[o.st]} · stall threshold is 30</b>Opportunity Stage Age insight · Data Cloud.${o.app?" The related Donor Application was started on Partner Gateway and is not yet submitted.":" No Partner Gateway application has been started yet."}</div></div>`:won?`<div class="alert ok"><span>✓</span><div><b>Closed Won · Donor Fund created</b>${fL(o.fund)} is active on the AEF DAF Platform.</div></div>`:""}
+<div class="cols"><section class="card">${tabsBar(["Details","Related"],t,"otab")}<div class="cb">${t==="Details"?sec("Opportunity Information")+flds([["Opportunity Name",esc(o.n)],["Account Name",aL(o.ac)],["Primary Advisor",cL(o.c)],["Type",o.type],["Stage",won?"Closed Won":STG[o.st]],["Probability (%)",o.prob],["Amount",money(o.amt)],["Close Date",o.close],["Lead Source",o.lsrc],["Next Step",esc(o.next)]])+sec("Data Cloud")+flds([["Days in Stage",String(o.days),0],["Stalled",o.days>30?"Yes":"No",0]]):relList("contact","Contact Roles (1)",["Name","Role"],[[cL(o.c),"Advisor · Decision Maker"]])+relList("doc",`Donor Applications (${o.app?1:0})`,["Application","Status"],o.app?[[apL(o.app),bdg("In Progress","wn")]]:[])+relList("fund","Products (1)",["Product","#Amount"],[["AEF Donor-Advised Fund",money(o.amt)]])}</div></section>
+<div>${card("Activity",`<ul class="tl"><li>${ico("call","sm")}<div><p>Call · ${won?"closing confirmation":"proposal walkthrough"}</p><small>Tom Reyes</small></div></li><li>${ico("email","sm")}<div><p>Email · fee schedule and DAF guide</p><small>Tom Reyes</small></div></li></ul>`)}</div></div>`;};
+
+V.applications=()=>`<section class="card">${lvHead("doc","Donor Applications","Started, Not Submitted",[["New"]],"4 of 23 items shown · Sorted by Last Gateway Activity · Filtered by Status = Started or In Progress, Days Since Activity ≥ 2")}
+${tbl(["Application","Donor Fund Name","Advisor","Firm","Status","Gateway Step","Last Gateway Activity"],Object.keys(AP).map(k=>{const a=AP[k];return [apL(k),esc(a.n),cL(a.c),aL(a.ac),bdg(a.step===1?"Started":"In Progress","wn"),`${a.step} of 4 · ${GWS[a.step-1]}`,a.last.split(",").slice(0,2).join(",")];}))}</section>`;
+V.application=()=>{const id=AP[S.id]?S.id:"a1",a=AP[id],c=CT[a.c];return `<section class="card">${head({i:"doc",obj:"Donor Application Fund",name:`${a.no} · ${esc(a.n)}`,acts:[["+ Follow"],["Edit"],["Open in Partner Gateway"],["▾"]],hl:[["Advisor",cL(a.c)],["Firm",aL(a.ac)],["Source Channel","Partner Gateway"],["Initial Contribution",a.amt],["Status",bdg(a.step===1?"Started":"In Progress","wn")]]})}
+${pathBar(ASTG,a.step===1?0:1)}</section>
+<div class="alert ai"><span>✦</span><div><b>Application Abandonment Flag · Data Cloud streaming insight</b>No Gateway activity for ${a.idle} days after step ${a.step} of 4. A Next Best Action was created for Tom Reyes with ${c.urg} urgency.</div></div>
+<div class="cols"><section class="card"><div class="cb">${sec("Application Details")+flds([["Application Number",a.no,0],["Donor Fund Name",esc(a.n)],["Advisor",cL(a.c)],["Related Opportunity",a.opp?oL(a.opp):"—"],["Gateway Step",`${a.step} of 4 · ${GWS[a.step-1]}`,0],["Investment Option",a.inv],["Initial Contribution",a.amt],["Contribution Type",a.ctype],["Started",a.started,0],["Last Gateway Activity",a.last,0]])+sec("Gateway Steps")+tbl(["Step","Status"],GWS.map((g,i)=>[`${i+1} · ${g}`,i+1<a.step?bdg("Complete","ok"):i+1===a.step?bdg("In progress","wn"):bdg("Not started")]))}</div></section>
+<div>${card("Gateway Engagement (Data Cloud)",`<ul class="tl">${a.ev.map(r=>`<li>${ico("cloud","sm")}<div><p>${r[1]}</p><small>${r[0]}</small></div></li>`).join("")}</ul>`,{i:"cloud"})}</div></div>`;};
+
+V.funds=()=>`<section class="card">${lvHead("fund","Donor Funds","All Active Donor Funds",[["New"]],"11,780 items · Sorted by Balance · Filtered by Status = Active")}
+${tbl(["Donor Fund","Advisor","Firm","Investment Option","#Balance","Grants YTD"],Object.keys(FD).map(k=>{const f=FD[k];return [fL(k),advOf(f),aL(f.ac),f.inv,f.bal,String(f.grants)];}))}</section>`;
+V.fund=()=>{const id=FD[S.id]?S.id:"f2",f=FD[id];return `<section class="card">${head({i:"fund",obj:"Donor Fund",name:esc(f.n),acts:[["+ Follow"],["Edit"],["▾"]],hl:[["Advisor",advOf(f)],["Firm",aL(f.ac)],["Balance",f.bal],["Status",bdg("Active","ok")],["Opened",f.opened]]})}</section>
+<div class="alert ai"><span>✦</span><div><b>Balances and grants from the AEF DAF Platform</b>Ingested into Data Cloud daily and shown here through Data Cloud enrichment.</div></div>
+<div class="cols"><section class="card"><div class="cb">${sec("Donor Fund Information")+flds([["Donor Fund Name",esc(f.n)],["Advisor",advOf(f)],["Financial Firm",aL(f.ac)],["Investment Option",f.inv],["Balance",f.bal,0],["Contributions YTD",f.contrib,0],["Grants YTD",String(f.grants),0],["Opened",f.opened]])+sec("Investment Account")+flds([["Investment Account",f.ia,0],["Custodian","Schwab"],["Managed By",f.inv==="Advisor-managed"?esc(AC[f.ac].n):"AEF"],["Last Valuation","Dec 9, 2026",0]])}</div></section>
+<div>${card("Recent Grants",tbl(["Charity","#Amount","Date"],[["Local food bank","$10,000","Nov 28"],["Children's hospital","$25,000","Nov 14"],["University scholarship fund","$15,000","Oct 30"]]),{i:"fund"})}</div></div>`;};
+
+const RPT={pipe:"Advisor Pipeline by Stage",apps:"Applications Started, Not Submitted"};
+V.reports=()=>`<section class="card">${lvHead("report","Reports","Recent",[["New Report"],["New Folder"]],"Folders: AEF Sales Reports, Data Cloud Insights")}
+${tbl(["Report Name","Description","Folder","Created By","Last Run"],[[`<a href="#report_pipe">${RPT.pipe}</a>`,"Open opportunities grouped by stage","AEF Sales Reports","Tom Reyes","Today"],[`<a href="#report_apps">${RPT.apps}</a>`,"Gateway applications idle 2+ days, by firm","Data Cloud Insights","Ravi Menon","Today"],["Advisor Engagement by Firm","Engagement tier by firm","Data Cloud Insights","Ravi Menon","Yesterday"],["Declining Advisors · QoQ","Contribution change from Snowflake","Data Cloud Insights","Ravi Menon","Dec 8"]])}</section>`;
+V.report=()=>{const pipe=S.id!=="apps";let chart,groups,h,foot,n,sum,f,type;
+ if(pipe){const ks=Object.keys(OP).filter(k=>OP[k].st<5);type="Opportunities";f="Opportunity Owner: Tom Reyes · Stage: Open";n=ks.length;const tot=ks.reduce((s,k)=>s+OP[k].amt,0);sum=["Total Amount",money(tot)];
+  const st=[1,2,3,4];chart=st.map(i=>[STG[i],ks.filter(k=>OP[k].st===i).reduce((s,k)=>s+OP[k].amt,0)]);h=["Opportunity Name","Account Name","Advisor","#Amount"];
+  groups=st.map(i=>[`${STG[i]} (${ks.filter(k=>OP[k].st===i).length})`,ks.filter(k=>OP[k].st===i).map(k=>[oL(k),aL(OP[k].ac),cL(OP[k].c),money(OP[k].amt)])]);foot=[`Grand Total (${n})`,"","",money(tot)];}
+ else{type="Donor Application Funds with Data Cloud Insights";f="Status: Started, In Progress · Days Since Gateway Activity ≥ 2";n=23;sum=["Firms","5"];
+  chart=[["Harbor Trust",9],["Keystone",6],["Northbridge",4],["Lakeside",2],["Summit Ridge",2]];h=["Application","Donor Fund Name","Advisor","#Days Idle"];
+  groups=[["harbor",9],["keystone",6],["northbridge",4],["lakeside",2]].map(x=>[`${AC[x[0]].n} (${x[1]})`,Object.keys(AP).filter(k=>AP[k].ac===x[0]).map(k=>[apL(k),esc(AP[k].n),cL(AP[k].c),String(AP[k].idle)])]);foot=["Grand Total (23)","","",""];}
+ const mx=Math.max(...chart.map(c=>c[1]));
+ return `<div class="rpt-h">${ico("report")}<div style="flex:1;min-width:200px"><small class="muted">Report: ${esc(type)}</small><h1 style="margin:0;font-size:18px">${pipe?RPT.pipe:RPT.apps}</h1></div>${btns([["Edit"],["Refresh","","refresh"],["▾"]])}</div>
+<section class="card"><div class="rsum"><div><small>Total Records</small><b>${n}</b></div><div><small>${sum[0]}</small><b>${sum[1]}</b></div><div style="flex:1"><small>Filters</small><span class="sm">${esc(f)}</span></div></div>
+<div class="cb"><div class="vbars" style="height:170px">${chart.map(c=>`<div><i style="height:${c[1]/mx*85}%"></i><span>${esc(c[0])}</span></div>`).join("")}</div></div>
+${tbl(h,groups.flatMap(g=>[{grp:esc(g[0])}].concat(g[1])),{foot})}${pipe?"":`<p class="muted sm" style="padding:0 16px 12px">Showing the 4 applications in this demo org; totals are for all 23.</p>`}</section>
+${pipe?card("Conversion · Opportunity → Investment Account (this year)",funnel(),{i:"report"}):""}`;};
+
+const donut=parts=>{let a=0;const tot=parts.reduce((s,p)=>s+p[1],0);return `<svg viewBox="0 0 120 120" style="width:150px;height:150px;display:block;margin:0 auto" aria-hidden="true">${parts.map(p=>{const f=p[1]/tot,da=`${(f*282.7).toFixed(1)} 282.7`,off=(-a*282.7).toFixed(1);a+=f;return `<circle cx="60" cy="60" r="45" fill="none" stroke="${p[2]}" stroke-width="20" stroke-dasharray="${da}" stroke-dashoffset="${off}" transform="rotate(-90 60 60)"/>`}).join("")}<text x="60" y="58" text-anchor="middle" font-size="16" font-weight="700" fill="#181818">${tot.toLocaleString("en-US")}</text><text x="60" y="74" text-anchor="middle" font-size="9" fill="#5c5c5c">advisors</text></svg>`;};
+const gauge=(v,t)=>{const ang=Math.PI*(1-v/100);const x=60+45*Math.cos(ang),y=65-45*Math.sin(ang);return `<svg viewBox="0 0 120 75" style="width:220px;max-width:100%;display:block;margin:0 auto" aria-hidden="true"><path d="M15 65 A45 45 0 0 1 105 65" fill="none" stroke="#e5e5e5" stroke-width="14"/><path d="M15 65 A45 45 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="#fe9339" stroke-width="14"/><text x="60" y="60" text-anchor="middle" font-size="18" font-weight="700" fill="#181818">${v}%</text><text x="60" y="73" text-anchor="middle" font-size="8" fill="#5c5c5c">Target ${t}%</text></svg>`;};
+const FUN=[["Opportunities opened",412],["Application started",296],["Application submitted",221],["Donor Fund created",204],["Investment Account funded",188]];
+const funnel=()=>`<div class="fun">${FUN.map((f,i)=>`<div class="fr"><span>${f[0]}</span><div class="tr"><i style="width:${(f[1]/FUN[0][1]*100).toFixed(1)}%"></i></div><b>${f[1]}</b><small>${i?Math.round(f[1]/FUN[i-1][1]*100)+"% of previous step":"this year"}</small></div>`).join("")}</div><p class="muted sm" style="margin-bottom:0">46% of opportunities end in a funded Investment Account. The biggest drop is between starting and submitting an application.</p>`;
+V.dashboard=()=>{const seg=[["High potential",1840,"#0176d3"],["Growing",4120,"#3ba755"],["Newly engaged",2210,"#1b96ff"],["Declining",1388,"#fe9339"],["Dormant",3620,"#c9c7c5"]];const mon=[["Jul",48],["Aug",52],["Sep",61],["Oct",66],["Nov",71],["Dec",77]];return `
+<div class="rpt-h">${ico("dash")}<div style="flex:1;min-width:200px"><small class="muted">Dashboard</small><h1 style="margin:0;font-size:18px">AEF Advisor Network</h1><small class="muted">As of Today at 6:00 AM · Viewing as Tom Reyes</small></div>${btns([["Refresh","","refresh"],["Edit"],["Subscribe"],["▾"]])}</div>
+<div class="dash">
+<div class="dc"><h4>Active Advisors</h4><div class="dsub">Placed new Donor Fund business this quarter</div><div class="dbody"><div class="big">412</div><p class="muted sm" style="text-align:center">▲ 6% vs Q3, above the last four quarters</p></div><div class="dft"><a href="#contacts">View Report (Active Advisors)</a></div></div>
+<div class="dc"><h4>Application Completion</h4><div class="dsub">Partner Gateway applications this quarter</div><div class="dbody">${gauge(58,70)}<p class="muted sm" style="text-align:center">23 started and not submitted</p></div><div class="dft"><a href="#report_apps">View Report (Applications Started, Not Submitted)</a></div></div>
+<div class="dc"><h4>Advisors by Segment</h4><div class="dsub">Data Cloud segments</div><div class="dbody">${donut(seg)}<div class="legend" style="justify-content:center">${seg.map(s=>`<span><i style="background:${s[2]}"></i>${s[0]}</span>`).join("")}</div></div><div class="dft"><a href="#dc-segment">View Segments</a></div></div>
+<div class="dc"><h4>Open Pipeline by Stage</h4><div class="dsub">Sum of Amount ($M)</div><div class="dbody">${[["Qualification",.4],["Needs Analysis",5.9],["Proposal",2.1],["Negotiation",6]].map(b=>`<div class="hbar"><span>${b[0]}</span><i style="width:${b[1]/6*100}%"></i><span class="n" style="text-align:right">${b[1].toFixed(1)}</span></div>`).join("")}</div><div class="dft"><a href="#report_pipe">View Report (Advisor Pipeline by Stage)</a></div></div>
+<div class="dc"><h4>New Contributions by Month</h4><div class="dsub">$M · Snowflake via Zero Copy</div><div class="dbody"><div class="vbars">${mon.map(m=>`<div><i style="height:${m[1]/80*100}%"></i><span>${m[0]}</span></div>`).join("")}</div></div><div class="dft"><a href="#accounts">View Report (Contributions by Firm)</a></div></div>
+<div class="dc"><h4>Top Firms This Quarter</h4><div class="dsub">New contributions QTD</div><div class="dbody" style="justify-content:flex-start">${tbl(["Firm","#QTD","Trend"],["keystone","lakeside","harbor","northbridge"].map(k=>[aL(k),AC[k].qtd,`<span style="color:${AC[k].trend[0]==="▲"?"var(--ok)":"var(--er)"}">${AC[k].trend}</span>`]))}</div><div class="dft"><a href="#accounts">View Report (Firm Contributions)</a></div></div>
+<div class="dc" style="grid-column:1/-1;min-height:0"><h4>Opportunity → Investment Account Funnel</h4><div class="dsub">This year · Salesforce, AEF DAF Platform and Snowflake</div><div class="dbody">${funnel()}</div><div class="dft"><a href="#report_apps">View Report (Applications Started, Not Submitted)</a></div></div>
+</div>`;};
+
+/* ================= Data Cloud ================= */
+const STREAMS=[["Salesforce_Contact","Salesforce CRM","Profile","18,906"],["Salesforce_Account","Salesforce CRM","Profile","1,104"],["Donor_Application_Fund","Salesforce CRM","Other","42,318"],["PartnerGateway_WebEvents","Ingestion API · Partner Gateway","Engagement","1,284,577"],["DAF_Platform_Grants","Ingestion API · AEF DAF Platform","Engagement","655,210"],["AccountEngagement_Prospects","Account Engagement","Profile","96,440"],["MCE_Email_Engagement","Marketing Cloud Engagement","Engagement","310,982"],["SF_ADVISOR_PERFORMANCE_MONTHLY","Snowflake · Zero Copy","Other","Federated"],["FABRIC_ADVISOR_ACTIVITY","Microsoft Fabric · Zero Copy","Engagement","Federated"]];
+V["dc-home"]=()=>`<div class="c4">${[["Data streams","9","2 Zero Copy connections"],["Unified profiles","18,906","from 61,240 source records"],["Calculated insights","6","2 streaming"],["Segments","5","3 activation targets"]].map(m=>`<div class="card metric"><small>${m[0]}</small><b>${m[1]}</b><span>${m[2]}</span></div>`).join("")}</div>
+<div class="cols"><div>${card("Data flow",`<div class="flow"><div class="col">${[["Salesforce CRM","Contact, Account, Opportunity, Donor Application"],["Partner Gateway","Ingestion API · streaming"],["AEF DAF Platform","Ingestion API · batch"],["ExactTarget · Account Engagement","Marketing connectors"],["Snowflake · Microsoft Fabric","Zero Copy federation"]].map(n=>`<div class="nd"><b>${n[0]}</b><span class="muted">${n[1]}</span></div>`).join("")}</div><div class="ar"></div><div class="col">${[["Data Lake Objects","9 DLOs"],["Data Model Objects","27 mapped"],["Identity Resolution","AEF Advisor Match"]].map(n=>`<div class="nd"><b>${n[0]}</b><span class="muted">${n[1]}</span></div>`).join("")}</div><div class="ar"></div><div class="col">${[["Calculated Insights","Engagement, abandonment, trends"],["Segments & Activations","Salesforce, Account Engagement, Marketing Cloud"],["Agentforce grounding","AEF Advisor Assistant"]].map(n=>`<div class="nd" style="border-color:var(--br)"><b>${n[0]}</b><span class="muted">${n[1]}</span></div>`).join("")}</div></div>`,{i:"cloud"})}</div>
+<div>${card("Recent activity",`<ul class="tl">${[["stream","PartnerGateway_WebEvents","48,213 records · 2 min ago"],["ident","AEF Advisor Match ruleset","Run complete · 6:00 AM"],["bulb","Application Abandonment Flag","23 applications flagged · live"],["seg","Charitable Planning · warm","Published · 146 members"]].map(r=>`<li>${ico(r[0],"sm")}<div><p>${r[1]}</p><small>${r[2]}</small></div></li>`).join("")}</ul>`)}</div></div>`;
+V["dc-streams"]=()=>`<section class="card">${lvHead("stream","Data Streams","All Data Streams",[["New","","newstream"],["Refresh","","refresh"]],"9 items · Data space: default · Updated a few seconds ago")}
+${tbl(["Data Stream Name","Data Source","Category","Last Run Status","Last Refreshed","#Total Records"],STREAMS.map((s,i)=>[`<a href="#${i===7?"stream_snowflake":i===8?"stream_fabric":"dc-model"}">${s[0]}</a>`,s[1],s[2],bdg(s[3]==="Federated"?"Connected":"Success",s[3]==="Federated"?"info":"ok"),["2 min ago","11 min ago","11 min ago","2 min ago","38 min ago","52 min ago","52 min ago","Live query","Live query"][i],s[3]]))}</section>`;
+const STR={
+snowflake:{n:"SF_ADVISOR_PERFORMANCE_MONTHLY",src:"Snowflake",conn:"AEF_SNOWFLAKE_PROD",note:"View names and fields show how AEF's Snowflake data would be read in place. The real datasets, grain and refresh time are confirmed with AEF's data team during discovery.",
+ views:[["ADVISOR_PERFORMANCE_MONTHLY","Advisor × firm × month","CRD number, firm ID, new contributions, new Donor Funds, grants recommended, assets advised","UC-02, UC-04"],["DONOR_FUND_TRANSACTIONS","One row per transaction","Fund ID, advisor CRD, type (contribution, grant, fee), asset type (cash, stock, complex asset), amount, date","UC-01, UC-02"],["FIRM_PERFORMANCE_QUARTERLY","Firm × quarter","Firm ID, active advisors, contributions, Opportunity → Investment Account conversion","UC-02, UC-05"],["INVESTMENT_ACCOUNT_BALANCES","Fund × month end","Fund ID, investment option, market value, advisor-managed flag","UC-02, UC-05"]],
+ mapT:"Field Mappings · ADVISOR_PERFORMANCE_MONTHLY → AEF Advisor Performance",map:[["CRD_NUMBER","→","Party Identification · CRD Number","Text"],["FIRM_ID","→","Account · Firm ID","Text"],["PERIOD_MONTH","→","Period","Date"],["NEW_CONTRIBUTIONS_USD","→","New Contributions","Currency"],["NEW_FUNDS_OPENED","→","New Donor Funds","Number"],["GRANTS_USD","→","Grants Recommended","Currency"],["ASSETS_ADVISED_USD","→","Assets Advised","Currency"]],
+ sT:"Data Explorer · Sarah Chen (CRD 5512047) · last 4 months",sH:["Month","#New contributions","#New Donor Funds","#Grants recommended","#Assets advised"],
+ sample:[["Sep 2026","$410,000","1","$96,000","$16.9M"],["Oct 2026","$520,000","1","$122,000","$17.3M"],["Nov 2026","$640,000","1","$141,000","$18.0M"],["Dec 2026 (to date)","$250,000","0","$38,000","$18.4M"]]},
+fabric:{n:"FABRIC_ADVISOR_ACTIVITY",src:"Microsoft Fabric",conn:"AEF_FABRIC_LAKEHOUSE",note:"Table names show how activity data in Microsoft Fabric would be read in place. Which AEF data lives in Fabric is confirmed during discovery.",
+ views:[["ADVISOR_MEETINGS","One row per meeting","Advisor CRD, date, type (Teams, in person), AEF attendee","UC-01, UC-03"],["EVENT_ATTENDANCE","Advisor × event","Advisor CRD, event, registered, attended, minutes","UC-03"]],
+ mapT:"Field Mappings · ADVISOR_MEETINGS → Advisor Engagement",map:[["CRD_NUMBER","→","Party Identification · CRD Number","Text"],["MEETING_TS","→","Engagement Date Time","DateTime"],["MEETING_TYPE","→","Engagement Channel","Text"],["AEF_ATTENDEE","→","Engaged By","Text"]],
+ sT:"Data Explorer · Sarah Chen (CRD 5512047)",sH:["Date","Type","AEF attendee"],sample:[["Nov 18, 2026","Teams call","Tom Reyes"],["Sep 30, 2026","In person · Chicago","Tom Reyes"]]}};
+V.stream=()=>{const k=STR[S.id]?S.id:"snowflake",d=STR[k];return `<section class="card">${head({i:"stream",obj:"Data Stream",name:d.n,acts:[["Data Explorer"],["Edit"],["▾"]],hl:[["Data Source",d.src],["Connection",d.conn],["Type","Data Federation · Zero Copy"],["Status",bdg("Connected","info")],["Data Space","default"]]})}</section>
+<div class="alert wn"><span>!</span><div><b>Proposed design · sample data</b>${d.note}</div></div>
+${card(`Federated Objects (${d.views.length})`,tbl(["Source view","Grain","Key fields","Used by"],d.views),{i:"stream"})}
+${card(d.mapT,tbl(["Source Field","","Data Model Field","Data Type"],d.map),{i:"model"})}
+${card(d.sT,tbl(d.sH,d.sample),{i:"cloud",f:'<span class="muted sm">Read in place: no copy of this data is stored in Data 360.</span>'})}`;};
+V["dc-model"]=()=>`<section class="card">${head({i:"model",obj:"Data Model Object",name:"Advisor Engagement",acts:[["Edit"],["Data Explorer"],["▾"]],hl:[["Category","Engagement"],["Type","Custom"],["Mapped Data Streams","3"],["Records","1,640,809"]]})}</section>
+${card("Field Mappings · PartnerGateway_WebEvents → Advisor Engagement",tbl(["Source Field (DLO)","","Data Model Field","Data Type"],[["event_ts","→","Engagement Date Time","DateTime"],["pg_user_id","→","Party Identification · Gateway User ID","Text"],["sf_contact_id","→","Individual Id","Text"],["event_type","→","Engagement Channel Action","Text"],["resource_slug","→","Content Name","Text"],["application_id","→","Donor Application Fund Id","Text"],["step_number","→","Application Step","Number"]]),{i:"model"})}
+${card("Relationships",tbl(["Object","Relationship","Related Object"],[["Advisor Engagement","N:1","Individual"],["Individual","1:N","Contact Point Email"],["Individual","1:N","Party Identification"],["Donor Fund Lifecycle","N:1","Individual"],["Advisor Performance","N:1","Account"]]),{i:"model"})}`;
+V["dc-identity"]=()=>{const t=S.irtab;return `<section class="card">${head({i:"ident",obj:"Identity Resolution Ruleset",name:"AEF Advisor Match",acts:[["Run Ruleset","brand","irrun"],["Edit"]],hl:[["Status",bdg("Published","ok")],["Last Run","Today 6:00 AM"],["Source Profiles","61,240"],["Unified Profiles","18,906"],["Consolidation Rate","69.1%"]]})}</section>
+<section class="card">${tabsBar(["Details","Processing History"],t,"irtab")}<div class="cb">${t==="Details"?sec("Match Rules")+tbl(["#","Rule","Criteria","Sources"],[["1","Exact CRD Number","Party Identification: CRD Number · Exact","Salesforce, Snowflake, DAF Platform"],["2","Gateway User to Contact","Party Identification: Gateway User ID · Exact","Partner Gateway, Salesforce"],["3","Email and Last Name","Contact Point Email · Exact Normalized AND Last Name · Fuzzy","Account Engagement, Marketing Cloud"]])+sec("Reconciliation Rules")+tbl(["Field","Rule"],[["First Name, Last Name","Source Priority: Salesforce"],["Phone","Last Updated"],["Email Consent","Source Priority: Marketing Cloud"]])+`<div class="alert ai mt"><span>✦</span><div><b>Name-only matches are never merged</b>37 ambiguous pairs are held in the data steward queue.</div></div>`:tbl(["Run","Status","#Source Profiles","#Unified Profiles","Duration"],[["Today 6:00 AM",bdg("Success","ok"),"61,240","18,906","14 min"],["Yesterday 6:00 AM",bdg("Success","ok"),"61,012","18,871","13 min"],["Dec 8 6:00 AM",bdg("Success","ok"),"60,877","18,840","14 min"]])}</div></section>`;};
+V["dc-profile"]=()=>{const c=CT.sarah;return `<section class="card">${head({i:"ident",obj:"Profile Explorer · Unified Individual",name:"Sarah Chen",acts:[["Open Contact","","go","contact_sarah"]],hl:[["Unified Individual ID","5512-a82e-118204"],["Source Records","5"],["Engagement Tier","High"],["Fund Propensity (30d)","78%"]]})}</section>
+<div class="cols"><div>${card("Source Records (5)",tbl(["Data Source","Source ID","Name","Key Identifier"],[["Salesforce CRM","0035e00001Kq2ZA","Sarah Chen","CRD 5512047"],["Partner Gateway","PG-118204","S. Chen","Contact ID 0035e00001Kq2ZA"],["Account Engagement","88412","sarah.chen@lakesidewp.example","Email"],["Snowflake","ADV-55120","CHEN, SARAH","CRD 5512047"],["AEF DAF Platform","LWP-SC","Sarah Chen (advisor)","CRD 5512047"]]),{i:"ident"})}
+${card("Engagement",`<ul class="tl">${c.tl.slice(0,5).map(r=>`<li>${ico(r[0],"sm")}<div class="grow"><p>${esc(r[1])}</p><small>${esc(r[2])}</small></div><small>${r[5]}</small></li>`).join("")}</ul>`,{i:"cloud"})}</div>
+<div>${card("Calculated Insights",`${[["Advisor Engagement Score (30d)","86"],["Days Since Last Gateway Login","0"],["Application Abandonment Flag","True"],["Donor Fund Assets QoQ","▲ 8%"],["Fund Propensity (30d)","78%"]].map(r=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--bd2);padding:7px 0"><span class="muted">${r[0]}</span><b>${r[1]}</b></div>`).join("")}`,{i:"bulb"})}
+${card("Segment Membership",`<div class="chips">${c.segs.map(s=>bdg(s,"info")).join("")}</div>`,{i:"seg"})}</div></div>`;};
+V["dc-insights"]=()=>`<section class="card">${lvHead("bulb","Calculated Insights","All Calculated Insights",[["New"]],"6 items · Data space: default")}
+${tbl(["Insight Name","Type","Status","Last Run","Schedule","Used By"],[["Advisor Engagement Score 30d","Calculated",bdg("Active","ok"),"Today 6:00 AM","Every 6 hours","UC-01, UC-04"],["Days Since Last Gateway Login","Streaming",bdg("Active","ok"),"Live","Real time","UC-03"],["Application Abandonment Flag","Streaming",bdg("Active","ok"),"Live","Real time","UC-03, UC-04"],["Donor Fund Assets QoQ Change","Calculated",bdg("Active","ok"),"Today 6:00 AM","Daily","UC-02"],["Opportunity Stage Age","Calculated",bdg("Active","ok"),"Today 6:00 AM","Daily","UC-05"],["Firm Conversion Rate","Calculated",bdg("Active","ok"),"Today 6:00 AM","Daily","UC-02, UC-05"]])}</section>
+${card("Application Abandonment Flag · Definition",`<pre class="code">SELECT e.ssot__IndividualId__c              AS advisor_id__c,
+       e.application_id__c                  AS application_id__c,
+       MAX(e.ssot__EngagementDateTime__c)   AS last_step_at__c,
+       MAX(e.step_number__c)                AS last_step__c
+FROM   Advisor_Engagement__dlm e
+WHERE  e.event_type__c IN ('app_start','app_step')
+  AND  e.application_id__c NOT IN (
+         SELECT application_id__c FROM Advisor_Engagement__dlm
+         WHERE  event_type__c = 'app_submit')
+GROUP BY e.ssot__IndividualId__c, e.application_id__c
+HAVING DATEDIFF(day, MAX(e.ssot__EngagementDateTime__c),
+                CURRENT_DATE) >= 2</pre><p class="muted sm">Data action → platform event Application_Abandoned__e → Flow creates the Next Best Action and a call task for the advisor's owner.</p>`,{i:"bulb"})}`;
+V["dc-segment"]=()=>{const s=S.seg;return `<section class="card">${head({i:"seg",obj:"Segment",name:s===2?"Charitable Planning · warm, no opportunity":"New Segment",acts:[["Save"],["Publish","brand","publish"]],hl:[["Segment On","Unified Individual"],["Data Space","default"],["Population",s===2?"146":"—"],["Publish Schedule","Every 4 hours"]]})}</section>
+<section class="card"><div class="cb"><div class="alert ai" style="margin:0"><span class="afi">${svg("agent")}</span><div style="flex:1"><b>Create segment with Agentforce</b><div class="row mt"><input id="segq" aria-label="Describe your segment" style="flex:1;min-width:220px;border:1px solid var(--bd);border-radius:4px;height:36px;padding:0 10px;font-size:16px;background:#fff" value="Advisors who viewed charitable planning content this month and have no open opportunity"><button class="btn ai" type="button" data-act="segbuild">${s===1?"Building…":"Generate"}</button></div></div></div>
+${s===2?sec("Include · Direct Attributes")+tbl(["Attribute","Operator","Value"],[["Advisor Engagement › Content Name","contains","Charitable Planning, Investment Policy Statement, DAF Checklist"],["Advisor Engagement › Engagement Date Time","is in","This Month"],["Donor Fund Lifecycle › Open Opportunities","equals","0"],["Contact Point Email › Consent Status","equals","Opted In"]])+sec("Activations")+tbl(["Activation Target","Type","Status"],[["Salesforce · Focus list for owners","Data action",bdg("Ready","ok")],["Account Engagement · Year-end nurture","Activation",bdg("Ready","ok")],["Marketing Cloud · Giving Season journey","Activation",bdg("Ready","ok")]]):s===1?`<p class="muted mt"><span class="typing">Reading the data model and mapping your description to attributes</span></p>`:`<p class="muted mt">Describe the advisors you want in plain language. Agentforce writes the segment rules for you to review.</p>`}</div></section>`;};
+
+/* ================= Setup ================= */
+const SETUP={apex:["Apex Classes",["Name","API Version","Status","Last Modified"],[["AdvisorInsightService","62.0","Active","Dec 9, 2026"],["NbaResponseController","62.0","Active","Dec 9, 2026"],["AdvisorBriefAction","62.0","Active","Dec 8, 2026"],["AdvisorInsightServiceTest","62.0","Active","Dec 9, 2026"]]],
+ lwc:["Lightning Components",["Name","Type","Used On"],[["advisorWhyNow","LWC","Contact record page"],["advisorEngagementTimeline","LWC","Contact record page"],["advisorTiles","LWC","Contact record page"],["firm360","LWC","Account record page"],["nbaPriorityList","LWC","Home page"]]],
+ flows:["Flows",["Flow Label","Type","Status"],[["Application Abandoned Alert","Platform Event-Triggered",bdg("Active","ok")],["NBA Accept Creates Task","Autolaunched",bdg("Active","ok")],["Stalled Opportunity Escalation","Scheduled",bdg("Active","ok")]]],
+ prompts:["Prompt Templates",["Template","Type","Grounded On"],[["Advisor_Call_Brief","Field generation","Contact, Data Cloud profile, Opportunities"],["Advisor_Follow_Up_Email","Sales email","Contact, Next Best Action"],["Recommendation_Explainer","Flex","Calculated insights"]]],
+ agents:["Agents",["Agent","Type","Topics","Actions","Channels","Status"],[["AEF Advisor Assistant","Agentforce Employee agent","3","7","Lightning, Microsoft Teams",bdg("Active","ok")]]]};
+V.setup=()=>{const k=SETUP[S.id]?S.id:"apex";const d=SETUP[k];return `<section class="card"><div class="lvh">${ico(k==="agents"?"agent":"gear")}<div class="t1"><small>Setup</small><h1>${d[0]}</h1></div></div></section>
+<div class="setup"><section class="card"><div class="tree" style="padding:6px">${["Custom Code","apex","lwc","Process Automation","flows","Agentforce","agents","prompts"].map(x=>SETUP[x]?`<a href="#setup_${x}" class="${x===k?"on":""}">${SETUP[x][0]}</a>`:`<b>${x}</b>`).join("")}</div></section>
+<div><section class="card"><div class="cb">${tbl(d[1],d[2])}</div></section>
+${k==="apex"?card("AdvisorInsightService.cls",`<pre class="code">public with sharing class AdvisorInsightService {
+    @AuraEnabled(cacheable=true)
+    public static WhyNow getWhyNow(Id contactId) {
+        ConnectApi.CdpQueryInput q = new ConnectApi.CdpQueryInput();
+        q.sql = 'SELECT urgency__c, headline__c, signals__c, action__c '
+              + 'FROM Advisor_Why_Now__cio WHERE contact_id__c = \\''
+              + String.escapeSingleQuotes(contactId) + '\\'';
+        ConnectApi.CdpQueryOutputV2 out = ConnectApi.CdpQuery.queryAnsiSqlV2(q);
+        return out.data.isEmpty() ? WhyNow.empty() : WhyNow.fromRow(out.data[0]);
+    }
+}</pre>`,{i:"code"}):""}
+${k==="agents"?card("AEF Advisor Assistant · Topics",tbl(["Topic","What it handles","Use cases"],[["Advisor Insights","Who to contact, why an advisor is a priority, advisor and firm performance summaries","UC-01, UC-02, UC-04"],["Pipeline & Applications","Stalled opportunities and Partner Gateway applications","UC-03, UC-05"],["Advisor Outreach","Call briefs, follow-up emails, follow-up tasks","UC-04"]]),{i:"agent"})+card("Actions",tbl(["Action","Type","Topic"],[["Get Advisor Priorities","Apex","Advisor Insights"],["Explain Recommendation","Apex","Advisor Insights"],["Summarize Firm Performance","Apex","Advisor Insights"],["Find Stalled Applications","Flow","Pipeline & Applications"],["Prepare Call Brief","Prompt template","Advisor Outreach"],["Draft Follow-up Email","Prompt template","Advisor Outreach"],["Create Follow-up Task","Flow · asks to confirm","Advisor Outreach"]]),{i:"agent"})+card("Data and guardrails",`<ul class="sm" style="margin:0;padding-left:18px"><li>Grounded on Salesforce records and Data Cloud unified profiles and insights</li><li>Runs with each user's own Salesforce permissions</li><li>Drafts only; nothing is sent without a person</li><li>Einstein Trust Layer: data masking and zero data retention by the model</li></ul>`,{i:"agent"}):""}</div></div>`;};
+
+/* ================= Agentforce ================= */
+const findC=q=>{const l=q.toLowerCase();return CTO.find(id=>l.includes(CT[id].n.toLowerCase()))||CTO.find(id=>l.includes(CT[id].n.split(" ")[0].toLowerCase()));};
+function answer(q){const l=q.toLowerCase();const id=findC(q);
+ if(/create.*task/.test(l))return ["Create Follow-up Task","Done. I created 4 follow-up tasks for you, due tomorrow:\n\n• Omar Haddad · Rivera Legacy DAF (idle 6 days, step 1)\n• Grace Liu · Ng Family Giving (idle 5 days, step 3)\n• Kevin Doyle · Whitfield Charitable Fund (idle 4 days, step 1)\n• Sarah Chen · Chen Family Foundation (idle 3 days, step 2)\n\nEach task links to its Donor Application.",["Donor Application Fund","Tasks"]];
+ const fk=Object.keys(AC).find(k=>l.includes(AC[k].n.toLowerCase())||l.includes(AC[k].n.split(" ")[0].toLowerCase()));
+ if(fk&&!id){const a=AC[fk],cs=CTO.filter(k=>CT[k].ac===fk&&CT[k].urg!=="Low"),ops=Object.keys(OP).filter(k=>OP[k].ac===fk&&OP[k].st<5),stk={harbor:9,keystone:6,northbridge:4,lakeside:2,summit:2,crescent:0}[fk];
+  const need=cs.length?cs.map(k=>`• ${CT[k].n}: ${CT[k].why}`).join("\n"):"• No advisor flags today";
+  if(/attention/.test(l))return ["Summarize Firm Performance",`At ${a.n}, these advisors need attention today:\n\n${need}\n\n${stk} Partner Gateway applications from this firm are started and not submitted.`,["Next Best Action","Partner Gateway"]];
+  return ["Summarize Firm Performance",`${a.n} · ${a.type}, ${a.city}\n\nPerformance: new contributions ${a.qtd} this quarter (${a.trend} vs last quarter). Opportunity → Investment Account conversion ${a.conv}.\nAdvisors: ${a.adv}, of whom ${a.gw} are active on Partner Gateway.\nOpen pipeline: ${ops.length?ops.map(k=>`${OP[k].n} (${STG[OP[k].st]}, ${money(OP[k].amt)})`).join("; "):"no open opportunities"}.\nApplications started, not submitted: ${stk}.\n\nNeeds attention:\n${need}\n\nPerformance figures are shown because you have the View Performance permission.`,["Snowflake · Zero Copy","Salesforce","Partner Gateway"]];}
+ if(/contact today|who should/.test(l)){const act=CTO.filter(k=>CT[k].urg!=="Low");return ["Get Advisor Priorities",`${act.length} advisors have recommendations today. Start with these three:\n\n${act.slice(0,3).map((k,i)=>`${i+1}. ${CT[k].n} (${AC[CT[k].ac].n}): ${CT[k].why}.`).join("\n")}`,["Next Best Action · 6:00 AM","Partner Gateway","Marketing Cloud"]];}
+ if(/stuck|applications/.test(l))return ["Find Stalled Applications","23 Partner Gateway applications are started but not submitted for 2+ days. Nine are at Harbor Trust Private Client, which points to a firm-side paperwork delay.\n\nOldest: Rivera Legacy DAF (Omar Haddad, 6 days), Ng Family Giving (Grace Liu, 5 days), Whitfield Charitable Fund (Kevin Doyle, 4 days).\n\nShall I create a follow-up task for each owner?",["Donor Application Fund","Application Abandonment Flag"]];
+ if(id){const c=CT[id],first=c.n.split(" ")[0],a=AC[c.ac];
+  if(/brief/.test(l)){const ops=Object.keys(OP).filter(k=>OP[k].c===id&&OP[k].st<5),aps=Object.keys(AP).filter(k=>AP[k].c===id);
+   return ["Prepare Call Brief",`Call brief · ${c.n}, ${a.n}\n\nContext: ${c.title}, advises ${c.nfunds} Donor Funds worth ${c.tiles[2][1]} (${c.tiles[2][2]}).\nWhy now: ${c.head}.\nSignals: ${c.sig.map(s=>s[0]).join("; ")}.\nOpen items: ${ops.length?ops.map(k=>`${OP[k].n} (${STG[OP[k].st]}, ${money(OP[k].amt)})`).join("; "):"no open opportunities"}${aps.length?"; application "+aps.map(k=>`${AP[k].no} at step ${AP[k].step} of 4`).join(", "):""}.\n\nObjective: ${c.nba[1]}.\nOpening line: ${c.nba[2]}`,[...new Set(c.sig.map(s=>s[1].split(" · ")[0]))]];}
+  if(/priority|why is/.test(l))return ["Explain Recommendation",`These signals put ${first} on today's list:\n${c.sig.map(s=>"• "+s[0]).join("\n")}\n\nUrgency: ${c.urg}. Recommended action: ${c.act}\nThe ${c.prop} likelihood to fund in 30 days is an estimate from the Fund Propensity model.`,["Calculated Insight","Model Builder","Salesforce activity"]];
+  if(/email|draft/.test(l))return ["Draft Follow-up Email",`Subject: ${c.nba[3]}\n\nHi ${first},\n\n${c.nba[2].replace(/[“”]/g,"")} Happy to set up 15 minutes this week, whatever is easiest for you.\n\nBest,\nTom Reyes\nAmerican Endowment Foundation\n\nDraft only. Review before sending.`,["Salesforce","Next Best Action"]];}
+ return [null,"In this demo org I can answer the suggested questions: today's priorities, stuck applications, and call briefs, priorities or follow-up emails for any advisor.",["Demo org"]];}
+let ASKT=0;
+function prompts(){const lx=S.chat.filter(m=>m.r==="x").pop();if(lx&&lx.x==="Find Stalled Applications")return ["Yes, create the follow-up tasks","Who should I contact today?","Prepare a call brief for Sarah Chen"];
+ if(S.view==="account"){const a=AC[AC[S.id]?S.id:"lakeside"];return [`Summarize performance for ${a.n}`,`Which advisors at ${a.n} need attention?`,"Which applications are stuck?"];}
+ if(S.view==="contact"){const c=CT[CT[S.id]?S.id:"sarah"],f=c.n.split(" ")[0];return [`Prepare a call brief for ${c.n}`,`Why is ${f} a priority?`,`Draft a follow-up email to ${f}`,"Who should I contact today?"];}return ["Who should I contact today?","Prepare a call brief for Sarah Chen","Which applications are stuck?","Why is Daniel a priority?"];}
+function placeAgent(){const p=$(".agent");if(!p)return;p.style.top=Math.max(0,$("#chrome").getBoundingClientRect().bottom)+"px";p.style.bottom=$("#guide").offsetHeight+"px";}
+function renderAgent(){const w=$("#agentw");document.body.classList.toggle("ag",S.agent);const b=$(".afb");if(b)b.setAttribute("aria-pressed",S.agent);if(!S.agent){w.innerHTML="";return;}
+ w.innerHTML=`<aside class="agent" aria-label="Agentforce"><header><span class="afi" style="width:28px;height:28px">${svg("agent")}</span><div class="ttl"><b>AEF Advisor Assistant</b><small>Agentforce · Employee agent</small></div><button type="button" data-act="agentnew" aria-label="New conversation" title="New conversation">↺</button><button type="button" data-act="agentx" aria-label="Close">×</button></header>
+ <div class="msgs" id="msgs">${S.chat.length?"":`<div class="msg a">Hi Tom, I'm your AEF Advisor Assistant. I use your advisors' Salesforce records and Data Cloud profiles. What can I help with?</div>`}${S.chat.map(m=>m.r==="x"?`<div class="used ${m.run?"run":""}">${m.run?"⟳ Running":"✓ Used"} action: <b>${esc(m.x)}</b></div>`:`<div class="msg ${m.r}${m.t?" typing":""}">${esc(m.x)}${m.s&&!m.t?`<div class="srcs">${m.s.map(src).join("")}</div>`:""}</div>`).join("")}</div>
+ <div class="prompts">${prompts().filter(p=>!S.chat.some(m=>m.x===p)).slice(0,3).map(p=>`<button type="button" data-ask="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+ <form class="agin" id="agf"><input id="agq" placeholder="Describe your task or ask a question…" aria-label="Ask Agentforce" autocomplete="off"><button class="btn ai" type="submit">Send</button></form><div class="agft">Agentforce uses data you have access to. Check responses for accuracy.</div></aside>`;
+ placeAgent();const m=$("#msgs");m.scrollTop=m.scrollHeight;}
+function ask(q){if(S.busy)return;const tk=++ASKT;S.agent=true;S.busy=true;S.chat.push({r:"u",x:q});const a=answer(q);let x=null;if(a[0]){x={r:"x",x:a[0],run:true};S.chat.push(x);}
+ const m={r:"a",x:"",t:true,s:a[2]};renderAgent();
+ setTimeout(()=>{if(tk!==ASKT)return;if(x)x.run=false;S.chat.push(m);renderAgent();let i=0;const full=a[1];
+  const step=()=>{if(tk!==ASKT)return;i=Math.min(full.length,i+(RM?full.length:7));m.x=full.slice(0,i);const el=$("#msgs");if(el&&el.lastElementChild){el.lastElementChild.textContent=m.x;el.scrollTop=el.scrollHeight;}
+   if(i<full.length)setTimeout(step,16);else{m.t=false;S.busy=false;renderAgent();}};step();},RM?0:900);}
+
+/* ================= walkthrough: five use cases ================= */
+/* [view, tag, title, caption, setup fn] */
+const G=[
+ ["home","Intro","The challenge","AEF's relationship managers work with hundreds of advisors, but the signals about them are spread across seven systems.",()=>{S.nba={};S.filter="All";}],
+ ["dc-home","Foundation","Connect every system","Salesforce Data 360 connects Salesforce, Partner Gateway, the DAF Platform, marketing, Snowflake and Microsoft Fabric."],
+ ["dc-streams","Foundation","Data streams and Zero Copy","Nine data streams. Snowflake and Fabric are read in place with Zero Copy: no copies, no new pipelines."],
+ ["dc-identity","Foundation","One profile per advisor","Identity resolution matches on CRD number and Gateway user ID: 61,240 records become 18,906 advisors.",()=>{S.irtab="Details";}],
+ ["contact_sarah","UC-01","Advisor 360 · the problem","Today a relationship manager sees only basic contact details. Everything else sits in other systems.",()=>{S.ctab="Details";}],
+ ["dc-profile","UC-01","Advisor 360 · one unified profile","Data 360 joins Sarah's five records from five systems into one profile, with her insights and segments."],
+ ["contact_sarah","UC-01","Advisor 360 · the solution","The Contact page gains a why-now reason, key numbers and one timeline across every system, each with its source.",()=>{S.ctab="Advisor 360";S.chan="All";}],
+ ["dashboard","UC-02","Performance · problem and solution","Performance data in Snowflake was invisible to sales. Now managers see it on a Lightning dashboard through Zero Copy."],
+ ["stream_snowflake","UC-02","Performance · where the numbers come from","Approved Snowflake views are read in place with Zero Copy and matched to each advisor by CRD number."],
+ ["account_lakeside","UC-02","Performance · the firm view","Each firm's Account page shows its advisors' engagement and trend; Agentforce can summarise the firm on request.",()=>{S.atab="Firm 360";}],
+ ["contact_priya","UC-02","Performance · a declining advisor","Priya Raman's contributions fell three quarters in a row with no call in 60 days. Salesforce flags it in time.",()=>{S.ctab="Advisor 360";S.chan="All";}],
+ ["dc-insights","UC-03","Engagement · problem and solution","23 applications were started and abandoned unseen. Streaming insights now flag them within minutes."],
+ ["application_a1","UC-03","Engagement · the stuck application","Sarah stopped at step 2 of 4. The Application Abandonment Flag alerted her relationship manager automatically."],
+ ["contact_daniel","UC-03","Engagement · interest before a deal","Daniel Ortiz is researching charitable planning on Partner Gateway. Sales can now see warm interest early.",()=>{S.ctab="Advisor 360";S.chan="Gateway";}],
+ ["home","UC-04","Next Best Action · the daily list","Instead of guessing, Tom's home page ranks the advisors to contact today, each with a reason.",()=>{S.nba={};S.filter="All";}],
+ ["contact_sarah","UC-04","Next Best Action · act on it","The card gives the reason, objective and talk track. Accept creates a call task; Reject records why.",()=>{S.ctab="Advisor 360";S.chan="All";setTimeout(()=>{if(S.view==="contact"&&S.id==="sarah"&&!S.nba.sarah){S.nba.sarah="Accepted";toast("Next Best Action accepted · call task created");render();}},RM?0:6000);}],
+ ["opportunity_o1","UC-05","Pipeline · stalled deals","Data 360 measures time in each stage. This deal has been in Proposal for 34 days, past the 30-day norm.",()=>{S.otab="Details";}],
+ ["report_pipe","UC-05","Pipeline · by stage","Pipeline by stage, plus the funnel from opportunity to funded Investment Account. The biggest drop: applications not submitted."],
+ ["report_apps","UC-05","Pipeline · finding the pattern","Nine of the 23 stuck applications are at one firm, Harbor Trust: one fixable bottleneck, now visible."],
+ ["dc-segment","Agentforce","Segments from a sentence","Marketing describes an audience in plain English; Agentforce writes the rules, ready to activate.",()=>{S.seg=0;setTimeout(buildSeg,RM?0:1500);}],
+ ["contact_sarah","Agentforce","The AEF Advisor Assistant","Agentforce prepares a grounded call brief with sources, across all five use cases.",()=>{S.ctab="Advisor 360";setTimeout(()=>ask("Prepare a call brief for Sarah Chen"),RM?0:1500);}],
+ ["setup_agents","Summary","Built on the platform","Standard Salesforce building blocks, and five use cases: Advisor 360, performance, engagement, Next Best Action and pipeline."]];
+const NAR=[
+"Welcome. This is a demo of AEF Advisor Intelligence, built on Salesforce Data 360 and Agentforce, using sample data. Let's start with the challenge. AEF's relationship managers work with hundreds of financial advisors. What each advisor is doing lives in seven different systems: Salesforce, Partner Gateway, the AEF DAF Platform, two marketing tools, Snowflake, and Microsoft Fabric. Nobody can see it all in one place, so the team can't tell who to call, why, or when. We'll walk through five use cases that solve this, one by one. And this is where we'll end up: a home page that tells Tom exactly which advisors to contact today.",
+"Everything starts with a data foundation. Salesforce Data 360 connects all seven systems. On the left are the sources. In the middle, Data 360 harmonises and unifies the data. On the right, it powers insights, segments, and Agentforce. All five use cases are built on this one foundation.",
+"Here are the nine data streams. Partner Gateway clicks and application steps stream in within minutes. Snowflake and Microsoft Fabric are connected with Zero Copy. That means your data stays where it is today. Nothing is copied, and there's no new pipeline to maintain.",
+"Next, identity resolution. The same advisor appears in many systems, often spelled differently. These rules match on the advisor's CRD number and Partner Gateway user ID. A name alone is never enough. The result: sixty one thousand source records become about nineteen thousand real, unified advisors.",
+"Use case one: Advisor 360. First, the problem. Today, this is all a relationship manager sees about an advisor in Salesforce: name, firm, phone, email. To learn what Sarah is actually doing, they'd have to log in to Partner Gateway, ask the marketing team, and run a Snowflake report. Before every call, nobody has time for that.",
+"The solution starts in Data 360. Here is Sarah Chen as one unified profile, built from five source records in five systems, with her engagement score, her insights, and her segments alongside.",
+"And here it is, where your team already works: Sarah's Salesforce contact page, with a new Advisor 360 tab. At the top, the reason to call now. Then four key numbers: open opportunities, applications in progress, assets advised, and likelihood to fund. Below, one timeline of her activity across every system, and each line shows where it came from. The value: a relationship manager understands any advisor in under a minute.",
+"Use case two: performance intelligence. The problem: assets and contributions for each advisor live in Snowflake, and the sales team never sees them. So when a good advisor's business quietly slows down, nobody notices in time. The solution: Data 360 reads that data in place, with Zero Copy. On this dashboard, managers now see active advisors, contributions by month, and which firms are growing or falling. Harbor Trust, for example, is down nine percent this quarter.",
+"Where do these numbers come from? From AEF's Snowflake warehouse. Data 360 connects to approved Snowflake views, such as advisor performance by month and Donor Fund transactions, and reads them in place with Zero Copy. Each row is matched to the right advisor using the CRD number. Here are Sarah's monthly contributions and assets, straight from Snowflake. The exact views will be confirmed with your data team.",
+"The same performance data appears on every firm's account page. For Lakeside Wealth Partners, we see each advisor's engagement score, contributions this quarter, and the trend, straight from Snowflake. And Agentforce can summarise any firm's performance on request, for people who are allowed to see it.",
+"And at the advisor level. Priya Raman's new contributions have dropped three quarters in a row, and nobody has called her in sixty days. Salesforce flags it, so her relationship manager can act before the relationship is lost.",
+"Use case three: engagement intelligence. The problem: Partner Gateway knows when an advisor starts an application and stops, and marketing knows when they read a guide. But sales never hears about it. This quarter, twenty three applications were started and never submitted. The solution: Partner Gateway activity streams into Data 360 within minutes, and these calculated insights turn it into signals. The Application Abandonment Flag fires when an application has gone quiet for two days.",
+"Here's one of them. Sarah's application for the Chen Family Foundation stopped at step two of four, the Investment Policy Statement. The insight flagged it automatically, and alerted her relationship manager.",
+"Engagement also reveals interest before there's a deal. Daniel Ortiz has logged in to Partner Gateway five times this month to read about charitable planning. That's a warm advisor, and now sales can see it, and reach out at the right moment.",
+"Use case four: Next Best Action. The problem: with hundreds of advisors, relationship managers can't know which few matter most today, so they call on gut feeling and miss moments. The solution: every morning, Tom's home page ranks the advisors to contact, each with an urgency and a one-line reason. Sarah, whose application is stuck. Daniel, who is researching. Marcus, who just attended the webinar.",
+"On Sarah's page, the Next Best Action card gives Tom the reason, the goal of the call, the first line to say, and an email subject. He clicks Accept, and a call task is created. If he rejects it, he picks a reason, like wrong timing or already in contact, so the recommendations keep improving. And each advisor gets at most one recommendation a day, so nobody is overwhelmed.",
+"Use case five: pipeline intelligence. The problem: managers see the pipeline total, but not where deals get stuck between the first conversation and a funded investment account. The solution: Data 360 measures how long each opportunity sits in each stage. This one has been in Proposal for thirty four days, past the thirty day norm, so it's flagged. And it's linked to Sarah's unfinished application.",
+"Standard Salesforce reports show the open pipeline by stage, now with these signals included. Below it, the conversion funnel follows the whole journey, from opportunity to a funded Investment Account. Only forty six percent make it all the way, and the biggest drop is between starting and submitting an application. That is exactly the gap use case three helps close.",
+"This report shows the twenty three applications that were started but not submitted. Nine of them are at one firm, Harbor Trust. That's not nine separate problems. It's probably one paperwork issue at the firm, and now managers can see it, and fix it.",
+"Agentforce works across all five use cases. Marketing can describe an audience in plain English, and Agentforce writes the segment rules for review. With one click, the segment goes to Salesforce as a focus list, or to your email journeys.",
+"And before every call, Tom asks the AEF Advisor Assistant for a brief. Here, it prepares a call brief on Sarah, grounded in AEF's own data, and showing its sources. It drafts. Your people decide.",
+"Everything you've seen uses standard Salesforce building blocks: Lightning components, Apex, Flows, and an Agentforce agent with clear topics and actions. To recap the five use cases. One: every advisor on one page. Two: performance from Snowflake, without moving data. Three: real-time engagement signals. Four: a daily call list that explains itself. And five: a pipeline that shows where things stall. Thank you."];
+
+const TTS=NARRATED&&("speechSynthesis" in window);let VOICE=null,SPK=0,stmr=null;S.voice=TTS;
+function pickVoice(){if(!TTS)return;const vs=speechSynthesis.getVoices().filter(v=>/^en(-|_|$)/i.test(v.lang));const pref=[/natural/i,/aria|jenny|guy|libby|sonia/i,/google us english/i,/google uk english female/i,/samantha|ava|allison/i,/zira|david|mark/i];for(const r of pref){const v=vs.find(x=>r.test(x.name));if(v){VOICE=v;return;}}VOICE=vs.find(v=>/en-US/i.test(v.lang))||vs[0]||null;}
+if(TTS){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function hush(){SPK++;clearTimeout(stmr);if(TTS)speechSynthesis.cancel();}
+function speak(text,done){hush();if(!TTS||!S.voice){done&&done();return;}const tok=SPK;const parts=text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text];let i=0;
+ const nx=()=>{clearTimeout(stmr);if(tok!==SPK)return;if(i>=parts.length){done&&done();return;}const t=parts[i++].trim();const u=new SpeechSynthesisUtterance(t);if(VOICE)u.voice=VOICE;u.lang=VOICE?VOICE.lang:"en-US";u.rate=1;
+  let fin=false;const end=()=>{if(fin)return;fin=true;nx();};u.onend=end;u.onerror=end;stmr=setTimeout(end,t.length*95+4000);speechSynthesis.speak(u);};nx();}
+let tmr=null,raf=null;
+function renderGuide(){const g=G[S.step];$("#gs").textContent=`Step ${S.step+1} of ${G.length}`;$("#gt").innerHTML=`<b><span class="uc">${esc(g[1])}</span>${esc(g[2])}</b><span>${esc(g[3])}</span>`;
+ $("#gsel").innerHTML=G.map((x,i)=>`<option value="${i}" ${i===S.step?"selected":""}>${i+1}. ${esc(x[1])} · ${esc(x[2])}</option>`).join("");$("#playb").textContent=S.play?"❚❚ Pause":"▶ Play";
+ const vb=$("#voiceb");vb.hidden=!TTS;vb.textContent=S.voice?"🔊 Voice on":"🔇 Voice off";vb.setAttribute("aria-pressed",S.voice);}
+function goStep(i,fromPlay){S.step=Math.max(0,Math.min(G.length-1,i));const g=G[S.step];ASKT++;S.agent=false;S.chat=[];S.busy=false;
+ if(g[4])g[4]();if(location.hash!=="#"+g[0])location.hash=g[0];else render();renderGuide();if(S.play)arm();else if(TTS&&S.voice&&!fromPlay)speak(NAR[S.step]);}
+function arm(){clearTimeout(tmr);cancelAnimationFrame(raf);const txt=NAR[S.step],voice=TTS&&S.voice,D=voice?Math.max(6000,txt.length*62):9000,t0=performance.now(),pg=$("#pg");const f=n=>{const p=Math.min(1,(n-t0)/D);pg.style.width=p*100+"%";if(p<1&&S.play)raf=requestAnimationFrame(f);};raf=requestAnimationFrame(f);
+ const adv=()=>{if(!S.play)return;if(S.step>=G.length-1){S.play=false;pg.style.width="0";renderGuide();return;}goStep(S.step+1,true);};
+ if(voice){const st=S.step;speak(txt,()=>{if(S.play&&S.step===st){pg.style.width="100%";tmr=setTimeout(adv,1100);}});}else tmr=setTimeout(adv,D);}
+function stopPlay(){S.play=false;hush();clearTimeout(tmr);cancelAnimationFrame(raf);$("#pg").style.width="0";}
+function buildSeg(){if(S.view!=="dc-segment")return;S.seg=1;render();setTimeout(()=>{if(S.view==="dc-segment"){S.seg=2;render();}},RM?0:2200);}
+
+/* ================= render & events ================= */
+function render(){if(!V[S.view])S.view="home";renderChrome();$("#main").innerHTML=`<div class="enter">${V[S.view]()}</div>`;renderAgent();}
+function toast(t){const l=$("#layer");l.innerHTML=`<div class="toast" role="status">${esc(t)}</div>`;setTimeout(()=>{if(l.firstChild&&l.firstChild.textContent===t)l.innerHTML="";},2600);}
+function launcher(){$("#layer").innerHTML=`<div class="backdrop" data-act="close"><div class="modal" role="dialog" aria-label="App Launcher"><header>App Launcher</header><div class="mb"><div class="apps">${[["AEF Sales","Advisors, firms, pipeline and Donor Funds","home","contact"],["Data Cloud","Data streams, identity, insights, segments","dc-home","cloud"],["Agentforce Studio","Agents, topics, actions and prompts","setup_agents","agent"],["Setup","Apex, components, flows","setup_apex","gear"]].map(a=>`<button type="button" data-act="go" data-id="${a[2]}">${ico(a[3])}<span><b>${a[0]}</b><small>${a[1]}</small></span></button>`).join("")}</div></div><footer><button class="btn" type="button" data-act="close">Close</button></footer></div></div>`;}
+function rejectModal(id){$("#layer").innerHTML=`<div class="backdrop" data-act="close"><div class="modal" role="dialog" aria-label="Reject Recommendation" style="width:min(480px,100%)"><header>Reject Recommendation</header><div class="mb"><p style="margin-top:0">Why isn't this recommendation right for ${esc(CT[id].n)}? Your answer is used to tune future recommendations.</p>${["Already in contact with the advisor","Wrong timing","Not relevant to this advisor","Advisor asked not to be contacted","Other"].map((r,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="radio" name="rr" value="${r}" ${i?"":"checked"}> ${r}</label>`).join("")}</div><footer><button class="btn" type="button" data-act="close">Cancel</button><button class="btn brand" type="button" data-act="rejectok" data-id="${id}">Reject</button></footer></div></div>`;}
+function newStream(){$("#layer").innerHTML=`<div class="backdrop" data-act="close"><div class="modal" role="dialog" aria-label="New Data Stream"><header>New Data Stream</header><div class="mb"><div class="conn">${[["Snowflake","Federate data using Zero Copy"],["Microsoft Fabric","Federate data using Zero Copy"],["Salesforce CRM","Access data from Salesforce orgs"],["Ingestion API","Stream events from external apps"],["Account Engagement","Prospects and email activity"],["Marketing Cloud Engagement","Sends, opens and clicks"],["Amazon S3","Files from S3 buckets"],["Databricks","Access data from Databricks"],["File Upload","Upload a file from your drive"]].map(c=>`<div class="cn">${ico("stream")}<div><b>${c[0]}</b><small>${c[1]}</small></div></div>`).join("")}</div></div><footer><button class="btn" type="button" data-act="close">Cancel</button><button class="btn brand" type="button" data-act="close">Next</button></footer></div></div>`;}
+function route(){const h=location.hash.slice(1);const u=h.indexOf("_");const v=u>0?h.slice(0,u):h;S.view=V[v]?v:"home";S.id=u>0?h.slice(u+1):(DEF[S.view]||"");window.scrollTo(0,0);render();}
+addEventListener("hashchange",route);
+addEventListener("resize",placeAgent);
+addEventListener("scroll",placeAgent,{passive:true});
+document.addEventListener("click",e=>{const b=e.target.closest("button,a,[data-act]");if(!b)return;const d=b.dataset;
+ if(d.act==="close"&&b.classList.contains("backdrop")&&e.target!==b)return;
+ if(d.tab){S[d.tab]=d.val;render();return;}
+ if(d.chan){S.chan=d.chan;render();return;}
+ if(d.filter){S.filter=d.filter;render();return;}
+ if(d.ask){ask(d.ask);return;}
+ if(d.toast){toast(d.toast);return;}
+ const id=d.id,nm=id&&CT[id]?CT[id].n:"";
+ switch(d.act){
+  case"agent":S.agent=!S.agent;renderAgent();break;
+  case"agentx":S.agent=false;renderAgent();break;
+  case"agentnew":ASKT++;S.chat=[];S.busy=false;renderAgent();break;
+  case"accept":S.nba[id]="Accepted";toast(`Next Best Action accepted · call task created for ${nm}`);render();break;
+  case"reject":rejectModal(id);break;
+  case"rejectok":{const r=(document.querySelector('input[name="rr"]:checked')||{}).value||"Other";S.nba[id]="Rejected";S.rr[id]=r;$("#layer").innerHTML="";toast(`Rejected · reason “${r}” logged for tuning`);render();break;}
+  case"snooze":S.nba[id]="Snoozed";toast("Snoozed for 7 days");render();break;
+  case"logcall":toast(`Call logged on ${nm}`);break;
+  case"refresh":toast("Refreshed");break;
+  case"publish":toast("Segment published · activations scheduled");break;
+  case"launcher":launcher();break;
+  case"newstream":newStream();break;
+  case"close":$("#layer").innerHTML="";break;
+  case"go":$("#layer").innerHTML="";location.hash=id;break;
+  case"irrun":toast("Ruleset run started · about 14 minutes");break;
+  case"segbuild":buildSeg();break;
+  case"prev":stopPlay();goStep(S.step-1);break;
+  case"next":stopPlay();goStep(S.step+1);break;
+  case"voice":S.voice=!S.voice;if(!S.voice)hush();else if(S.play)arm();renderGuide();break;
+  case"play":if(S.play){stopPlay();renderGuide();}else{S.play=true;goStep(S.step,true);}break;}});
+document.addEventListener("change",e=>{if(e.target.id==="gsel"){stopPlay();goStep(+e.target.value);}});
+document.addEventListener("submit",e=>{if(e.target.id==="agf"){e.preventDefault();const q=$("#agq").value.trim();if(q)ask(q);}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#layer").innerHTML="";});
+route();renderGuide();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEF demo · learning and presentation guide</title>
+<meta name="claude:search" content="Step-by-step study and presentation guide for the AEF Data 360 and Agentforce demo org: plain-language basics, the advisor story, five use cases with click paths and talk tracks, a 22-step screen script, what changed in the latest demo, what is known about AEF's Snowflake data, a 30-minute presentation plan, client questions with answers, a 5-day learning plan and a self-test quiz.">
+<style>
+/* VOICE a patient coach preparing a beginner to present confidently; plain words first, jargon second
+   IDEA a study notebook: chapters on the left, one chapter at a time, every screen linked to the live demo
+   COLOUR calm paper white, ink text, one blue accent tied to the demo's Salesforce blue, green for "say this"
+   TYPE system sans for reading; script lines set larger in a quote block so they can be read aloud
+   LAYOUT sidebar 260px + reading column max 820px; sidebar becomes a top menu under 900px */
+:root{color-scheme:light;--bg:#f6f7f9;--sf:#fff;--bd:#e3e6ea;--tx:#17202b;--tx2:#55606e;--ac:#0b5cab;--acb:#e8f1fb;--ok:#1f7a3e;--okb:#eaf6ee;--wn:#8a4b00;--wnb:#fdf2e1;--er:#b3261e;--erb:#fcebea}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+a{color:var(--ac)}button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav.side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--sf);border-right:1px solid var(--bd);padding:18px 12px}
+.brand{font-weight:700;font-size:15px;padding:0 10px 4px}.brand small{display:block;color:var(--tx2);font-weight:400;font-size:13px}
+.prog{margin:12px 10px 14px;height:6px;border-radius:3px;background:var(--bd);overflow:hidden}.prog i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.progt{font-size:12.5px;color:var(--tx2);padding:0 10px}
+nav.side a{display:flex;gap:8px;align-items:baseline;padding:7px 10px;border-radius:6px;text-decoration:none;color:var(--tx);font-size:14.5px;line-height:1.35}
+nav.side a:hover{background:var(--bg)}nav.side a.on{background:var(--acb);color:var(--ac);font-weight:600}
+nav.side a .n{color:var(--tx2);font-size:12px;width:22px;flex:none;font-variant-numeric:tabular-nums}nav.side a.done .n::before{content:"✓";color:var(--ok);font-weight:700}nav.side a.done .n span{display:none}
+nav.side .grp{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2);padding:14px 10px 4px}
+main{padding:32px clamp(16px,4vw,56px) 80px}
+.page{max-width:820px}
+h1{font-size:clamp(26px,3.4vw,34px);line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:21px;margin:34px 0 10px;line-height:1.3}h3{font-size:17px;margin:22px 0 6px}
+.lede{font-size:18px;color:var(--tx2);margin:0 0 20px}
+p{margin:0 0 12px}ul,ol{margin:0 0 14px;padding-left:22px}li{margin:3px 0}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:18px 20px;margin:14px 0}
+.say{background:var(--okb);border-left:4px solid var(--ok);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0;font-size:17px}
+.say b.l{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ok);margin-bottom:2px}
+.tip{background:var(--acb);border-radius:8px;padding:12px 16px;margin:12px 0}.tip b.l{color:var(--ac)}
+.warn{background:var(--wnb);border-radius:8px;padding:12px 16px;margin:12px 0}.warn b.l{color:var(--wn)}
+.l{font-size:12px;letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:2px}
+.go{display:inline-flex;align-items:center;gap:6px;background:var(--ac);color:#fff;text-decoration:none;border-radius:6px;padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+.go:hover{background:#08447f}.go.ghost{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.click{display:inline-block;background:var(--bg);border:1px solid var(--bd);border-radius:5px;padding:0 7px;font-size:14px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--bd);vertical-align:top}th{font-size:13px;color:var(--tx2);background:var(--bg)}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:8px;background:var(--sf)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media(max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.term{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:14px 16px}.term b{display:block;font-size:16px}.term .an{color:var(--tx2);font-size:14.5px;margin-top:4px}.term .an i{color:var(--ac);font-style:normal}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 16px}.flow span{background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;font-size:14px}.flow em{color:var(--tx2);font-style:normal}
+.uc{border-top:4px solid var(--ac)}.uc .tag{font-size:12px;font-weight:700;color:var(--ac);letter-spacing:.04em}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--bd)}
+.step .num{width:36px;height:36px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font-weight:700}
+.step h3{margin:4px 0 6px}
+.qa{border:1px solid var(--bd);border-radius:10px;background:var(--sf);margin:10px 0}.qa summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none}.qa summary::before{content:"▸ ";color:var(--ac)}.qa[open] summary::before{content:"▾ "}
+.qa div{padding:0 16px 14px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--bd)}.check input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--ok)}.check label{flex:1}
+.day{margin-top:20px}.day h3{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.day h3 small{color:var(--tx2);font-weight:400;font-size:14px}
+.quiz .opt{display:block;width:100%;text-align:left;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;margin:6px 0;cursor:pointer}
+.quiz .opt:hover{border-color:var(--ac)}.quiz .opt.right{background:var(--okb);border-color:var(--ok)}.quiz .opt.wrong{background:var(--erb);border-color:var(--er)}
+.quiz .why{font-size:14.5px;color:var(--tx2);margin-top:6px}
+.nextp{display:flex;justify-content:space-between;gap:10px;margin-top:40px;padding-top:18px;border-top:1px solid var(--bd);flex-wrap:wrap}
+.agenda td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.menu{display:none}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}nav.side{position:static;height:auto;display:none;border-right:0;border-bottom:1px solid var(--bd)}nav.side.open{display:block}
+ .menu{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5;background:var(--sf);border-bottom:1px solid var(--bd);padding:10px 16px}.menu button{border:1px solid var(--bd);background:var(--sf);border-radius:6px;height:36px;padding:0 12px}}
+.enter{animation:fade .3s ease}@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.enter{animation:none}}
+</style>
+</head>
+<body>
+<div class="menu"><b>AEF demo guide</b><button type="button" id="mb" aria-expanded="false">Chapters ▾</button></div>
+<div class="wrap">
+<nav class="side" id="side" aria-label="Chapters"></nav>
+<main id="main" tabindex="-1"></main>
+</div>
+<script>
+{
+"use strict";
+const DEMO="https://claude.ai/artifact/MhAEZHQuEm61sAvGNzJX5y";
+const $=s=>document.querySelector(s);
+const go=(v,t)=>`<a class="go" href="${DEMO}#${v}" target="_blank" rel="noopener">${t||"Open this screen in the demo"} ↗</a>`;
+const say=t=>`<div class="say"><b class="l">Say this</b>${t}</div>`;
+const tip=t=>`<div class="tip"><b class="l">Tip</b>${t}</div>`;
+const warn=t=>`<div class="warn"><b class="l">Be careful</b>${t}</div>`;
+const k=t=>`<span class="click">${t}</span>`;
+const tb=(h,r)=>`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${r.map(x=>`<tr>${x.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+const CH=[
+["start","Start here","Before you begin"],
+["basics","The words you need","Before you begin"],
+["story","The AEF story","Before you begin"],
+["uc1","UC-01 · Advisor 360","The five use cases"],
+["uc2","UC-02 · Performance","The five use cases"],
+["uc3","UC-03 · Engagement","The five use cases"],
+["uc4","UC-04 · Next Best Action","The five use cases"],
+["uc5","UC-05 · Pipeline","The five use cases"],
+["data","How the data works","The five use cases"],
+["walk","Screen-by-screen script","Presenting"],
+["agenda","The 30-minute plan","Presenting"],
+["qa","Client questions","Presenting"],
+["plan","5-day learning plan","Practice"],
+["quiz","Test yourself","Practice"],
+["new","What's new in the demo","Updates"],
+["snow","Snowflake: what we know","Updates"]];
+
+const P={};
+P.start=()=>`<h1>Learn and present the AEF demo</h1>
+<p class="lede">You don't need to know Salesforce to present this well. This guide teaches you, in plain words, what the demo shows, why it matters to AEF, which screen to open, and exactly what to say.</p>
+<div class="card"><h3 style="margin-top:0">The whole demo in one sentence</h3>
+<p style="font-size:18px">AEF's sales team talks to financial advisors. Today the information about each advisor is scattered across many systems, so the team doesn't know <b>who to call, why, or what to say</b>. The demo shows one Salesforce screen that brings it all together and tells them.</p></div>
+<div class="tip"><b class="l">Updated demo</b>The demo was improved: every record has its own page, the Agentforce assistant sits in the top bar, and the tour now has 22 steps that cover each use case. Read <a href="#new">What's new in the demo</a> (chapter 15) before you rehearse.</div>
+<h2>The two links you'll use</h2>
+<div class="grid2"><div class="card" style="margin:0"><b>The demo</b><p class="muted" style="color:var(--tx2)">What the client sees. A Salesforce org with sample data.</p>${go("home","Open the demo")}</div>
+<div class="card" style="margin:0"><b>This guide</b><p style="color:var(--tx2)">For you only. Keep it open on a second screen or your phone while you present.</p></div></div>
+<h2>How to use this guide</h2>
+<ol><li><b>Read chapters 1–3</b> first. They give you the words and the story. About 45 minutes.</li>
+<li><b>Learn the five use cases</b> (chapters 4–9). For each one, open the screen in the demo and click along.</li>
+<li><b>Practise the script</b> (chapter 10) out loud, with the demo open, at least three times.</li>
+<li><b>Prepare for questions</b> (chapter 12) and do the quiz.</li></ol>
+<p>The left menu ticks each chapter green once you've opened it. The 5-day plan in chapter 13 lays this out day by day.</p>
+<h2>The five use cases at a glance</h2>
+${tb(["#","Name","The question it answers","Main screen"],[["UC-01","Advisor 360","“Who is this advisor, and what's going on with them?”","Contact record · Sarah Chen"],["UC-02","Performance intelligence","“Which advisors and firms are growing or declining?”","Dashboard, Account record"],["UC-03","Engagement intelligence","“What are advisors doing online right now?”","Timeline, Donor Application"],["UC-04","Next Best Action","“Who should I call today, and what do I say?”","Home page, NBA card"],["UC-05","Pipeline intelligence","“Which deals and applications are stuck?”","Opportunity, Reports"]])}
+${warn("The demo uses <b>sample data</b> and shows the <b>proposed solution</b>. It is not yet built in AEF's real Salesforce. Present it as “this is what you will get”, never as “this is already running for you”. Chapter 12 tells you how to answer if they ask.")}`;
+
+const T=(n,an,ex)=>`<div class="term"><b>${n}</b><div>${an}</div>${ex?`<div class="an"><i>Like:</i> ${ex}</div>`:""}</div>`;
+P.basics=()=>`<h1>The words you need</h1><p class="lede">Learn these and the rest of the demo will make sense. Each has a plain meaning and an everyday comparison.</p>
+<h2>About AEF's business</h2><div class="grid2">
+${T("AEF","American Endowment Foundation. It runs donor-advised funds and works <b>through financial advisors</b>, not directly with the public.")}
+${T("Donor-Advised Fund (DAF) / Donor Fund","A charity account. A wealthy client puts money in, gets a tax deduction now, and gives grants to charities over time.","a savings account that can only be spent on charity.")}
+${T("Financial advisor","The person who manages a wealthy client's money and recommends opening a DAF at AEF. <b>Advisors are AEF's real customers.</b>")}
+${T("Financial firm","The company the advisor works for, e.g. “Lakeside Wealth Partners”. In Salesforce this is an <b>Account</b>.")}
+${T("Relationship manager (RM)","AEF's salesperson who looks after advisors. In the demo, that's <b>Tom Reyes</b>.")}
+${T("Partner Gateway","AEF's website where advisors log in, read guides and start DAF applications.")}
+${T("Donor Application","The form an advisor fills in on Partner Gateway to open a new Donor Fund. It has 4 steps.")}
+${T("Investment Policy Statement","A step in the application describing how the fund's money will be invested. In the demo, Sarah gets stuck here.")}</div>
+<h2>About Salesforce</h2><div class="grid2">
+${T("Salesforce (Sales Cloud)","The CRM system where AEF's sales team keeps advisors, firms and deals.","a very smart, shared address book plus to-do list.")}
+${T("Lightning","The name of Salesforce's modern screen design. The demo looks like Lightning.")}
+${T("Record","One item in Salesforce: one advisor, one firm, one deal.","one row in a spreadsheet, shown as a full page.")}
+${T("Contact","A person. In this demo, every <b>advisor</b> is a Contact.")}
+${T("Account","A company. In this demo, every <b>financial firm</b> is an Account.")}
+${T("Opportunity","A potential deal, e.g. “Year-end DAF for a new client, $1.2M”. It moves through stages: Prospecting → Qualification → Needs Analysis → Proposal → Negotiation → Closed.")}
+${T("List view","A table of records, e.g. “My Advisors”.")}
+${T("Report / Dashboard","A report is a table with totals; a dashboard is a page of charts built from reports.")}</div>
+<h2>About Data 360 (Data Cloud)</h2>
+${tip("Salesforce renamed Data Cloud to <b>Data 360</b>. They mean the same thing. The demo's app menu says “Data Cloud”; you can say either.")}
+<div class="grid2">
+${T("Data 360 / Data Cloud","The part of Salesforce that <b>collects data from all of AEF's systems</b> and joins it together about each advisor.","a central kitchen that takes ingredients from many suppliers and cooks one meal.")}
+${T("Data stream","One pipe bringing data in from one system, e.g. Partner Gateway web clicks.")}
+${T("Zero Copy","Data 360 <b>reads data where it already lives</b> (Snowflake, Microsoft Fabric) without copying it.","looking at a shared Google Doc instead of downloading a copy.")}
+${T("Data model (DLO / DMO)","Each system names things differently. Data 360 maps them into one standard shape. DLO = raw data as it arrived; DMO = cleaned, standard version.","translating five languages into English.")}
+${T("Identity resolution","Working out that five records in five systems are <b>the same person</b>, and joining them into one “unified profile”.","realising “S. Chen”, “CHEN, SARAH” and sarah.chen@… are all Sarah.")}
+${T("Calculated insight","A number or flag Data 360 works out automatically, e.g. “engagement score 86” or “application abandoned = true”.")}
+${T("Streaming insight","A calculated insight that updates in real time, within minutes.")}
+${T("Segment","A group of advisors who match rules, e.g. “read charitable planning content this month and have no open deal”.")}
+${T("Activation","Sending a segment somewhere useful: to Salesforce as a call list, or to marketing as an email audience.")}</div>
+<h2>About the other systems and AI</h2><div class="grid2">
+${T("Snowflake","A cloud data warehouse. AEF named it as a source to connect. We expect advisor performance numbers there (contributions, assets per advisor), but AEF hasn't yet confirmed the exact data. See chapter 16.")}
+${T("Microsoft Fabric","Microsoft's data platform. AEF uses Microsoft heavily; activity data can live here.")}
+${T("Marketing Cloud Engagement (ExactTarget)","AEF's email tool: sends, opens, clicks, events.")}
+${T("Account Engagement (Pardot)","Salesforce's B2B marketing tool: forms, downloads, lead scores.")}
+${T("AEF DAF Platform","The system that runs the Donor Funds themselves: balances, grants, contributions.")}
+${T("Agentforce","Salesforce's AI assistant. It answers questions and drafts things <b>using AEF's own data</b>, and shows the source of each answer.","ChatGPT that only knows your Salesforce data and shows its sources.")}
+${T("Next Best Action (NBA)","A recommendation shown to the RM: who to contact, why now, and what to say. They can Accept, Reject or Snooze it.")}
+${T("Model Builder / prediction","A machine-learning score, e.g. “78% likely to fund in 30 days”. It's an estimate, not a fact.")}
+${T("LWC, Apex, Flow","How the solution is built. LWC = custom screen parts, Apex = code, Flow = no-code automation. You only need to know the names.")}</div>`;
+
+P.story=()=>`<h1>The AEF story</h1><p class="lede">Every good demo is a story. Here is the one you'll tell: the problem, the hero, and the happy ending.</p>
+<h2>How AEF makes money</h2>
+<div class="flow"><span>Financial Firm</span><em>→</em><span>Advisor</span><em>→</em><span>Opportunity</span><em>→</em><span>Donor Application</span><em>→</em><span>Donor Fund</span><em>→</em><span>Investment Account</span></div>
+<p>AEF's relationship managers build relationships with <b>advisors</b> at <b>financial firms</b>. When an advisor has a client who wants to give to charity, the advisor opens a <b>Donor Fund</b> at AEF through <b>Partner Gateway</b>. More active advisors means more Donor Funds and more assets.</p>
+<h2>The problem today</h2>
+<ul><li>Information about one advisor sits in <b>seven or more systems</b>: Salesforce, Partner Gateway, the DAF Platform, two marketing tools, Snowflake and Microsoft Fabric.</li>
+<li>An RM can't see that an advisor <b>started an application and got stuck</b>, or read a guide four times this week.</li>
+<li>So RMs call advisors based on gut feeling or old lists. Good moments are missed; applications are abandoned.</li></ul>
+${say("“Your relationship managers are talking to hundreds of advisors. The signals that tell you who's ready to act are there, but they're spread across seven systems. Nobody can see them in one place, in time.”")}
+<h2>The solution in three moves</h2>
+<div class="grid2"><div class="card" style="margin:0"><b>1. Connect and unify</b><p>Data 360 pulls in every system and joins each advisor's records into one profile.</p></div>
+<div class="card" style="margin:0"><b>2. Find the signals</b><p>Insights spot what matters: abandoned applications, rising engagement, falling contributions.</p></div>
+<div class="card" style="margin:0"><b>3. Act on them</b><p>The RM sees a ranked call list, a reason, and a talk track. Agentforce prepares the call.</p></div>
+<div class="card" style="margin:0"><b>4. Measure</b><p>Reports and dashboards show managers what's working.</p></div></div>
+<h2>Meet the characters</h2>
+${tb(["Name","Who they are in the demo"],[["<b>Tom Reyes</b>","AEF relationship manager. The user we log in as."],["<b>Sarah Chen</b>","Senior Wealth Advisor at Lakeside Wealth Partners, Chicago. <b>The hero advisor</b> of the story."],["<b>Lakeside Wealth Partners</b>","Sarah's firm. 14 advisors."],["<b>Chen Family Foundation</b>","The new Donor Fund Sarah started applying for on Dec 7 and didn't finish."],["Daniel Ortiz, Marcus Bell, Priya Raman, James Wu, Elena Rossi","Other advisors on Tom's list, each with a different signal."],["Ravi Menon","Tom's sales manager, who uses the dashboard."]])}
+<h2>Sarah's story, which runs through the whole demo</h2>
+<ol><li>On <b>Dec 7</b>, Sarah starts a Donor Fund application on Partner Gateway for a client, then <b>stops at step 2 of 4</b>.</li>
+<li>Over the next week she reads the Investment Policy Statement guide <b>four times</b> and clicks AEF's Giving Season email.</li>
+<li>Nobody at AEF has spoken to her for <b>22 days</b>.</li>
+<li>Data 360 joins these signals, flags the application as abandoned, and puts Sarah <b>top of Tom's call list</b> with “High” urgency.</li>
+<li>Tom accepts the recommendation, asks Agentforce for a call brief, and calls her to help finish the application before the <b>Dec 31</b> giving deadline.</li></ol>
+${tip("If you remember only one thing: <b>Sarah started, got stuck, and Salesforce told Tom to call her, with the reason and the words.</b> Every screen in the demo supports that story.")}`;
+
+const UC=(o)=>`<div class="uc card" style="margin-top:0"><span class="tag">${o.id}</span><h1 style="margin-top:4px">${o.t}</h1><p class="lede" style="margin:0">${o.q}</p></div>
+<h2>The business problem</h2><p>${o.prob}</p>
+<h2>What the solution does</h2><ul>${o.does.map(x=>`<li>${x}</li>`).join("")}</ul>
+<h2>Where it is in the demo</h2>${o.where.map(w=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b>${w[0]}</b>${go(w[1])}</div><p style="margin-top:8px">${w[2]}</p><p style="margin:0"><b>Point at:</b> ${w[3]}</p></div>`).join("")}
+<h2>What to say</h2>${o.say.map(say).join("")}
+<h2>Why AEF should care</h2><ul>${o.val.map(x=>`<li>${x}</li>`).join("")}</ul>
+${o.q2?`<h2>A question they may ask</h2><details class="qa" open><summary>${o.q2[0]}</summary><div>${o.q2[1]}</div></details>`:""}`;
+
+P.uc1=()=>UC({id:"UC-01",t:"Unified Advisor 360",q:"“Who is this advisor, and what's going on with them?” Everything about one advisor, on one page.",
+prob:"To understand one advisor today, an RM opens Salesforce, then Partner Gateway, then asks marketing, then checks a Snowflake report. It takes too long, so they don't do it before every call.",
+does:["Joins five records of the same advisor, from five systems, into one profile (identity resolution).","Shows that profile on the standard Salesforce Contact page, so RMs don't learn a new tool.","Shows the <b>source</b> next to every value, e.g. “Partner Gateway · today”, so people trust it."],
+where:[["Contact record: Sarah Chen","contact",`Click ${k("Contacts")} then ${k("Sarah Chen")}. The ${k("Advisor 360")} tab is open.`,"the red “Why now” box, the four tiles (open deals, application in progress, $18.4M assets, 78% likely to fund), and the engagement timeline. Click the timeline filters "+k("Gateway")+" and "+k("Email")+"."],
+["Profile Explorer (Data Cloud)","dc-profile",`Open the ${k("App Launcher")} (9 dots, top left) → ${k("Data Cloud")} → ${k("Profile Explorer")}.`,"“Source Records (5)”: the same Sarah in Salesforce, Partner Gateway, Account Engagement, Snowflake and the DAF Platform."],
+["The Details and Related tabs","contact",`On Sarah's page, click ${k("Details")} and ${k("Related")}.`,"standard Salesforce fields, plus a “Data Cloud” section; related opportunities, applications and Donor Funds."]],
+say:["“This is Sarah Chen's normal Salesforce contact page, the one your team already uses. What's new is everything in this Advisor 360 tab.”","“Look at the timeline: a Partner Gateway application, guide views, an email click, a call, a grant on the DAF Platform. Five systems, one timeline. Every line tells you where it came from.”","“Behind it, Data 360 recognised that these five records are all the same Sarah. Let me show you.” <i>(open Profile Explorer)</i>"],
+val:["RMs prepare for a call in under a minute instead of digging through systems.","Everyone sees the same truth about an advisor.","It's inside Salesforce, so adoption is easy."],
+q2:["“How does it know these records are the same person?”","Rules called identity resolution. They match on the advisor's <b>CRD number</b> (a unique ID every US advisor has), the <b>Partner Gateway user ID</b>, and email plus last name. Show "+`<a href="${DEMO}#dc-identity" target="_blank" rel="noopener">Identity Resolutions</a>`+". Name-only matches are never merged; doubtful ones go to a person to check."]});
+
+P.uc2=()=>UC({id:"UC-02",t:"Performance intelligence",q:"“Which advisors and firms are growing, and which are slipping?”",
+prob:"Performance numbers (assets, contributions per advisor) are expected to live in AEF's Snowflake warehouse (to be confirmed). Sales can't see them in Salesforce, so nobody notices when a good advisor's business quietly drops.",
+does:["Reads performance data from Snowflake <b>with Zero Copy</b>: no copying, no new data pipeline.","Calculates trends like “Donor Fund assets ▲ 8% vs last quarter” and “new contributions down 3 quarters in a row”.","Shows them on the advisor, the firm and the manager's dashboard."],
+where:[["Lightning Dashboard: AEF Advisor Network","dashboard",`Click ${k("Dashboards")}.`,"412 active advisors, “New Contributions by Month (Snowflake via Zero Copy)”, “Top Firms This Quarter” with green and red trend arrows."],
+["Account record: Lakeside Wealth Partners","account",`Click ${k("Accounts")} → ${k("Lakeside Wealth Partners")}, then the ${k("Firm 360")} tab.`,"the “Firm insights” card on the right (“From Snowflake through Data Cloud Zero Copy”) and the engagement bars for each advisor."],
+["Data Streams","dc-streams",`In Data Cloud, click ${k("Data Streams")}.`,"the last two rows, Snowflake and Microsoft Fabric, status “Connected”, records “Federated”."],
+["Snowflake data stream","stream_snowflake",`In Data Streams, click ${k("SF_ADVISOR_PERFORMANCE_MONTHLY")}.`,"the four proposed Snowflake views, the field mapping (CRD number links each row to the advisor) and Sarah's monthly numbers. Point at the yellow note: the real views are confirmed with AEF's data team."],
+["Ask Agentforce about a firm","account_harbor",`On a firm's page, click ${k("Summarize performance for Harbor Trust Private Client")}.`,"the firm summary: contributions, trend, conversion, stuck applications and which advisors need attention."]],
+say:["“Your performance data stays in Snowflake. Data 360 reads it in place, which we call Zero Copy, so there's no duplicate data and no new pipeline to maintain.”","“So a manager sees here that Harbor Trust is down 9% this quarter, and an RM sees on Priya Raman's record that her contributions have dropped three quarters in a row. That's a call to make before you lose her.”"],
+val:["Spot declining advisors early, while there's still time to act.","No change to AEF's existing Snowflake or Microsoft investment.","Managers and RMs see the same numbers."],
+q2:["“Do we have to move our data out of Snowflake or Fabric?”","No. Zero Copy reads it where it is. Some data, like Partner Gateway clicks, is streamed in because it needs to be real-time. Choosing which is which is part of the design work."]});
+
+P.uc3=()=>UC({id:"UC-03",t:"Engagement intelligence",q:"“What are advisors doing online, right now?”",
+prob:"Partner Gateway knows an advisor started an application, and marketing knows they opened an email, but sales never hears about it. Applications are abandoned and nobody follows up.",
+does:["Streams Partner Gateway clicks and application steps into Data 360 in near real time.","A <b>streaming insight</b> called “Application Abandonment Flag” notices when an application stops for 2+ days.","That flag automatically creates a Next Best Action and a call task for the right RM (through a Flow)."],
+where:[["Donor Application record: DAP-2026-04471","application",`Click ${k("Donor Applications")} → ${k("DAP-2026-04471")}.`,"the path at the top (stuck at “In Progress”), the purple Data Cloud alert, and the “Gateway Steps” table showing step 2 in progress."],
+["Calculated Insights","dc-insights",`In Data Cloud, click ${k("Calculated Insights")}.`,"the list of six insights (two are “Streaming · Real time”), then the SQL definition of the Application Abandonment Flag."],
+["Sarah's engagement timeline","contact",`On Sarah's ${k("Advisor 360")} tab, click the ${k("Gateway")} filter.`,"application started, guide viewed four times."]],
+say:["“23 applications were started on Partner Gateway this quarter and never submitted. Each one is a client who wanted to give. Today, nobody at AEF knows.”","“Now, as soon as an application goes quiet for two days, Data 360 flags it and tells the right relationship manager, with the exact step where the advisor stopped.”"],
+val:["Recover abandoned applications: real new assets.","Sales sees what advisors care about, from what they read.","Marketing and sales finally share the same signals."],
+q2:["“How real-time is it?”","Partner Gateway events stream in within minutes. Snowflake and Fabric data is read when queried. Calculated insights run on a schedule, e.g. every 6 hours or daily. Exact timings are agreed during design."]});
+
+P.uc4=()=>UC({id:"UC-04",t:"Next Best Action (NBA)",q:"“Who should I call today, why, and what do I say?” This is the heart of the demo.",
+prob:"RMs have hundreds of advisors and no way to know which few matter most today. They waste calls and miss moments.",
+does:["Ranks the advisors to contact today, with urgency High / Medium / Low.","For each one gives: <b>Why Now headline</b>, <b>Call Objective</b>, <b>Talk Track</b>, <b>Email Subject</b>.","RM clicks <b>Accept</b> (creates a call task), <b>Reject</b> (a popup asks for the reason, e.g. “Wrong timing”, so the rules improve) or <b>Snooze</b>.","At most one recommendation per advisor per day, so RMs aren't flooded.","A prediction (78% likely to fund in 30 days) helps rank, and is clearly labelled as an estimate."],
+where:[["Home page","home",`Click ${k("Home")}.`,"“Advisors to contact today”: six advisors, each with a reason. Click the "+k("High")+" filter. Click "+k("Accept")+" on Sarah's row."],
+["Next Best Action card on Sarah's page","contact",`Open Sarah Chen; look at the right-hand column.`,"Why Now Headline, Call Objective, Talk Track Line 1, Email Subject, then click "+k("Accept")+" and watch the green confirmation."]],
+say:["“This is Tom's home page when he logs in. He doesn't have to guess. Salesforce has ranked who to contact today and why.”","“Sarah is first: she started an application and got stuck. Daniel has logged into the Gateway five times this month but has no deal. Priya's business is falling.”","“Open Sarah, and the card on the right gives Tom the reason, the goal of the call, and even the first line to say. He clicks Accept, and a call task is created. If he rejects it, he says why, and the recommendations get smarter.”"],
+val:["RMs spend time on the advisors most likely to act.","New RMs get up to speed fast: the talk track is written for them.","Every Accept, Reject and Snooze is logged, so AEF can measure what works."],
+q2:["“Is the AI deciding who we call?”","No. Rules built from AEF's own signals rank the list, and the RM always decides. The prediction is one input, and it's labelled as an estimate. Rejections with reasons are used to tune the rules."]});
+
+P.uc5=()=>UC({id:"UC-05",t:"Pipeline intelligence",q:"“Which deals and applications are stuck, and where?”",
+prob:"Managers know the pipeline total, but not which deals have stalled at which step, from opportunity all the way to a funded Investment Account.",
+does:["Tracks every stage: Opportunity → Donor Application → Donor Fund → Investment Account.","An insight measures how long each opportunity has been in its stage, and flags stalls (e.g. 34 days in Proposal, threshold 30).","Standard Salesforce reports and dashboards show stalls by stage and by firm."],
+where:[["Opportunity: Year-end DAF · new client","opportunity",`Click ${k("Opportunities")} → ${k("Year-end DAF · new client")}.`,"the green-to-blue path (stage Proposal), the yellow “34 days in Proposal” warning, and the related Donor Application."],
+["Report: Advisor Pipeline by Stage","report",`Click ${k("Reports")} → ${k("Advisor Pipeline by Stage")}.`,"$14.4M total, the chart, deals grouped by stage. Then go back and open “Applications Started, Not Submitted”: 9 are at Harbor Trust."],
+["Dashboard","dashboard",`Click ${k("Dashboards")}.`,"“Open Pipeline by Stage”, the 58% Application Completion gauge against a 70% target, and the new funnel at the bottom: Opportunity → Investment Account (46% convert; the biggest drop is between starting and submitting an application)."]],
+say:["“This deal has sat in Proposal for 34 days, longer than your 30-day norm, so Salesforce flags it. And it's linked to the application Sarah didn't finish. Same story, seen from the pipeline.”","“The report shows nine stuck applications at one firm, Harbor Trust. That's not nine advisor problems; it's probably one paperwork problem at the firm. That's the kind of pattern managers can now see.”"],
+val:["Fix bottlenecks instead of chasing totals.","Reports are standard Salesforce: AEF can build more themselves.","Completion rate becomes a number the team can improve."]});
+
+P.data=()=>`<h1>How the data works, behind the screens</h1><p class="lede">You'll show these Data Cloud screens briefly. You don't need to explain every field: just the journey.</p>
+<div class="flow"><span>7 systems</span><em>→</em><span>Data streams</span><em>→</em><span>Data model</span><em>→</em><span>Identity resolution</span><em>→</em><span>Insights</span><em>→</em><span>Segments, NBA, Agentforce</span></div>
+${[["1. Data Cloud Home","dc-home","The map of the whole solution: sources on the left, Data 360 in the middle, what it powers on the right.","“Everything starts here. Seven systems on the left, and on the right what they power: insights, segments and Agentforce.”"],
+["2. Data Streams","dc-streams","9 pipes, one per source. Two (Snowflake, Fabric) are Zero Copy. Click "+k("New")+" to show the connector gallery.","“Nine data streams. Partner Gateway clicks stream in live; Snowflake and Fabric are read in place with Zero Copy.”"],
+["2a. Snowflake data stream","stream_snowflake","Click the Snowflake row in Data Streams. Four proposed Snowflake views, how their fields map to the advisor, and a preview of Sarah's rows.","“These are the Snowflake views we'd read in place. Each row carries the advisor's CRD number, so it joins the right profile. Your data team confirms the real views.”"],
+["3. Data Model","dc-model","How raw Gateway fields (event_ts, pg_user_id…) map to standard fields.","“Every system names things differently. Here we translate them into one standard model, linked to the advisor.”"],
+["4. Identity Resolutions","dc-identity","Ruleset “AEF Advisor Match”: 61,240 source records → 18,906 unified advisors. Three match rules.","“61,000 records across systems turn out to be about 19,000 real advisors. We match on CRD number and Gateway ID, never on name alone.”"],
+["5. Profile Explorer","dc-profile","One unified Sarah with her five source records, insights and segments.","“And this is the result: one Sarah, from five systems.”"],
+["6. Calculated Insights","dc-insights","Six insights. Show the abandonment flag SQL only if the audience is technical.","“These are the signals. Two update in real time. This one flags abandoned applications and triggers the Next Best Action.”"],
+["7. Segments","dc-segment","Click "+k("Generate")+": Agentforce writes segment rules from a sentence; then the activations (Salesforce, Account Engagement, Marketing Cloud).","“Marketing can describe an audience in plain English, and Agentforce builds it. Then it goes straight to your email tools or to sales.”"]].map(s=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b>${s[0]}</b>${go(s[1])}</div><p style="margin-top:8px">${s[2]}</p>${say(s[3])}</div>`).join("")}
+<h2>Agentforce</h2>
+<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b>The AI assistant</b>${go("contact")}</div>
+<p style="margin-top:8px">Click the <b>AEF Advisor Assistant</b> button in the top bar (between ${k("+")} and ${k("?")}), or a suggestion chip on any advisor or firm page. The panel opens on the right. Try: “Prepare a call brief for Sarah Chen”, “Why is Daniel a priority?”, “Which applications are stuck?” then “Yes, create the follow-up tasks”, and on a firm page “Summarize performance for Harbor Trust Private Client”.</p>
+<p><b>Point at</b> the green “✓ Used action” line (which action the agent ran), the grey source tags under each answer, and “Draft only. Review before sending.” on emails.</p>
+${say("“Agentforce only uses AEF's own data, and shows where every fact came from. It drafts; your people decide and send.”")}
+${warn("In the demo, Agentforce answers only the suggested kinds of questions (they work for every advisor and firm). If you type something else, it says so. Stick to the suggestion chips when presenting.")}</div>
+<h2>Setup (only for technical audiences)</h2>
+<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b>Built on the platform</b>${go("setup")}</div>
+<p style="margin-top:8px">Gear icon → Setup shows the Apex classes, Lightning components, Flows and the Agent. It proves the solution uses standard Salesforce building blocks.</p>
+${say("“All of this is standard Salesforce: components, Apex, Flows and an Agentforce agent. Nothing exotic to maintain.”")}</div>`;
+
+const W=[["home","Intro","The challenge","Show “Advisors to contact today”. Don't explain it yet.","“Your relationship managers work with hundreds of advisors, but what each advisor is doing sits in seven systems. Today we'll fix that in five use cases, and end up here: a list that says who to call and why.”"],
+["dc-home","Foundation","Connect every system","Point at the sources on the left, then what they power on the right.","“Data 360 connects all seven systems. All five use cases are built on this one foundation.”"],
+["dc-streams","Foundation","Data streams and Zero Copy","Point at Partner Gateway, then the Snowflake and Fabric rows.","“Nine streams. Gateway clicks arrive within minutes. Snowflake and Fabric are read in place with Zero Copy: no copies, no new pipelines.”"],
+["dc-identity","Foundation","One profile per advisor","Point at 61,240 → 18,906 and the three match rules.","“61,000 records become 19,000 real advisors, matched on CRD number and Gateway ID, never on name alone.”"],
+["contact_sarah","UC-01","Advisor 360 · the problem","The tour opens Sarah on the Details tab.","“Use case one. This is all a relationship manager sees today: name, firm, phone, email. Everything else is in other systems.”"],
+["dc-profile","UC-01","Advisor 360 · unified profile","Show Source Records (5).","“Data 360 joins Sarah's five records from five systems into one profile.”"],
+["contact_sarah","UC-01","Advisor 360 · the solution","Advisor 360 tab: the why-now box, the four tiles, the timeline.","“The same Salesforce page, now with the reason to call, key numbers and one timeline across every system, each with its source.”"],
+["dashboard","UC-02","Performance · problem and solution","Point at contributions by month and Top Firms (Harbor Trust ▼ 9%).","“Use case two. Performance data sat in Snowflake where sales couldn't see it. Now managers see it here.”"],
+["stream_snowflake","UC-02","Performance · where the numbers come from","Point at the four Snowflake views, then Sarah's monthly rows.","“These numbers come from Snowflake, read in place and matched to each advisor by CRD number. Your data team confirms the exact views.”"],
+["account_lakeside","UC-02","Performance · the firm view","Firm 360 tab. Optional: open the assistant and ask for a firm summary.","“Every firm's page shows its advisors' engagement and trend, and Agentforce can summarise the firm.”"],
+["contact_priya","UC-02","Performance · a declining advisor","Point at the yellow box and the ▼ 7% tile.","“Priya's contributions fell three quarters in a row, with no call in 60 days. Salesforce flags it in time.”"],
+["dc-insights","UC-03","Engagement · problem and solution","Point at the two streaming insights and the Used By column.","“Use case three. 23 applications were started and abandoned without anyone noticing. Streaming insights now flag them within minutes.”"],
+["application_a1","UC-03","Engagement · the stuck application","Point at the path, the purple alert and the Gateway Steps table.","“Sarah stopped at step 2 of 4. The flag alerted her relationship manager automatically.”"],
+["contact_daniel","UC-03","Engagement · interest before a deal","The timeline is filtered to Gateway.","“Daniel is researching charitable planning, with no deal yet. Sales sees warm interest early.”"],
+["home","UC-04","Next Best Action · the daily list","Point at the reasons and urgency; click the High filter.","“Use case four. Instead of guessing, Tom's home page ranks who to contact today, each with a reason.”"],
+["contact_sarah","UC-04","Next Best Action · act on it","Point at the NBA card; it auto-accepts after 6 seconds. Optionally show Reject on another advisor: a popup asks for the reason.","“The card gives the reason, the goal and the first line to say. Accept creates a call task; Reject asks why, so it keeps improving.”"],
+["opportunity_o1","UC-05","Pipeline · stalled deals","Point at the path and the yellow 34-days warning.","“Use case five. This deal has sat in Proposal for 34 days, past the 30-day norm, and it's linked to Sarah's unfinished application.”"],
+["report_pipe","UC-05","Pipeline · by stage and funnel","Point at the groups, then scroll to the funnel.","“Standard reports show pipeline by stage, and the funnel from opportunity to a funded Investment Account. Only 46% make it; the biggest drop is unsubmitted applications.”"],
+["report_apps","UC-05","Pipeline · finding the pattern","Point at Harbor Trust (9).","“Nine of 23 stuck applications are at one firm. That's one fixable bottleneck, now visible.”"],
+["dc-segment","Agentforce","Segments from a sentence","It generates on its own after a moment.","“Marketing describes an audience in plain English; Agentforce writes the rules, ready to send to Salesforce or email.”"],
+["contact_sarah","Agentforce","The AEF Advisor Assistant","The assistant opens and writes a call brief.","“Before every call, Tom asks the AEF Advisor Assistant for a brief, grounded in AEF's data, with sources. It drafts; people decide.”"],
+["setup_agents","Summary","Built on the platform","Point at the agent's 3 topics and 7 actions. Then recap the five use cases.","“All standard Salesforce building blocks. One: every advisor on one page. Two: performance from Snowflake. Three: real-time signals. Four: a daily call list that explains itself. Five: a pipeline that shows where things stall.”"]];
+P.walk=()=>`<h1>Screen-by-screen script</h1><p class="lede">These are the same 22 steps as the demo's walkthrough bar, grouped by use case. Each use case goes problem → solution → value. You can either drive it yourself by clicking, or use the bar's ${k("Next ›")} button to move between screens.</p>
+${tip("Easiest way to present: open the demo, use the bar at the bottom. "+k("Next ›")+" moves one screen, the dropdown jumps to any step, "+k("▶ Play")+" runs it on its own (about 9 seconds per step; in the narrated copy the voice explains each step and moves on when it finishes). For a live client, use <b>Next</b>, not Play, so you control the pace.")}
+${W.map((s,i)=>`<div class="step"><div class="num">${i+1}</div><div><h3>${s[2]} <span style="font-size:13px;color:var(--tx2);font-weight:400">· ${s[1]}</span></h3><p><b>Do:</b> ${s[3]}</p>${say(s[4])}${go(s[0],"Open")}</div></div>`).join("")}`;
+
+P.agenda=()=>`<h1>The 30-minute presentation plan</h1><p class="lede">A simple shape: their problem, the demo, the value, next steps. Business people care about the story more than the technology.</p>
+<h2>Before the meeting</h2>
+<div class="card">${["Open the demo in a browser tab and click once through all 22 steps, so everything is loaded.","Zoom the browser to 110–125% so people can read it on a shared screen.","Close other tabs and turn off notifications.","Keep this guide open on a second screen or your phone.","Know who is in the room: business (sales leaders) or technical (IT). Adjust using the notes below.","Have a backup: if the link fails, you can share screenshots or ask a colleague to share."].map(x=>`<div class="check"><input type="checkbox" aria-label="${x}"><label>${x}</label></div>`).join("")}</div>
+<h2>Agenda</h2>
+<div class="tw agenda">${`<table><thead><tr><th>Time</th><th>What</th><th>What to do and say</th></tr></thead><tbody>${[["0–3 min","Welcome and goal","Introduce yourselves. “Today we'll show how your relationship managers could know exactly which advisors to call, and why.”"],["3–7 min","Their problem","Tell the problem from chapter 3: seven systems, scattered signals, abandoned applications. Ask: “Does that match what your team sees?” Let them talk."],["7–10 min","Meet Sarah","Introduce the story: Sarah started an application and got stuck; nobody knew."],["10–22 min","The demo","Follow the 22-step script. Spend most time on Home, Sarah's page, the NBA card and Agentforce. Go fast through Data Cloud (1 minute total for steps 3–7) unless the audience is technical."],["22–25 min","The value","Summarise the five use cases in one line each (below)."],["25–30 min","Questions and next steps","Answer questions (chapter 12). Propose the next step: a short workshop to confirm data sources and priorities."]].map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td></tr>`).join("")}</tbody></table>`}</div>
+<h2>Opening line</h2>${say("“Your relationship managers already have the information they need to have better conversations with advisors. It's just in seven places. Let me show you what it looks like when it's in one.”")}
+<h2>Summary of value (minute 22)</h2>${say("“So, five things. One: every advisor on one page. Two: performance trends from Snowflake, without moving data. Three: real-time signals like abandoned applications. Four: a daily call list that explains itself. Five: a pipeline that shows where things stall. And Agentforce on top to prepare every call.”")}
+<h2>Closing line</h2>${say("“What you've seen uses sample data. The next step is a short workshop with your team to confirm the data sources and which use case to start with. Most clients start with Advisor 360 and Next Best Action, because that's where relationship managers feel the difference in the first weeks.”")}
+<h2>If the audience is…</h2>
+<div class="grid2"><div class="card" style="margin:0"><b>Business (sales leaders, executives)</b><ul><li>Spend 70% on Home, Sarah, NBA, dashboard.</li><li>Skip the data model SQL and Setup.</li><li>Talk in outcomes: more funded applications, less wasted calls.</li></ul></div>
+<div class="card" style="margin:0"><b>Technical (IT, data team)</b><ul><li>Spend more time on Data Streams, Zero Copy, Identity Resolution, Insights SQL and Setup.</li><li>Expect questions on security, Snowflake and Fabric, and effort.</li><li>Bring Sameer or a technical colleague if possible.</li></ul></div></div>
+<h2>Presenting habits that help</h2>
+<ul><li><b>Say what you're about to click before you click it.</b> “Now I'll open Sarah's record.”</li><li><b>Point with the mouse</b> slowly at the thing you're talking about.</li><li><b>Pause after each use case</b> and ask “Any questions on this?”</li><li>If you don't know an answer: “Good question, let me confirm with our architect and come back to you today.” That's always fine.</li></ul>`;
+
+const Q=[["Is this already built in our Salesforce?","No, and say so plainly. “This is a demo org with sample data showing the proposed solution. The screens are what your team would use. Building it in your org is the next phase.”"],
+["How long would it take?","Don't promise a date alone. Say: “It's typically delivered in phases over a few months, starting with the data connections and Advisor 360. We'd confirm a plan after a short discovery workshop.” Check the latest estimate with Sameer before the meeting."],
+["What does it cost?","“Data 360 is licensed by Salesforce based on usage, and depends on data volumes and which features you use. We'll estimate it with you once we know your data sources.” Don't quote numbers."],
+["Do we have to move our data out of Snowflake or Microsoft Fabric?","No. Zero Copy reads it where it lives. Only data that needs to be real-time, like Partner Gateway clicks, is streamed in."],
+["Is our data secure? Who can see what?","It runs inside Salesforce's security model: users see only what their permissions allow, and Agentforce uses the same permissions. Data access rules are designed as part of the project."],
+["Can the AI make things up?","Agentforce answers from AEF's own data and shows the source of each fact. It drafts emails but doesn't send them; a person reviews first. It's tested for accuracy before going live."],
+["How does it know two records are the same advisor?","Identity resolution rules match on CRD number, Partner Gateway user ID, and email plus last name. Name alone is never enough; unclear matches go to a person."],
+["What if our data is messy?","That's common. The first phase checks data quality, and the matching rules are designed to be safe. Better data over time makes the recommendations better."],
+["Why would an RM trust the recommendation?","Because each one shows its reasons and sources: the exact application step, the guide views, the last call. And the RM can reject it and say why."],
+["Does it work in Microsoft Teams?","Agentforce can be made available in Teams for people who work in Microsoft 365, using their Salesforce permissions. That's an option to confirm in design."],
+["Where's the 78% prediction from?","A model trained on AEF's history of funded Donor Funds. It's an estimate to help ranking, not a decision, and it's labelled that way."],
+["Can we start small?","Yes, and we'd recommend it: start with Advisor 360 and the Next Best Action for one team, then add more data and use cases."],
+["What data do you need from our Snowflake?","“That's one of the first things we'd confirm with your data team. For these use cases we'd ideally read advisor-level performance by month: contributions, new Donor Funds, grants and assets, keyed by the advisor's CRD number. Which views exist, at what level of detail and how often they refresh is what we'd agree in discovery.” Don't claim to know their tables."],
+["Who is Sarah Chen? Are these real advisors?","All names, firms and numbers are made up for the demo."]];
+P.qa=()=>`<h1>Client questions, with answers</h1><p class="lede">Click a question to see a safe, honest answer. Read them all once; practise the first five out loud.</p>
+${Q.map((q,i)=>`<details class="qa"${i<1?" open":""}><summary>${q[0]}</summary><div>${q[1]}</div></details>`).join("")}
+${tip("The golden rule: <b>never claim something is built, live or proven for AEF when it isn't.</b> “That's part of the next phase” and “I'll confirm and come back to you” are strong answers, not weak ones.")}`;
+
+const PL=[["Day 1","Understand the business",90,["Read “Start here” and “The words you need”.","Read “The AEF story”. Retell Sarah's story out loud in 1 minute, without notes.","Open the demo and click every tab in the top menu once, just to look around.","Visit aefonline.org and read the home page and the advisor (Partner Gateway) section."]],
+["Day 2","Learn UC-01 and UC-04",90,["Read UC-01 Advisor 360. Open Sarah's page; click all three tabs and the timeline filters.","Read UC-04 Next Best Action. On Home, use the urgency filters; on Sarah's page, click Accept.","Ask Agentforce all four suggested questions and read the answers.","Explain UC-01 and UC-04 out loud, 2 minutes each."]],
+["Day 3","Learn UC-02, UC-03, UC-05 and the data",120,["Read UC-02, UC-03 and UC-05, opening each screen they mention.","Read “How the data works”; click through all seven Data Cloud screens.","Click “Generate” on Segments and “New” on Data Streams.","Draw the data journey (7 systems → streams → model → identity → insights → actions) on paper from memory."]],
+["Day 4","Rehearse the presentation",120,["Read the screen-by-screen script.","Run the full 22 steps with the walkthrough bar, saying each line out loud. Time it.","Run it again without reading the script.","Read all client questions; answer the first five out loud."]],
+["Day 5","Dress rehearsal",90,["Do the quiz until you get every question right.","Present the full 30 minutes to a colleague or Sameer; ask them to ask 3 hard questions.","Note anything you couldn't answer; confirm with Sameer.","Go through the “Before the meeting” checklist."]]];
+let DONE={};try{DONE=JSON.parse(localStorage.getItem("aefg-done")||"{}");}catch(e){}
+const save=()=>{try{localStorage.setItem("aefg-done",JSON.stringify(DONE));}catch(e){}};
+P.plan=()=>`<h1>5-day learning plan</h1><p class="lede">About 1½–2 hours a day. Tick items as you go; ticks are saved in this browser.</p>
+${PL.map((d,i)=>`<div class="day card"><h3 style="margin-top:0">${d[0]} · ${d[1]} <small>about ${d[2]} min</small></h3>${d[3].map((x,j)=>{const id=`p${i}-${j}`;return `<div class="check"><input type="checkbox" id="${id}" data-done="${id}" ${DONE[id]?"checked":""}><label for="${id}">${x}</label></div>`;}).join("")}</div>`).join("")}
+${tip("If you have only one day: read chapters 1–3, UC-04 and UC-01, then rehearse the 22-step script twice and read the client questions.")}`;
+
+const QZ=[["Who are AEF's main customers in this demo?",["Retail investors","Financial advisors","Charities"],1,"AEF works through financial advisors. In Salesforce, advisors are Contacts and their firms are Accounts."],
+["What does identity resolution do?",["Encrypts data","Works out that records in different systems are the same person","Predicts who will fund"],1,"It joins Sarah's five records from five systems into one unified profile."],
+["What does Zero Copy mean?",["Data is copied every night","Data 360 reads data where it lives, e.g. in Snowflake, without copying it","Data is deleted after use"],1,"No duplicate data and no new pipeline."],
+["Why is Sarah Chen at the top of Tom's list?",["She has the most assets","She started a Donor Fund application and got stuck","She complained"],1,"The Application Abandonment Flag plus guide views and 22 days with no contact make it High urgency."],
+["What happens when Tom clicks Accept on a Next Best Action?",["An email is sent to Sarah automatically","A call task is created for Tom","Sarah's application is submitted"],1,"Accept creates a task. Nothing is sent automatically."],
+["How should you answer “Is this already live in our Salesforce?”",["“Yes”","“It's a demo with sample data showing the proposed solution; building it is the next phase”","Change the subject"],1,"Always be honest about what's built."],
+["Which screen shows Sarah's five source records?",["Profile Explorer in Data Cloud","The Dashboard","Setup"],0,"Data Cloud → Profile Explorer → Source Records (5)."],
+["How many unified advisor profiles come from 61,240 source records?",["61,240","18,906","412"],1,"412 is the number of active advisors this quarter, on the dashboard."]];
+let QA={};
+P.new=()=>`<h1>What's new in the demo</h1><p class="lede">The five use cases are <b>the same</b>. Nothing about what they mean changed. What changed is how real the org feels and how clearly the tour explains each use case. Here is everything, so you can present it confidently.</p>
+<h2>1. Every record opens its own page</h2><p>Before, every advisor link opened Sarah Chen. Now every record is its own page with its own data. Use this table to know who's who:</p>
+${tb(["Advisor","Firm","Their signal","Use case"],[["Sarah Chen","Lakeside Wealth Partners","Application stuck at step 2; 22 days no contact","UC-01, 03, 04, 05"],["Daniel Ortiz","Northbridge Wealth","5 Gateway logins on charitable planning, no deal","UC-03"],["Marcus Bell","Keystone Financial Group","Attended webinar; $3.5M liquidity event","UC-04"],["Priya Raman","Harbor Trust Private Client","Contributions down 3 quarters; no call in 60 days","UC-02"],["James Wu","Summit Ridge Advisors","Proposal stalled 41 days","UC-05"],["Kevin Doyle, Grace Liu, Omar Haddad","Harbor, Keystone, Northbridge","Applications idle 4–6 days","UC-03"],["Elena Rossi","Lakeside Wealth Partners","Dormant 120 days (Low urgency)","UC-04"]])}
+<p>Also with their own pages: <b>6 firms</b> (Accounts), <b>7 opportunities</b> (one Closed Won), <b>4 donor applications</b>, <b>5 Donor Funds</b> (a new record page), 2 reports and the Setup pages. ${go("contact_daniel","Try Daniel's page")}</p>
+<h2>2. Agentforce looks like the real thing</h2>
+<p>The floating star is gone. In the top bar, between ${k("+")} and ${k("?")}, there's a button named <b>AEF Advisor Assistant</b> (on small screens, just the round agent icon). It opens a panel docked on the right, titled “AEF Advisor Assistant · Agentforce · Employee agent”, just as a custom agent shows in a real org. Before each answer it shows which action it ran.</p>
+${tb(["Ask this","Where","Action it runs"],[["Who should I contact today?","Anywhere","Get Advisor Priorities"],["Prepare a call brief for <i>advisor</i>","Any advisor page","Prepare Call Brief"],["Why is <i>advisor</i> a priority?","Any advisor page","Explain Recommendation"],["Draft a follow-up email to <i>advisor</i>","Any advisor page","Draft Follow-up Email"],["Which applications are stuck?","Anywhere","Find Stalled Applications"],["Yes, create the follow-up tasks","After the question above","Create Follow-up Task"],["Summarize performance for <i>firm</i>","Any firm page","Summarize Firm Performance (new)"],["Which advisors at <i>firm</i> need attention?","Any firm page","Summarize Firm Performance (new)"]])}
+<h2>3. Which agent AEF needs</h2>
+<p><b>One Agentforce Employee agent</b>, “AEF Advisor Assistant”, built in Agentforce Builder and grounded on Data 360. Employee agent means it helps AEF's own staff inside Salesforce (and optionally Teams), not advisors or donors. ${go("setup_agents","See it in Setup")}</p>
+${tb(["Topic","Actions","Use cases"],[["Advisor Insights","Get Advisor Priorities, Explain Recommendation, Summarize Firm Performance","UC-01, 02, 04"],["Pipeline & Applications","Find Stalled Applications","UC-03, 05"],["Advisor Outreach","Prepare Call Brief, Draft Follow-up Email, Create Follow-up Task","UC-04"]])}
+<p>Also used, but not separate agents: <b>Agentforce in Data Cloud</b> for segments from a sentence, and <b>Model Builder</b> for the “likelihood to fund” score. A later, optional idea: an advisor-facing agent on Partner Gateway to help advisors finish applications. It is <b>not</b> in this demo.</p>
+<h2>4. New screens inside the same use cases</h2>
+${tb(["What","Use case","Why it helps","Open"],[["Snowflake data stream page","UC-02","Shows where performance numbers come from and how they link to an advisor",go("stream_snowflake","Open")],["Firm summary by Agentforce","UC-02","A manager gets a firm's story in one question",go("account_harbor","Open")],["Reject with a reason","UC-04","Proves the feedback loop: RMs say why, the rules improve",go("contact_james","Open")],["Create follow-up tasks from the assistant","UC-03, 05","The agent doesn't just answer, it acts (with the user in control)",go("applications","Open")],["Opportunity → Investment Account funnel","UC-05","Shows where the whole journey leaks, not just pipeline totals",go("dashboard","Open")],["Donor Fund record pages","UC-01, 02","Completes the chain: Opportunity → Application → Donor Fund",go("fund_f5","Open")]])}
+<h2>5. The tour now teaches each use case</h2>
+<p>The walkthrough has <b>22 steps</b> (was 16). Each step shows a label (Foundation, UC-01 … UC-05, Agentforce, Summary). Every use case runs <b>problem → solution → value</b>. The narrated copy speaks the same story in a voice. Chapter 10 has the new script, line by line.</p>
+${tip("Narrated copy, for your own practice: <a href='https://claude.ai/artifact/LUyZ5uimzVdHPfZjp3qXCD' target='_blank' rel='noopener'>open it</a>, press ▶ Play and listen to the whole story once before you rehearse.")}`;
+P.snow=()=>`<h1>Snowflake: what we know and what we don't</h1><p class="lede">Clients often ask “what data do you need from Snowflake?” Here is the honest position, so you never over-claim.</p>
+<h2>What AEF has actually told us</h2><ul><li>Gopal named <b>Snowflake</b> as a source to connect (“Snowflake data in cloud”), and suggested integrating Snowflake first, then ExactTarget and the other sources.</li><li>That's all. <b>No table lists, dataset names, grain or refresh times</b> have been shared. The BRD marks Snowflake as “to be validated”.</li></ul>
+<h2>What we assume, and why</h2><p>For a donor-advised fund sponsor like AEF, the warehouse usually holds the business results that Salesforce doesn't. The demo shows these as <b>proposed</b> views, labelled “Proposed design · sample data”:</p>
+${tb(["Proposed view","One row per","What's in it","Use case"],[["ADVISOR_PERFORMANCE_MONTHLY","Advisor, firm and month","New contributions, new Donor Funds opened, grants recommended, assets advised","UC-02, 04"],["DONOR_FUND_TRANSACTIONS","Transaction","Contributions, grants and fees per fund: type, asset type (cash, stock, complex asset), amount, date, advisor","UC-01, 02"],["FIRM_PERFORMANCE_QUARTERLY","Firm and quarter","Active advisors, contributions, Opportunity → Investment Account conversion","UC-02, 05"],["INVESTMENT_ACCOUNT_BALANCES","Fund and month end","Investment option, market value, advisor-managed or AEF pool","UC-02, 05"]])}
+${go("stream_snowflake","See it in the demo")}
+<h2>Questions to ask AEF's data team</h2><ol><li>Is Snowflake the warehouse for advisor and fund results? Is anything in Microsoft Fabric instead?</li><li>Which tables or views exist for contributions, grants, fund balances and fees?</li><li>Is the data at advisor level, or only firm level? Does each row carry the advisor's <b>CRD number</b> or another ID we can match to Salesforce?</li><li>How often is it refreshed (daily, monthly)?</li><li>Who defines “contribution” and “assets advised”, and who may see them in Salesforce?</li><li>Can the data team publish read-only views for Data 360 Zero Copy?</li></ol>
+${warn("Never say “your Snowflake has these tables”. Say: “This is the data we'd expect to use. We'll confirm it with your data team.”")}`;
+P.quiz=()=>{const sc=Object.keys(QA).filter(i=>QA[i]===QZ[i][2]).length;return `<h1>Test yourself</h1><p class="lede">Score: <b>${sc} / ${QZ.length}</b>${Object.keys(QA).length===QZ.length?(sc===QZ.length?" · Perfect. You're ready.":" · Review the ones in red and try again."):""}</p>
+${QZ.map((q,i)=>`<div class="card quiz"><b>${i+1}. ${q[0]}</b>${q[1].map((o,j)=>`<button type="button" class="opt ${QA[i]!==undefined?(j===q[2]?"right":QA[i]===j?"wrong":""):""}" data-q="${i}" data-o="${j}" ${QA[i]!==undefined?"disabled":""}>${o}</button>`).join("")}${QA[i]!==undefined?`<div class="why">${q[3]}</div>`:""}</div>`).join("")}
+<button type="button" class="go ghost" data-reset="1">Start again</button>`;};
+
+let seen={};try{seen=JSON.parse(localStorage.getItem("aefg-seen")||"{}");}catch(e){}
+function side(cur){let g="";$("#side").innerHTML=`<div class="brand">AEF demo guide<small>Learn it, then present it</small></div><div class="prog"><i style="width:${Object.keys(seen).length/CH.length*100}%"></i></div><div class="progt">${Object.keys(seen).length} of ${CH.length} chapters opened</div>`+CH.map((c,i)=>{const h=c[2]!==g?`<div class="grp">${c[2]}</div>`:"";g=c[2];return h+`<a href="#${c[0]}" class="${c[0]===cur?"on":""} ${seen[c[0]]?"done":""}"><span class="n"><span>${i+1}</span></span>${c[1]}</a>`;}).join("")+`<div class="grp">Links</div><a href="${DEMO}" target="_blank" rel="noopener"><span class="n">↗</span>Open the demo</a>`;}
+let LAST="";
+function render(){const h=location.hash.slice(1);const cur=P[h]?h:"start";seen[cur]=1;try{localStorage.setItem("aefg-seen",JSON.stringify(seen));}catch(e){}
+ const i=CH.findIndex(c=>c[0]===cur),pv=CH[i-1],nx=CH[i+1];
+ const an=cur!==LAST;LAST=cur;$("#main").innerHTML=`<div class="page${an?" enter":""}">${P[cur]()}<div class="nextp">${pv?`<a href="#${pv[0]}">‹ ${pv[1]}</a>`:"<span></span>"}${nx?`<a class="go" href="#${nx[0]}">Next: ${nx[1]} ›</a>`:""}</div></div>`;
+ side(cur);$("#side").classList.remove("open");$("#mb").setAttribute("aria-expanded","false");}
+addEventListener("hashchange",()=>{render();scrollTo(0,0);});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-q],[data-reset],#mb");if(!b)return;
+ if(b.id==="mb"){const o=$("#side").classList.toggle("open");b.setAttribute("aria-expanded",o);return;}
+ if(b.dataset.reset){QA={};render();return;}
+ QA[+b.dataset.q]=+b.dataset.o;const y=scrollY;render();scrollTo(0,y);});
+document.addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.done;if(id){if(e.target.checked)DONE[id]=1;else delete DONE[id];save();}});
+render();
+}
+</script>
+</body>
+</html>

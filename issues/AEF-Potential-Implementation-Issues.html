@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEF · Potential Implementation Issues &amp; Challenges</title>
+<meta name="claude:search" content="Final register of 15 potential implementation issues for AEF Advisor 360 on Salesforce Data 360 and Agentforce, covering use cases UC-01 Advisor 360, UC-02 Performance, UC-03 Engagement, UC-04 Next Best Action and UC-05 Pipeline. Grounded in the BRD, Solution Architecture and the demo: Snowflake Zero Copy, Partner Gateway Ingestion API, engagement linking, identity resolution, advisor firm moves, application abandonment alert, calculated insights and segments, Copy Field Enrichment, Next Best Action, Data 360 sharing gap in Apex and Agentforce, Agentforce answer quality, pipeline funnel reconciliation, source data quality and sandbox-to-production deployment with data kits. Each issue explains what could go wrong, why, business impact, how to spot it, how to fix or prevent it, how to verify, and links to Salesforce documentation. Two are design findings from reviewing the demo; none is claimed as occurred at AEF.">
+<style>
+/* VOICE a candid pre-build risk briefing any Twopir colleague can read in ten minutes
+   IDEA see the risks at a glance (map, flow, use cases), then open one issue for its full, plain-language story
+   COLOUR deep navy header; white working surfaces; red/amber only for severity; dashed amber = Potential; violet = design finding from the demo
+   TYPE system sans; IDs monospace; numbers tabular
+   LAYOUT 1120px column; sticky section bar; issue detail in a side drawer (full screen on phones) */
+:root{color-scheme:light;--bg:#f3f5f8;--sf:#fff;--sf2:#f7f9fb;--bd:#e0e4ea;--bd2:#edf0f4;--tx:#132033;--tx2:#53607a;--tx3:#7c879a;
+--nv:#0b1f3a;--nv2:#143360;--ac:#0b5cab;--acb:#e7f0fb;--hi:#c23934;--hib:#fdecea;--md:#b86e00;--mdb:#fdf2e0;--ok:#1f7a3e;--okb:#e7f5ec;--vi:#5a1ba9;--vib:#f2ecfc;
+--r:12px;--sh:0 1px 2px rgba(16,32,51,.06),0 4px 14px rgba(16,32,51,.05)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{background:var(--bg);color:var(--tx);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+a{color:var(--ac)}button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.w{max-width:1120px;margin:0 auto;padding:0 clamp(14px,3.5vw,32px)}
+.hero{background:radial-gradient(1000px 380px at 88% -20%,#1f5596 0,transparent 60%),linear-gradient(160deg,var(--nv),var(--nv2));color:#fff;padding:24px 0 28px}
+.crumb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:#b8c7dc;margin-bottom:16px}
+.crumb span{border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:2px 10px}.crumb span.on{background:#fff;color:var(--nv);font-weight:700;border-color:#fff}
+.hero h1{font-size:clamp(26px,3.6vw,38px);line-height:1.12;margin:0 0 8px;letter-spacing:-.015em;text-wrap:balance}
+.hero .lede{font-size:16.5px;color:#d5e0ee;margin:0 0 4px;max-width:800px}.hero .meta{font-size:12.5px;color:#9fb2cc}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:var(--r);padding:12px 14px}
+.kpi b{display:block;font-size:28px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.1}.kpi span{font-size:12.5px;color:#c4d2e4}.kpi.zero b{color:#8fe0ad}
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}@media(max-width:760px){.legend{grid-template-columns:minmax(0,1fr)}}
+.lg{background:#fff;color:var(--tx);border-radius:10px;padding:10px 12px;font-size:13.5px}.lg p{margin:4px 0 0;color:var(--tx2)}
+.bar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd)}
+.bar .w{display:flex;align-items:center;gap:6px;height:52px}
+.bar nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1}
+.bar nav a{flex:none;white-space:nowrap;text-decoration:none;color:var(--tx2);font-size:14px;padding:6px 12px;border-radius:8px}
+.bar nav a:hover{background:var(--sf2);color:var(--tx)}.bar nav a.on{background:var(--acb);color:var(--ac);font-weight:600}
+section.s{padding:32px 0 4px}
+.sh{margin-bottom:14px}.sh h2{font-size:22px;margin:2px 0 0;letter-spacing:-.01em}.sh p{margin:4px 0 0;color:var(--tx2);font-size:14.5px;max-width:780px}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ac)}
+.panel{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px}
+.panel h3{margin:0 0 4px;font-size:16.5px}.panel>p.sub{margin:0 0 12px;color:var(--tx2);font-size:13.5px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font-size:12px;border-radius:5px;padding:0 7px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx2);white-space:nowrap;margin:1px 3px 1px 0;line-height:1.75}
+.st-p{border:1px dashed #d59a3a;background:var(--mdb);color:#8a4b00;font-weight:650}.st-d{border-color:#c6a8f0;background:var(--vib);color:var(--vi);font-weight:650}.st-o{border-color:#8fcca5;background:var(--okb);color:var(--ok);font-weight:650}
+.sv.High{color:var(--hi);background:var(--hib);border-color:#efb7b2;font-weight:650}.sv.Medium{color:var(--md);background:var(--mdb);border-color:#efd3a6;font-weight:650}
+.pill{display:inline-flex;align-items:center;border:1px solid var(--bd);background:var(--sf);border-radius:14px;padding:1px 8px;font:600 12px/1.6 ui-monospace,Consolas,monospace;cursor:pointer;color:var(--tx);white-space:nowrap}
+.pill:hover{border-color:var(--ac);color:var(--ac)}.pill.High{border-color:#efb7b2;background:var(--hib);color:var(--hi)}.pill.Medium{border-color:#efd3a6;background:var(--mdb);color:var(--md)}
+/* risk map */
+.rm{display:grid;grid-template-columns:70px repeat(3,minmax(0,1fr));gap:6px}
+.rm .rl{display:flex;align-items:center;justify-content:flex-end;font-size:12.5px;font-weight:650;color:var(--tx2);padding-right:4px;text-align:right}
+.rm .cl{font-size:12.5px;font-weight:650;color:var(--tx2);text-align:center}
+.cell{border-radius:10px;padding:8px;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;min-height:92px;position:relative;border:1px solid transparent}
+.cell .pill{background:rgba(255,255,255,.88)}.cell .n{position:absolute;right:8px;bottom:4px;font-size:22px;font-weight:700;opacity:.2}
+.z3{background:#f6d0cc}.z2{background:#fbe5c4}.z1{background:#eef1f5}
+.axis{font-size:11.5px;color:var(--tx3);text-align:center;margin-top:6px;letter-spacing:.05em;text-transform:uppercase;font-weight:700}
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}@media(max-width:480px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stg{border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--sf);cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px;position:relative;transition:border-color .12s,transform .12s}
+.stg:hover{border-color:var(--ac);transform:translateY(-1px)}.stg.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.stg small{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--tx3);text-transform:uppercase}.stg b{font-size:13.5px;line-height:1.25}.stg span.d{font-size:12px;color:var(--tx2)}
+.stg .c{position:absolute;top:8px;right:8px;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;padding:0 6px}
+.arrow{height:4px;border-radius:2px;background:linear-gradient(90deg,#9fb6d6,var(--ac));margin:2px 0 10px;position:relative}.arrow::after{content:"";position:absolute;right:-2px;top:-5px;border:7px solid transparent;border-left:9px solid var(--ac);border-right:0}
+.stg.x{margin-top:8px;background:repeating-linear-gradient(135deg,#fff,#fff 10px,#f6f8fb 10px,#f6f8fb 20px)}
+/* use cases */
+.ucs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}@media(max-width:900px){.ucs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.ucs{grid-template-columns:minmax(0,1fr)}}
+.uc{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px;cursor:pointer;text-align:left;box-shadow:var(--sh);border-top:4px solid var(--ac);display:flex;flex-direction:column;gap:4px;transition:transform .12s}
+.uc:hover{transform:translateY(-2px)}.uc.on{box-shadow:0 0 0 2px var(--ac)}
+.uc small{font:700 12px ui-monospace,Consolas,monospace;color:var(--ac)}.uc b{font-size:15px}.uc .q{font-size:12.5px;color:var(--tx2)}
+.uc .nums{display:flex;gap:6px;align-items:center;margin-top:auto;padding-top:6px;font-size:12.5px;color:var(--tx2)}.uc .nums strong{font-size:20px;color:var(--tx)}
+.mini{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--bd2);margin-top:4px}.mini i{display:block}
+/* register */
+.filters{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px;display:grid;gap:8px;box-shadow:var(--sh)}
+.frow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.frow>b{font-size:11.5px;color:var(--tx2);min-width:74px;text-transform:uppercase;letter-spacing:.05em}
+.chip{border:1px solid var(--bd);background:var(--sf);border-radius:16px;padding:3px 11px;font-size:13px;cursor:pointer}.chip:hover{border-color:var(--ac)}.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.search{display:flex;align-items:center;gap:6px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;height:34px;flex:1;min-width:200px;max-width:440px}.search input{border:0;outline:0;flex:1;height:30px;background:none;font-size:14px}
+.btn{border:1px solid var(--bd);background:var(--sf);border-radius:8px;height:32px;padding:0 12px;cursor:pointer;font-size:13px;white-space:nowrap}.btn:hover{border-color:var(--ac);color:var(--ac)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.rstat{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 10px;font-size:13.5px;color:var(--tx2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}@media(max-width:380px){.cards{grid-template-columns:minmax(0,1fr)}}
+.ic{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px 12px 18px;display:flex;flex-direction:column;gap:7px;cursor:pointer;text-align:left;position:relative;overflow:hidden;transition:transform .12s,border-color .12s}
+.ic:hover{transform:translateY(-2px);border-color:var(--ac)}.ic::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--md)}.ic.High::before{background:var(--hi)}
+.ic .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ic .id{font:700 12.5px/1 ui-monospace,Consolas,monospace;background:var(--acb);color:var(--ac);border-radius:5px;padding:5px 7px}
+.ic h3{margin:0;font-size:15.5px;line-height:1.3}.ic p{margin:0;color:var(--tx2);font-size:13.5px}
+.ic .imp{background:var(--sf2);border-radius:8px;padding:7px 9px;font-size:13px;color:var(--tx)}.ic .imp b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--hi);display:block}
+.ic .ft{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:auto;font-size:12px;color:var(--tx3)}.ic .ft .open{margin-left:auto;color:var(--ac);font-weight:600}
+.empty{grid-column:1/-1;padding:28px;text-align:center;color:var(--tx2);background:var(--sf);border:1px dashed var(--bd);border-radius:var(--r)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(11,31,58,.45);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s}.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(700px,100%);background:var(--bg);z-index:90;transform:translateX(102%);transition:transform .25s ease;display:flex;flex-direction:column;box-shadow:-10px 0 30px rgba(11,31,58,.2)}
+.drawer.open{transform:none}
+.dh{background:linear-gradient(160deg,var(--nv),var(--nv2));color:#fff;padding:14px 18px}
+.dh .row{display:flex;gap:8px;align-items:center}.dh .sp{flex:1}.dh .id{font:700 13px ui-monospace,Consolas,monospace;background:rgba(255,255,255,.16);border-radius:5px;padding:4px 8px}
+.dh h3{margin:10px 0 6px;font-size:21px;line-height:1.25}
+.ib{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;height:32px;min-width:32px;padding:0 10px;cursor:pointer}.ib:hover{background:rgba(255,255,255,.22)}
+.dh .tag{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#e1e9f4}.dh .st-p{background:var(--mdb);color:#8a4b00;border-color:#d59a3a}.dh .st-d{background:var(--vib);color:var(--vi)}
+.dh .sv.High{background:var(--hib);color:var(--hi)}.dh .sv.Medium{background:var(--mdb);color:var(--md)}
+.steps{display:flex;gap:2px;padding:8px 14px;background:var(--sf);border-bottom:1px solid var(--bd);overflow-x:auto;scrollbar-width:none}
+.steps a{flex:1;min-width:78px;text-decoration:none;text-align:center;font-size:12px;color:var(--tx2);padding:5px 4px;border-radius:8px;white-space:nowrap}
+.steps a b{display:block;margin:0 auto 2px;width:22px;height:22px;border-radius:50%;background:var(--bd2);line-height:22px;font-size:12px}
+.steps a:hover{background:var(--sf2)}.steps a.on{color:var(--ac);font-weight:650}.steps a.on b{background:var(--ac);color:#fff}
+.db{flex:1;overflow-y:auto;padding:16px 18px 28px}
+.plain{background:var(--acb);border-radius:10px;padding:12px 14px;margin-bottom:12px;color:#0a3f78}.plain b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.find{background:var(--vib);border:1px solid #d9c6f6;border-radius:10px;padding:12px 14px;margin-bottom:12px;color:#3b1474;font-size:14px}.find b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.blk{background:var(--sf);border:1px solid var(--bd);border-radius:10px;margin-bottom:10px;scroll-margin-top:8px}
+.blk h5{margin:0;padding:10px 14px;font-size:13.5px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bd2)}
+.blk h5 i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--acb);color:var(--ac);font-size:12px;font-weight:700;flex:none}
+.blk.imp h5 i{background:var(--hib);color:var(--hi)}.blk.fix h5 i{background:var(--okb);color:var(--ok)}.blk.ver h5 i{background:var(--nv);color:#fff}
+.blk .bb{padding:10px 14px}.blk ul{margin:0;padding-left:18px}.blk li{margin:3px 0}.blk p{margin:0}
+.kv{display:grid;grid-template-columns:140px minmax(0,1fr);gap:5px 12px;font-size:13.5px}.kv dt{color:var(--tx2);font-weight:650}.kv dd{margin:0}
+@media(max-width:560px){.kv{grid-template-columns:minmax(0,1fr)}.kv dd{margin-bottom:6px}}
+.docs a{display:block;padding:4px 0;font-size:13.5px}
+.df{display:flex;gap:8px;padding:10px 18px;background:var(--sf);border-top:1px solid var(--bd)}.df .sp{flex:1}
+/* learn & evidence */
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.gl details{background:var(--sf);border:1px solid var(--bd);border-radius:10px}
+.gl summary{cursor:pointer;padding:11px 14px;font-weight:650;list-style:none;display:flex;justify-content:space-between;gap:8px}.gl summary::-webkit-details-marker{display:none}
+.gl summary::after{content:"+";color:var(--ac);font-weight:700}.gl details[open] summary::after{content:"–"}.gl details p{margin:0;padding:0 14px 12px;color:var(--tx2);font-size:14px}
+.tw{overflow-x:auto}table.t{width:100%;border-collapse:collapse;font-size:14px}.t th,.t td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--bd2);vertical-align:top}
+.t th{background:var(--sf2);font-size:12px;color:var(--tx2);white-space:nowrap}.t tbody tr:last-child td{border-bottom:0}
+.stack{display:grid;gap:12px}.lst{margin:0;padding-left:20px}.lst li{margin:4px 0}
+code{font:12.5px ui-monospace,Consolas,monospace;background:var(--sf2);padding:0 4px;border-radius:3px;word-break:break-word}
+footer{color:var(--tx3);font-size:12.5px;padding:28px 0 48px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--nv);color:#fff;border-radius:8px;padding:8px 16px;font-size:13.5px;z-index:100;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+@media print{.bar,.filters,.scrim,.drawer,.toast{display:none!important}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.ic{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="w">
+<div class="crumb" aria-label="AEF document set"><span>1 · BRD</span>→<span>2 · Solution Architecture</span>→<span class="on">3 · Potential Implementation Issues</span>→<span>4 · Demo</span></div>
+<h1>Potential Implementation Issues &amp; Challenges</h1>
+<p class="lede">The 15 things most likely to go wrong when we take AEF Advisor 360 from the demo to AEF's real Salesforce, Data 360, Snowflake and Partner Gateway, with what each would cost the business and how to prevent it.</p>
+<p class="meta">Final v1.0 · Twopir implementation team · December 2026 · based on the BRD (v0.2), Solution Architecture (v0.1) and the demo; changes none of them.</p>
+<div class="kpis" id="kpis"></div>
+<div class="legend">
+<div class="lg"><span class="tag st-p">Potential</span><p>Could happen when built for AEF. Based on the design and how the Salesforce features behave. All 15 issues.</p></div>
+<div class="lg"><span class="tag st-d">Design finding</span><p>Visible today by reading the demo's design against Salesforce documentation. Not run in a real org.</p></div>
+<div class="lg"><span class="tag st-o">Observed</span><p>Actually seen in a Twopir build (Investor 360 POC). Listed under Evidence only. Nothing has occurred at AEF.</p></div>
+</div></div></header>
+
+<div class="bar"><div class="w"><nav id="secnav" aria-label="Sections"><a href="#glance">At a glance</a><a href="#issues">The 15 issues</a><a href="#learn">Learn the terms</a><a href="#evidence">Evidence</a><a href="#next">Next steps</a></nav></div></div>
+
+<main class="w">
+<section class="s" id="glance">
+<div class="sh"><div class="eyebrow">01 · At a glance</div><h2>Where the risk is</h2><p>Click any issue number to read it, or a stage or use case to filter the list below.</p></div>
+<div class="two">
+<div class="panel"><h3>Risk map</h3><p class="sub">Severity if it happens × how likely it is. Top right first.</p><div class="rm" id="rm"></div><div class="axis">Likelihood →</div></div>
+<div class="panel"><h3>Where in the data flow</h3><p class="sub">From AEF's systems to the relationship manager's screen. The badge counts issues at each stage.</p><div class="arrow" aria-hidden="true"></div><div class="flow" id="flow"></div><div id="flowx"></div></div>
+</div>
+<div class="panel" style="margin-top:16px"><h3>By use case</h3><p class="sub">Every BRD use case is covered. Most issues touch more than one, so the counts add up to more than 15.</p><div class="ucs" id="ucs"></div></div>
+</section>
+
+<section class="s" id="issues">
+<div class="sh"><div class="eyebrow">02 · The 15 issues</div><h2>Open any card for the full story</h2><p>Each issue covers six things: what could go wrong, why, business impact, how to spot it, how to fix or prevent it, and how to prove the fix. Each also links to the Salesforce documentation it is based on.</p></div>
+<div class="filters">
+<div class="frow"><label class="search"><span aria-hidden="true">⌕</span><input id="q" type="search" placeholder="Search, e.g. Snowflake, sharing, Gateway…" aria-label="Search issues"></label><button class="btn" type="button" data-act="reset">Clear filters</button></div>
+<div class="frow" id="fUC"></div><div class="frow" id="fSev"></div>
+</div>
+<div class="rstat" id="rstat"></div>
+<div class="cards" id="cards"></div>
+</section>
+
+<section class="s" id="learn">
+<div class="sh"><div class="eyebrow">03 · Learn the terms</div><h2>The technology in plain words</h2><p>Open a term to see what it means and which issues involve it.</p></div>
+<div class="gl" id="gl"></div>
+</section>
+
+<section class="s" id="evidence">
+<div class="sh"><div class="eyebrow">04 · Evidence</div><h2>What is real today, and what isn't</h2></div>
+<div class="stack">
+<div class="panel"><h3>At AEF: nothing has occurred</h3><p>The demo uses sample data and shows the proposed solution; its own guide says it is not yet built in AEF's Salesforce. So no AEF implementation issue can have happened yet. Real issues will be recorded here, with date, environment and evidence, once the build starts.</p></div>
+<div class="panel"><h3>Design findings from reviewing the demo</h3><p class="sub">Found by reading the demo's definitions and code against Salesforce documentation. Not run in an org.</p>
+<div class="tw"><table class="t"><thead><tr><th>Status</th><th>What the demo shows</th><th>Why it matters</th><th>Issue</th></tr></thead><tbody>
+<tr><td><span class="tag st-d">Design finding</span></td><td>The "Application Abandonment Flag" is listed as a <b>streaming</b>, real-time insight, but its SQL detects applications with no activity for 2 or more days (<code>DATEDIFF … &gt;= 2</code>) and has no window function.</td><td>Salesforce documents that streaming insights need a window function, have a window of 1 minute to 24 hours, and only produce results when new events arrive. A 2-day gap is beyond that window and is an absence of events.</td><td data-pills="PI-07"></td></tr>
+<tr><td><span class="tag st-d">Design finding</span></td><td><code>AdvisorInsightService</code> is declared <code>with sharing</code> and queries Data 360 by Contact ID; the agent's guardrails say it "runs with each user's own Salesforce permissions".</td><td>Salesforce documents that Data 360 objects are reached from Apex in system mode, and that user-mode checks cover object access only. Record sharing is not applied to Data 360 rows, so an explicit access check is needed.</td><td data-pills="PI-11"></td></tr>
+</tbody></table></div>
+<p style="margin-top:10px;font-size:13.5px;color:var(--tx2)">Alignment items (not defects) noted while reviewing: the demo shows Microsoft Fabric through Zero Copy, which the BRD's data inventory mentions but the architecture does not include (see PI-02); and the demo agent has 3 topics where the architecture (AD-08) proposes 5 (see PI-12).</p></div>
+<div class="panel"><h3>Observed in a related Twopir build: Investor 360 POC</h3><p class="sub">A separate proof of concept (synthetic data, Google BigQuery, Data 360 Zero Copy, Apex, Slack). Its setup guide records these behaviours. They are <b>not AEF issues</b>; they inform the matching issues because AEF uses the same features.</p>
+<div class="tw"><table class="t"><thead><tr><th>Status</th><th>What was observed</th><th>Informs</th></tr></thead><tbody>
+<tr><td><span class="tag st-o">Observed</span></td><td>Published segments had no refresh schedule; they had to be republished or scheduled before use.</td><td data-pills="PI-08"></td></tr>
+<tr><td><span class="tag st-o">Observed</span></td><td>Identity resolution creates a link object with a generated suffix (<code>UnifiedLinkssotIndividual&lt;suffix&gt;__dlm</code>); insight SQL and Apex settings had to use the exact name.</td><td data-pills="PI-08 PI-15"></td></tr>
+<tr><td><span class="tag st-o">Observed</span></td><td>SQL segments via API needed required ID columns, <code>CURRENT_DATE()</code> with parentheses and timestamps cast to DATE before date comparisons.</td><td data-pills="PI-08"></td></tr>
+<tr><td><span class="tag st-o">Observed</span></td><td>The Prompt Builder template wasn't ready, so the meeting brief fell back to a rule-based brief in Apex.</td><td data-pills="PI-12"></td></tr>
+</tbody></table></div></div>
+<div class="panel"><h3>Open questions at AEF that drive most of the risk</h3>
+<ul class="lst">
+<li>What AEF's Snowflake holds: datasets, grain, advisor identifier and refresh time (AD-03, R-02). <span data-pills="PI-01 PI-02"></span></li>
+<li>Whether Partner Gateway can send the Salesforce Contact ID or CRD number with every event (AD-02, R-01). <span data-pills="PI-03 PI-04"></span></li>
+<li>Which marketing platform is in use: Marketing Cloud Engagement, Account Engagement or both (INT-03, R-08). <span data-pills="PI-04"></span></li>
+<li>How AEF's current Next Best Action works today (AD-07, R-04). <span data-pills="PI-10"></span></li>
+<li>Data 360, Agentforce and analytics licences and consumption budget (AD-09, R-06). <span data-pills="PI-02 PI-15"></span></li></ul></div>
+<div class="panel"><h3>How the earlier 25 became these 15</h3><p class="sub">Overlapping items were merged so each issue is distinct. Nothing was dropped silently.</p>
+<div class="tw"><table class="t"><thead><tr><th>Now</th><th>Combines earlier items</th></tr></thead><tbody id="merge"></tbody></table></div>
+<p style="margin-top:10px;font-size:13.5px;color:var(--tx2)">Still left out on purpose: <b>Slack</b> (not in AEF's architecture; alerts use Salesforce tasks, the NBA and Agentforce), <b>segment activation to Marketing Cloud</b> (INT-06, later phase), and <b>Tableau Next</b> as a committed tool (AD-09 decides after a licence review; PI-13 covers dashboard consistency either way).</p></div>
+</div>
+</section>
+
+<section class="s" id="next">
+<div class="sh"><div class="eyebrow">05 · Next steps</div><h2>What we do with this</h2></div>
+<div class="panel"><ol class="lst">
+<li>Take the five open questions above into the discovery workshop with AEF's IT, data and Gateway teams; they close or confirm most High items.</li>
+<li>Fix the two design findings (PI-07, PI-11) in the build design before any configuration starts.</li>
+<li>Turn every "How to prove it's fixed" entry into a test case in the build backlog.</li>
+<li>Keep this register live: move an item to Observed only with a date, environment and evidence.</li></ol></div>
+</section>
+<footer>AEF Advisor 360 · Potential Implementation Issues · Final v1.0. Severity and likelihood are the implementation team's judgement, not measurements. AD-xx, INT-xx, CI-xx, SI-01 and R-xx refer to the Solution Architecture. Salesforce limits change by release; recheck linked documentation before relying on a number.</footer>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" aria-hidden="true"></aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const D={
+zc:["Salesforce · Zero Copy (Data 360 connectivity)","https://www.salesforce.com/data/connectivity/zero-copy/"],
+lim:["Salesforce Help · Data 360 limits and guidelines","https://help.salesforce.com/s/articleView?id=sf.c360_a_limits_and_guidelines.htm&language=en_US&type=5"],
+si:["Salesforce Help · Create a streaming insight using SQL","https://help.salesforce.com/s/articleView?id=data.c360_a_create_a_streaming_insight_using_sql.htm&language=en_US"],
+ins:["Salesforce Help · Enhance data with insights","https://help.salesforce.com/s/articleView?id=sf.c360_a_insights.htm&language=en_US&type=5"],
+val:["Salesforce Help · Validate an insight in Data 360","https://help.salesforce.com/s/articleView?id=sf.c360_a_validate_an_insight_in_data_cloud.htm&language=en_US&type=5"],
+ing:["Salesforce Developers · Get started with Ingestion API","https://developer.salesforce.com/docs/data/data-cloud-int/references/data-cloud-ingestionapi-ref/c360-a-api-get-started.html"],
+ir:["Trailhead · Unify your data (identity resolution)","https://trailhead.salesforce.com/content/learn/projects/explore-data-cloud-core-functionality/unify-your-data"],
+apex:["Salesforce Developers · Data 360 in Apex (access and security)","https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/DataCloudInApex.htm"],
+apexq:["Salesforce Developers · Query Data 360 data with Apex","https://developer.salesforce.com/docs/data/data-cloud-query-guide/guide/dc-apex-query.html"],
+cfe:["Trailhead · Create and verify your Copy Field Enrichment","https://trailhead.salesforce.com/content/learn/modules/data-cloud-enrichments/create-and-verify-your-copy-field-enrichment"],
+test:["Trailhead · Agentforce agent testing","https://trailhead.salesforce.com/content/learn/modules/agentforce-agent-testing/trust-your-agents"],
+test5:["Salesforce Admins · Test Agentforce in 5 steps","https://admin.salesforce.com/blog/2025/ensuring-ai-accuracy-5-steps-to-test-agentforce"],
+kit:["Trailhead · Deploy and validate your Data 360 configurations","https://trailhead.salesforce.com/content/learn/modules/data-360-sandboxes/deploy-and-validate-your-data-360-configurations"],
+mat:["Salesforce Developers · Data 360 extensibility readiness matrix","https://developer.salesforce.com/docs/data/data-cloud-ref/guide/c360a-api-isv-readiness-data.html"]};
+/* id, title, plain, uc[], area, stage, sev, like, catch, refs, demo, finding, what, why[], impact[], spot[], fix[], verify[], docs[] */
+const I=[
+{id:"PI-01",t:"Snowflake data isn't per advisor, or has no advisor ID",p:"The performance numbers exist in Snowflake, but we may not be able to tell which advisor each number belongs to.",uc:["UC-02","UC-04","UC-05"],area:"Snowflake",st:"src",sev:"High",like:"High",cat:"Discovery",refs:"AD-03, R-02, BRD UC2-BR-01",
+demo:"Data Cloud › Data Streams › SF_ADVISOR_PERFORMANCE_MONTHLY: four proposed views keyed by CRD_NUMBER, marked “Proposed design · sample data”.",
+what:"The demo assumes Snowflake views at advisor × firm × month, each row carrying the advisor's CRD number. AEF's real warehouse may hold data per fund or per firm, or use an internal ID that doesn't exist in Salesforce, so rows can't be joined to the unified advisor.",
+why:["The warehouse was likely built for finance reporting, by fund and firm, not by advisor.","The CRD number or Salesforce Contact ID may not be stored on transactions.","Team-managed funds are shared by several advisors, so a rule is needed to split credit.","The demo guide itself says AEF hasn't confirmed what its Snowflake holds."],
+imp:["UC-02 can only show firm-level trends, not individual ones such as “Priya's contributions down three quarters”.","The “declining advisor” Next Best Action (UC-04) can't fire.","Firm conversion figures in UC-05 are incomplete."],
+spot:["In discovery, profile each view: the share of rows with a valid CRD that matches a Salesforce Contact.","After mapping, count performance rows not linked to any unified advisor."],
+fix:["Ask AEF's data team to expose CRD (or Contact ID) in an approved view, or to publish a mapping view.","Agree with finance how credit for shared funds is attributed.","Fallback already in the architecture: firm-level performance only (R-02)."],
+ver:["Totals per firm per month in Data 360 equal the same query in Snowflake.","Sample 20 advisors and compare Data 360 values with a query AEF runs."],docs:["zc"]},
+{id:"PI-02",t:"Zero Copy connection is fragile, slow or costly",p:"Salesforce reads Snowflake live; if that link fails or is slow, performance screens go blank or lag, and bills rise.",uc:["UC-01","UC-02","UC-05"],area:"Snowflake",st:"ing",sev:"High",like:"Medium",cat:"Build",refs:"AD-03, INT-04, R-06, architecture limits table",
+demo:"Dashboard “New Contributions by Month · Snowflake via Zero Copy”; Account › Firm insights “From Snowflake through Data Cloud Zero Copy”. The demo also shows Microsoft Fabric through Zero Copy, which the architecture doesn't include.",
+what:"The connection to AEF's Snowflake can't be created or breaks after a change; or it works, but federated queries are slow, consume Snowflake compute and Data 360 credits, or read data before the nightly load finishes. Slow queries show up as slow Advisor 360 tiles and dashboards.",
+why:["Snowflake network policy, authentication (key pair or OAuth) or role grants (USAGE, SELECT on approved views) don't match what the connector expects; keys are rotated without updating Salesforce.","Views do heavy joins at query time instead of being pre-aggregated.","Insight schedules aren't aligned with the warehouse load time.","Every page load or agent question triggers a live query, and Data 360 query latency from Apex is seconds, not milliseconds."],
+imp:["Performance dashboards and firm insights empty or slow; relationship managers stop opening them.","Unexpected Snowflake and Data 360 consumption costs.","Trends show yesterday's or last month's numbers for part of the day."],
+spot:["Connection test and stream status in Data 360; Snowflake login and query history for the service user (failures, duration, credits).","Weekly Data 360 consumption review from the first sandbox build.","Browser load time and Apex timings on the Advisor 360 page."],
+fix:["Joint connection checklist with AEF's data team: network, service user, read-only role on approved views only, warehouse auto-resume, key-rotation runbook.","Pre-aggregate views per advisor, firm and month; schedule insights after the warehouse load.","Use cached Acceleration only where query volume or speed needs it; copy headline values to CRM fields and query detail on demand.","Show an “as of” time on every Snowflake number.","Confirm in discovery whether Microsoft Fabric is in scope; the same checks apply to it."],
+ver:["Sandbox connected to a non-production Snowflake database reads every approved view; key rotated once in UAT using the runbook.","Performance test at production volumes, recording query time and consumption per run."],docs:["zc","lim"]},
+{id:"PI-03",t:"Partner Gateway events are rejected, delayed or lost",p:"Clicks and application steps on the Gateway may not all reach Salesforce, or may arrive late.",uc:["UC-01","UC-03","UC-04"],area:"Gateway",st:"ing",sev:"High",like:"Medium",cat:"Build",refs:"AD-04, INT-02, R-01",
+demo:"Data Streams › PartnerGateway_WebEvents (Ingestion API · streaming); the demo says Gateway activity arrives “within minutes”.",
+what:"Application steps, logins and content views sent by the Gateway don't land in Data 360, land partially, or take longer than the agreed time, so signals are missing exactly when they matter.",
+why:["Payloads don't match the schema uploaded to the Ingestion API connector (names, types, date formats).","Streaming requests over the documented 200 KB limit, or bursts at year-end with no retry on the Gateway side.","The Gateway's connected-app certificate (JWT) expires or is rotated.","Gateway changes are released without updating the Data 360 schema.","Ingestion is asynchronous and eventually consistent, so data is not queryable the instant it is sent."],
+imp:["Abandoned applications are never flagged (UC-03) and the urgent Next Best Action never fires (UC-04).","Advisor 360 timelines are incomplete; relationship managers stop trusting them."],
+spot:["The Gateway logs every Ingestion API response (accepted or rejected, with error body).","Daily reconciliation: events sent by the Gateway vs records in the Data 360 stream.","Measure send-to-available time on a sample of events."],
+fix:["Version the event schema and add contract tests to the Gateway's release process.","Batch events under the request size limit; retry with backoff; keep a dead-letter store; alert on rejected counts.","Use bulk ingestion for history and for backfill after an outage.","Agree a measured latency target (minutes) with AEF instead of “real time”."],
+ver:["In a sandbox, send valid, invalid and oversized events; confirm acceptance, rejection and retry.","Load test at year-end volume and reconcile counts end to end."],docs:["ing"]},
+{id:"PI-04",t:"Gateway and marketing activity can't be tied to the right advisor",p:"We may know that someone clicked or started an application, but not which advisor it was.",uc:["UC-01","UC-03"],area:"Identity",st:"idr",sev:"High",like:"High",cat:"Discovery",refs:"AD-02, R-01, INT-03, R-08",
+demo:"Data Model › PartnerGateway_WebEvents maps sf_contact_id → Individual Id and pg_user_id → Party Identification; marketing streams from Account Engagement and Marketing Cloud Engagement.",
+what:"Events arrive carrying a Gateway user ID, a marketing subscriber key or a prospect ID that doesn't map to a Salesforce Contact, or maps to the wrong one. The demo assumes every Gateway event carries the Contact ID.",
+why:["The Gateway may not store the Salesforce Contact ID for its users.","Assistants or shared logins act for several advisors.","Gateway accounts are created before the Contact exists in Salesforce.","The marketing platform in use isn't confirmed, and its subscriber key may not be the Contact ID.","Email privacy features make opens an unreliable signal."],
+imp:["Signals exist in Data 360 but reach no relationship manager.","The wrong advisor is called about someone else's application.","Engagement scores are understated or skewed toward opens."],
+spot:["Weekly share of engagement records not linked to a unified advisor, per source.","Spot-check 20 events against the Gateway admin screen and the marketing platform."],
+fix:["Agree that the Gateway sends Contact ID (preferred) or CRD number with every event; backfill a mapping table for existing users.","A process that creates or matches the Contact before a Gateway account is issued.","Treat shared-login events as firm-level, not advisor-level.","Map subscriber key and prospect ID to Party Identification; weight clicks and downloads above opens."],
+ver:["Create a test advisor in Salesforce, the Gateway and marketing; generate events in each; confirm all land on that Contact's timeline.","Track the unlinked-event share weekly after go-live."],docs:["ing","ir"]},
+{id:"PI-05",t:"Identity resolution merges different advisors, or splits one",p:"Salesforce may treat two advisors as one person, or one advisor as two.",uc:["UC-01","UC-02"],area:"Identity",st:"idr",sev:"High",like:"Medium",cat:"Build",refs:"AD-02, R-03, BRD UC1-BR-02",
+demo:"Identity Resolutions › AEF Advisor Match: rules on CRD, Gateway user ID, and email (exact normalized) + last name (fuzzy); 37 ambiguous pairs held for a data steward.",
+what:"Under-matching leaves one real advisor as two or more profiles, so Advisor 360 shows half the story. Over-matching joins two advisors, so one person's applications and performance appear on another's page.",
+why:["CRD missing on many Contacts, or stored in different formats (leading zeros, text vs number).","Firms use shared team mailboxes, so an email + last-name rule can join two colleagues with the same surname.","Advisors use a personal email in one system and a firm email in another.","Data entry errors, such as an advisor's email on the wrong Contact."],
+imp:["Wrong advisor contacted, or performance shown against the wrong person: a trust and compliance problem.","Hard to undo once tasks, enriched fields and agent answers have used the merged profile."],
+spot:["Compare unified profiles with advisor Contacts after each run; watch the consolidation rate.","Report unified profiles with more than one CRD or more than one Salesforce Contact."],
+fix:["Deterministic identifiers first: CRD, Contact ID, Gateway ID; normalise CRD before matching.","Exclude known shared mailboxes and office phones from matching; never match on name alone.","Choose fuzzy-match precision deliberately; reconciliation rules prefer Salesforce for name and firm."],
+ver:["Golden set: 50 advisors present in every system resolve to exactly one profile each.","Negative set: different advisors sharing an email or surname stay separate. Re-run both after every rule change."],docs:["ir"]},
+{id:"PI-06",t:"Advisor moves firm: history lands on the wrong firm",p:"Advisors change firms; their history and numbers can follow them to the wrong place.",uc:["UC-01","UC-02","UC-05"],area:"Identity",st:"idr",sev:"Medium",like:"High",cat:"Discovery",refs:"AD-02, CI-05",
+demo:"Account › Firm 360 (engagement and trend per firm) and the Firm Conversion Rate insight.",
+what:"When an advisor moves, Salesforce may hold an old and a new Contact. Identity resolution joins them by CRD, so the unified profile shows both firms, and performance from the old firm is counted under the new one, or the reverse.",
+why:["The CRD stays the same when the firm changes.","Salesforce practice may be to create a new Contact per firm.","Firm insights group by the firm on the profile, not the firm at the time of each transaction."],
+imp:["Firm 360 and firm rankings are wrong; managers draw the wrong conclusions about a firm.","Relationship managers see an old firm's history as current."],
+spot:["List unified profiles linked to Contacts at more than one Account.","Compare firm totals in Data 360 with Snowflake firm totals for the same period."],
+fix:["Attribute performance by the firm on each transaction row, not the current firm on the profile.","Reconciliation rule: the current firm comes from the most recently updated active Contact.","Agree the business rule with AEF: who owns history when an advisor moves?"],
+ver:["Move a test advisor between two firms; check Advisor 360, Firm 360 and firm insights before and after."],docs:["ir"]},
+{id:"PI-07",t:"The “abandoned application” alert won't work as designed",p:"The alert that tells a relationship manager an application has stalled is designed in a way Salesforce's real-time feature can't do.",uc:["UC-03","UC-04"],area:"Insights",st:"ins",sev:"High",like:"High",cat:"Build",refs:"SI-01, INT-05, AD-07",finding:"The demo lists the Application Abandonment Flag as a streaming (real-time) insight, but its SQL looks for 2+ days of inactivity and has no window function. Salesforce documents that streaming insights need a window function, use a window of 1 minute to 24 hours, and only produce results when new events arrive.",
+demo:"Data Cloud › Calculated Insights › Application Abandonment Flag (type Streaming) and its SQL definition; Donor Application DAP-2026-04471 alert.",
+what:"“No activity for two days” is the absence of events over a period longer than the longest streaming window, so this logic can't run as a streaming insight. Built as shown, the alert would fail validation or never fire; built hastily, it could fire late, twice, or for applications already submitted.",
+why:["Streaming insights aggregate events that arrive within a short window; they don't evaluate gaps.","Retries resend the same Gateway event, creating duplicate signals.","The submit event arrives late or out of order.","The Flow behind the platform event fails on validation rules or locked records, and nobody sees the error."],
+imp:["The headline UC-03 promise (recover the 23 stuck applications) doesn't work as demonstrated.","Relationship managers get late, duplicate or wrong tasks and start ignoring them; the urgent NBA becomes unreliable."],
+spot:["Validate every insight definition in Data 360 during build, before demoing it to AEF again.","Count alerts raised for applications that were already submitted.","Timestamp each hop: Gateway send, ingest, insight, Flow, task created."],
+fix:["Split the design: streaming ingestion keeps each application's last step and time current; a scheduled calculated insight (for example hourly) or a scheduled Flow on Donor Application Fund finds applications idle 2+ days.","Use the event ID as the key so retries don't duplicate.","Check the application's current status in the Flow before creating the NBA.","Tell AEF the target honestly: within hours of the two-day mark, not seconds."],
+ver:["50 test applications with controlled timestamps: idle ones alert once; ones submitted on day 1 never alert.","Out-of-order test: submit before the last step arrives; no false alert. Record median and worst alert delay."],docs:["si","lim","val"]},
+{id:"PI-08",t:"Insights and segments return wrong, empty or stale results",p:"The scores and advisor lists Salesforce calculates could be wrong, empty or out of date.",uc:["UC-01","UC-02","UC-03","UC-04","UC-05"],area:"Insights",st:"ins",sev:"Medium",like:"High",cat:"Build",refs:"CI-01…CI-06",
+demo:"Calculated Insights (6: engagement score, Gateway login recency, abandonment, assets QoQ, stage age, firm conversion); Segments with “Publish every 4 hours”.",
+what:"An insight errors, returns zero rows, or produces numbers AEF doesn't recognise (engagement score, trend, stage age); a segment publishes with no members or odd counts.",
+why:["Insights run before identity resolution or their source streams have finished.","SQL refers to the identity link object, whose name has a generated suffix (observed in the Investor 360 POC).","Null handling, time windows and date casts behave differently from what the author assumed (observed in the POC).","Business definitions such as “active advisor” or “contribution” were never agreed, so the SQL encodes a guess.","Segments aren't on a refresh schedule (observed in the POC), and segments can't use streaming insights."],
+imp:["Everything downstream inherits the error: wrong urgency, tiles, NBA and agent answers.","Empty segments mean empty focus lists and marketing audiences."],
+spot:["A reconciliation query against the source for a sample of advisors, per insight.","Monitor run status and row counts; alert on zero rows or a sudden jump.","An expected size range for each segment."],
+fix:["Order the schedule: streams → identity resolution → insights → enrichment → segments.","Keep object names in one configuration place (custom metadata), not hard-coded.","Write each definition in plain words, have AEF sign it off, then write the SQL.","Give every segment that feeds a process a refresh schedule."],
+ver:["Unit tests with a small known dataset; expected values written down first.","Regression run after any mapping or rule change; segment counts compared with a reference query."],docs:["ins","val","lim"]},
+{id:"PI-09",t:"Scores copied onto the Contact are stale or set off old automation",p:"The numbers shown on the advisor's Salesforce page may lag, or may trigger AEF's existing automation every time they change.",uc:["UC-01","UC-04"],area:"Enrichment",st:"act",sev:"Medium",like:"Medium",cat:"UAT",refs:"AD-05, INT-05",
+demo:"Contact › Details › “Data Cloud” section (Engagement Tier, Engagement Score, Fund Propensity); list view columns Engagement Tier and NBA Urgency.",
+what:"Fields copied from Data 360 onto Contact and Account (Copy Field Enrichment) don't update, update late, overwrite values, or fire existing triggers and Flows on every sync.",
+why:["Enrichment syncs after each insight run; a late insight means a stale field.","An insight used for Copy Field Enrichment needs a single dimension that matches the record; one keyed differently won't map.","Enrichment overwrites the target field, and the sync user needs edit access to it.","Existing Contact automation fires on each update (record locks, limits, noisy field history)."],
+imp:["Tiles and the Today list disagree with the detail tabs.","Failed updates or slowdowns in AEF's existing CRM automation."],
+spot:["Compare enriched values with the insight values for a sample; check the enrichment's sync history.","Debug logs and Flow errors on Contact during sync windows."],
+fix:["Write only to dedicated AEF_ fields; give the sync user edit access to them.","Add bypass flags or entry criteria so existing automation ignores AEF_ field changes; turn off field history on high-churn fields.","Show the last-updated time next to enriched values."],
+ver:["Run enrichment in a full-copy sandbox with all existing automation switched on.","Bulk sync across all advisors: no errors, no recursion."],docs:["cfe"]},
+{id:"PI-10",t:"New signals clash with AEF's current Next Best Action",p:"AEF already has Next Best Action logic; the old and new rules could recommend different things.",uc:["UC-04"],area:"NBA",st:"act",sev:"Medium",like:"High",cat:"Discovery",refs:"AD-07, R-04",
+demo:"Home › Advisors to contact today; Contact › Next Best Action card with Accept, Reject (with reason) and Snooze; at most one recommendation per advisor per day.",
+what:"AEF's existing NBA rules and the new Data 360-driven rules produce competing, duplicate or contradictory recommendations, or exceed the one-per-advisor-per-day cap shown in the demo.",
+why:["AD-07 keeps the current NBA build, but its rules and priorities aren't documented for us yet.","The scheduled path and the urgent (abandonment) path both write recommendations for the same advisor.","Rejected or snoozed recommendations are regenerated on the next run."],
+imp:["Relationship managers get noise and stop using the list.","Accept and reject feedback becomes unreliable for tuning."],
+spot:["Daily report: recommendations per advisor per day, duplicates, and regenerated-after-reject counts."],
+fix:["Review the current NBA build in discovery, before design.","One arbitration step that ranks and caps to one recommendation per advisor per day.","Respect reject and snooze for a defined period."],
+ver:["Scenarios: advisor qualifies for both paths on one day; reject then re-run; snooze then re-run.","Pilot with one team, reviewing the list daily for two weeks."],docs:[]},
+{id:"PI-11",t:"Users could see advisor data their access should hide",p:"Data pulled from Data 360 in code isn't automatically limited to what each user is allowed to see in Salesforce.",uc:["UC-01","UC-02","UC-04"],area:"Security",st:"x",sev:"High",like:"High",cat:"Build",refs:"R-07, AD-05, BRD UC2-BR-05",finding:"The demo's AdvisorInsightService is declared “with sharing” and queries Data 360 by Contact ID, and the agent is described as running with each user's own permissions. Salesforce documents that Data 360 objects are reached from Apex in system mode and that user-mode checks cover object access only, so record sharing is not applied to Data 360 rows.",
+demo:"Setup › Apex Classes › AdvisorInsightService; Agentforce › AEF Advisor Assistant › “Data and guardrails”; Snowflake performance shown “because you have the View Performance permission”.",
+what:"Apex and agent actions that query Data 360 return rows regardless of which advisors and firms the user can see in CRM. A user could open insight values for advisors outside their territory, or get restricted performance figures through an agent answer.",
+why:["“with sharing” applies to SOQL on CRM records, not to Data 360 query results.","Data 360 objects are accessed in system mode; user-mode checks and stripInaccessible check object access only.","Performance visibility is role-based (AEF_View_Performance), and every surface must check it: tiles, tabs, dashboards and agent actions.","The Einstein Trust Layer masks data in prompts; it doesn't replace access control."],
+imp:["Confidential advisor or firm performance exposed: a compliance and trust problem.","Likely to block go-live at the security review."],
+spot:["A test matrix: each persona × each surface × each data type.","Code review: every Apex entry point checks access before querying Data 360. Try fetching another owner's advisor by ID."],
+fix:["One Apex service for all Data 360 reads: first confirm the user can see the Contact (SOQL WITH USER_MODE), then query Data 360 only for those IDs.","Check the AEF_View_Performance custom permission before returning any performance value.","LWCs and agent actions call the same service; no direct Data 360 queries in components.","Copy headline values to CRM fields protected by field-level security where possible (AD-05)."],
+ver:["Apex tests run as restricted users (System.runAs) return nothing outside their access.","UAT with users lacking the permission: nothing restricted is visible anywhere, including agent answers."],docs:["apex","apexq"]},
+{id:"PI-12",t:"The agent gives incomplete or wrong answers",p:"The AI assistant might pick the wrong task, miss facts, or fill gaps with plausible-sounding text.",uc:["UC-01","UC-02","UC-03","UC-04","UC-05"],area:"Agentforce",st:"exp",sev:"High",like:"Medium",cat:"UAT",refs:"AD-08",
+demo:"Agentforce › AEF Advisor Assistant: 3 topics (Advisor Insights, Pipeline & Applications, Advisor Outreach), 7 actions, prompt templates Advisor_Call_Brief and others. The architecture (AD-08) proposes 5 topics.",
+what:"The agent routes to the wrong topic or action, answers from partial grounding data, invents a reason, or times out, for example a call brief that misstates an advisor's application step.",
+why:["Topic boundaries aren't settled (3 in the demo, 5 in the architecture) and descriptions overlap.","Grounding data has gaps (missing events, nulls) and prompts don't say what to do when data is missing.","Slow Data 360 queries inside actions push responses past time limits.","A prompt template isn't ready in time (observed in the Investor 360 POC; a rule-based fallback was needed)."],
+imp:["One wrong call brief damages trust in the whole solution.","Restricted data could be summarised for the wrong user (see PI-11)."],
+spot:["An utterance library per topic in Agentforce Testing Center, with expected topic, action and outcome.","Check every factual claim in sample answers against the source record."],
+fix:["Settle the topic design (3 or 5) and write clear, non-overlapping instructions; one action per job.","Prompts that say “state when data is missing; don't infer” and cite sources.","Fast actions: precomputed fields first, detail queries only on demand.","A rule-based fallback brief if a template fails. Run agent tests in a sandbox, as tests can change CRM data."],
+ver:["Batch-test 100+ utterances across topics before UAT, with a pass mark agreed with AEF.","Missing-data tests: the answer must say what's missing. Repeat with users of different profiles."],docs:["test","test5"]},
+{id:"PI-13",t:"Pipeline funnel and dashboards don't add up",p:"The journey from first deal to funded account crosses several systems, so the numbers may not reconcile.",uc:["UC-02","UC-05"],area:"Pipeline & analytics",st:"exp",sev:"Medium",like:"Medium",cat:"Discovery",refs:"CI-05, CI-06, INT-01, INT-02, INT-04, AD-09",
+demo:"Dashboard › Opportunity → Investment Account funnel (412 → 188, 46%); Opportunity “34 days in Proposal”; reports by stage and by firm.",
+what:"Counts and conversion from Opportunity to Donor Application to Donor Fund to funded Investment Account don't match AEF's operational or finance reports, and “days in stage” is wrong for some deals.",
+why:["Each step lives in a different system with different keys and refresh times (CRM, Gateway, DAF platform, Snowflake).","Applications are started without an Opportunity in Salesforce.","Stage age needs stage history; if Opportunity field history isn't tracked and streamed, it can't be measured correctly.","Teams define “contribution” or “completed application” differently; a later CRM Analytics or Tableau Next layer could recalculate differently again."],
+imp:["The wrong bottleneck gets fixed.","Managers question every number and stop using the dashboard."],
+spot:["Trace 20 funded Investment Accounts back to their Opportunity; count breaks in the chain.","Weekly reconciliation of three headline metrics against finance during UAT."],
+fix:["Agree linking keys between steps with AEF (Opportunity ID on the application; application ID on the fund).","Track and stream Opportunity stage history for stage age.","One signed-off definition per metric; an “as of” time on every card.","Any analytics tool chosen later reuses the same insights instead of recalculating."],
+ver:["End-to-end trace with test records through every step in UAT.","One closed month reconciled with finance figures."],docs:["ins"]},
+{id:"PI-14",t:"Source data and field mapping problems",p:"Duplicates, missing IDs and fields mapped to the wrong place make everything downstream less reliable.",uc:["UC-01","UC-02","UC-05"],area:"Data quality",st:"src",sev:"Medium",like:"High",cat:"Discovery",refs:"AD-02, Architecture §4 data model",
+demo:"Accounts with branch offices; Contacts with CRD numbers; Data Model › field mappings (event_ts, step_number, Donor Application Fund Id).",
+what:"Duplicate advisor Contacts, branches created as separate Accounts, missing CRD numbers and inconsistent product codes; plus fields mapped to the wrong type or attribute (dates, time zones, picklists) or a stream created with the wrong category or primary key, which is hard to change later.",
+why:["Years of manual entry; no duplicate rules on advisors.","Product codes and step names differ between Gateway, marketing and warehouse.","Gateway timestamps carry time zones; currency vs number and date vs datetime mismatches.","A stream's category and primary key are set at creation; fixing them means rebuilding the stream and its mappings."],
+imp:["Firm roll-ups are wrong; identity resolution has more to fix.","Dates off by a day and wrong totals; late rework if streams must be rebuilt."],
+spot:["A data-quality profile before build: duplicate rate, null rate per key field, account hierarchy completeness.","Spot-check 10 records per object in Data Explorer against the source."],
+fix:["A phase-1 data-quality sprint: dedupe advisors, fix firm hierarchy, fill CRD numbers; duplicate and matching rules to stop new issues.","A mapping workbook (source field, type, target field, rule) reviewed with AEF's data owner before any stream is created.","Store timestamps in UTC; convert only for display."],
+ver:["Repeat the profile after clean-up against agreed targets (for example CRD fill rate).","Per-stream tests: row counts, nulls and value ranges vs source; events just before and after midnight."],docs:["ir"]},
+{id:"PI-15",t:"Data 360 setup doesn't move cleanly to production",p:"What works in the test org may need manual rebuilding in the live org, and could end up different.",uc:["UC-01","UC-02","UC-03","UC-04","UC-05"],area:"Release",st:"x",sev:"Medium",like:"High",cat:"Go-live",refs:"Architecture limits table (deployment) [V], R-06",
+demo:"The demo is a sample-data environment; every stream, rule, insight, segment and agent shown must be rebuilt or deployed in AEF's orgs.",
+what:"Streams, mappings, identity rules, insights, segments and the data graph are tested in a sandbox, but promotion to production needs manual steps, arrives with differences, or shows empty results until jobs run, so production behaves differently from what was signed off.",
+why:["DevOps data kits deploy to the same data space; deployed data streams arrive in draft and must be activated.","Identity resolution must run in the target org before profiles exist; dependent items (an insight before its segment) must deploy in order, and an updated component needs a new kit.","Connections and credentials (Snowflake, Ingestion API connected app, marketing) are set up per environment.","Generated names, such as the identity link object suffix, can differ between orgs."],
+imp:["Go-live slips while configuration is rebuilt by hand.","Production numbers differ from UAT; confidence in the sign-off drops."],
+spot:["Before build, list every Data 360 component with how it will be promoted (data kit, metadata deploy or manual step).","After each promotion, compare a component inventory and key counts between orgs."],
+fix:["Use data kits where supported and a written runbook for the rest, including activation and first runs.","Keep org-specific names and endpoints in custom metadata, not in code or SQL.","Rehearse the full promotion once into a clean sandbox before production."],
+ver:["Dry-run cut-over using only the runbook; time it and record every manual step.","After production cut-over, repeat the reconciliation tests from PI-01, PI-05 and PI-08."],docs:["kit","mat"]}];
+const MERGE=[["PI-01","old PI-02 (Snowflake grain and identifier)"],["PI-02","old PI-01 (connection), PI-03 (speed, cost, freshness), part of PI-23 (consumption) and PI-25 (page speed)"],["PI-03","old PI-04"],["PI-04","old PI-05 (Gateway linking) and PI-20 (marketing linking)"],["PI-05","old PI-07 (under-matching) and PI-08 (over-matching)"],["PI-06","old PI-09"],["PI-07","old PI-06, plus the design finding from the demo"],["PI-08","old PI-12 (insights) and PI-18 (segments)"],["PI-09","old PI-13"],["PI-10","old PI-14"],["PI-11","old PI-17, plus the design finding from the demo"],["PI-12","old PI-16 (agent), PI-15 (data graph) and part of PI-25 (latency)"],["PI-13","old PI-21 (funnel), PI-19 (dashboards) and the stage-history part of PI-11"],["PI-14","old PI-22 (data quality), PI-10 (mapping) and the field-access part of PI-11"],["PI-15","old PI-24; licences and credits (old PI-23) are now an open question above"]];
+const STAGES=[["src","Source data","AEF's systems as they are"],["ing","Connect","Zero Copy, Ingestion API, connectors"],["idr","Unify","Match records into one advisor"],["ins","Insights","Scores, flags, segments"],["act","Act","Enrichment and Next Best Action"],["exp","People","Agent, pages, dashboards"]];
+const XST=["x","Across everything","Security and release to production"];
+const UCS=[["UC-01","Advisor 360","Who is this advisor?"],["UC-02","Performance","Who is growing or slipping?"],["UC-03","Engagement","What are advisors doing now?"],["UC-04","Next Best Action","Who do I call today?"],["UC-05","Pipeline","Where are deals stuck?"]];
+const GLOSS=[["Data 360 (Data Cloud)","Salesforce's data platform. It pulls data from many systems, links records about the same advisor and calculates scores, without changing the source systems.",[]],
+["Zero Copy","Data 360 reads tables that stay in Snowflake instead of copying them. Speed and cost depend on the Snowflake side; Acceleration caches a copy when needed.",["PI-01","PI-02"]],
+["Ingestion API","The door through which Partner Gateway sends events to Data 360, one batch of events at a time (streaming) or as files (bulk).",["PI-03"]],
+["Identity resolution","Rules that decide which records in different systems are the same advisor and join them into one unified profile.",["PI-04","PI-05","PI-06"]],
+["Calculated vs streaming insight","Calculated insights run on a schedule over any period. Streaming insights react within minutes to new events, over a window of at most 24 hours.",["PI-07","PI-08"]],
+["Segment","A saved list of advisors matching rules, such as “declining”. It refreshes on a schedule.",["PI-08"]],
+["Copy Field Enrichment","Copies chosen Data 360 values onto the Salesforce Contact or Account so pages, reports and automation can use them.",["PI-09"]],
+["Next Best Action (NBA)","AEF's logic telling a relationship manager who to contact and why. The design keeps it and feeds it new signals.",["PI-10"]],
+["Sharing and system mode","Salesforce normally hides records a user can't access. Data 360 queries from code don't apply that automatically, so the code must check.",["PI-11"]],
+["Agentforce","Salesforce's AI assistant. It picks a topic, runs actions to fetch facts, and writes an answer through the Einstein Trust Layer.",["PI-12"]],
+["Data kit","A bundle of Data 360 configuration used to move it from a sandbox to production.",["PI-15"]],
+["CRD number","The unique regulatory ID of a US financial advisor; the design's main key for matching advisors across systems.",["PI-01","PI-05","PI-06"]]];
+const LV={High:3,Medium:2,Low:1},SC={High:"var(--hi)",Medium:"var(--md)"};
+const by=Object.fromEntries(I.map(x=>[x.id,x]));
+const F={uc:"All",sev:"All",st:"All",q:""};
+const pill=id=>by[id]?`<button type="button" class="pill ${by[id].sev}" data-open="${id}" title="${esc(by[id].t)}">${id}</button>`:"";
+const risk=x=>LV[x.sev]*3+LV[x.like];
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),1600);};
+
+function glance(){
+ $("#kpis").innerHTML=[[I.length,"potential issues, across all 5 use cases"],[I.filter(x=>x.sev==="High").length,"rated High severity"],[I.filter(x=>x.finding).length,"design findings from reviewing the demo"],[0,"issues occurred at AEF (nothing built yet)",1]].map(k=>`<div class="kpi ${k[2]?"zero":""}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join("");
+ let h="";["High","Medium","Low"].forEach(s=>{h+=`<div class="rl">${s}<br>severity</div>`;["Low","Medium","High"].forEach(l=>{const c=I.filter(x=>x.sev===s&&x.like===l);const z=LV[s]+LV[l]>=5?3:LV[s]+LV[l]>=4?2:1;h+=`<div class="cell z${z}" aria-label="${s} severity, ${l} likelihood: ${c.length} issues">${c.map(x=>pill(x.id)).join("")}<span class="n">${c.length}</span></div>`;});});
+ h+=`<div></div>${["Low","Medium","High"].map(l=>`<div class="cl">${l}</div>`).join("")}`;$("#rm").innerHTML=h;
+ $("#merge").innerHTML=MERGE.map(m=>`<tr><td>${pill(m[0])}</td><td>${esc(m[1])}</td></tr>`).join("");
+ $("#gl").innerHTML=GLOSS.map(g=>`<details><summary>${esc(g[0])}</summary><p>${esc(g[1])}</p>${g[2].length?`<p>${g[2].map(pill).join(" ")}</p>`:""}</details>`).join("");
+ $$("[data-pills]").forEach(e=>e.innerHTML=e.dataset.pills.split(" ").map(pill).join(" "));}
+function stage(S,i){const l=I.filter(x=>x.st===S[0]);const hi=l.some(x=>x.sev==="High");return `<button type="button" class="stg ${S[0]==="x"?"x":""} ${F.st===S[0]?"on":""}" data-st="${S[0]}"><small>${i?"Step "+i:"Cross-cutting"}</small><b>${esc(S[1])}</b><span class="d">${esc(S[2])}</span><span class="c" style="background:${hi?"var(--hi)":"var(--md)"}">${l.length}</span></button>`;}
+function overview(){$("#flow").innerHTML=STAGES.map((s,i)=>stage(s,i+1)).join("");$("#flowx").innerHTML=stage(XST,0);
+ $("#ucs").innerHTML=UCS.map(u=>{const l=I.filter(x=>x.uc.includes(u[0]));const h=l.filter(x=>x.sev==="High").length;return `<button type="button" class="uc ${F.uc===u[0]?"on":""}" data-uc="${u[0]}"><small>${u[0]}</small><b>${u[1]}</b><span class="q">${u[2]}</span><span class="nums"><strong>${l.length}</strong> issues · ${h} High</span><span class="mini"><i style="width:${h/l.length*100}%;background:var(--hi)"></i><i style="width:${(l.length-h)/l.length*100}%;background:var(--md)"></i></span></button>`;}).join("");}
+function match(x){if(F.uc!=="All"&&!x.uc.includes(F.uc))return false;if(F.sev!=="All"&&x.sev!==F.sev)return false;if(F.st!=="All"&&x.st!==F.st)return false;
+ const q=F.q.trim().toLowerCase();return !q||JSON.stringify(x).toLowerCase().includes(q);}
+function render(){overview();
+ $("#fUC").innerHTML="<b>Use case</b>"+[["All","All"]].concat(UCS).map(u=>`<button type="button" class="chip ${F.uc===u[0]?"on":""}" data-f="uc" data-v="${u[0]}">${u[0]==="All"?"All":u[0]+" "+u[1]}</button>`).join("");
+ $("#fSev").innerHTML="<b>Severity</b>"+["All","High","Medium"].map(s=>`<button type="button" class="chip ${F.sev===s?"on":""}" data-f="sev" data-v="${s}">${s}${s==="All"?"":" ("+I.filter(x=>x.sev===s).length+")"}</button>`).join("");
+ const l=I.filter(match);const stN=F.st==="All"?"":[...STAGES,XST].find(s=>s[0]===F.st)[1];
+ $("#rstat").innerHTML=`<span><b>${l.length}</b> of ${I.length} issues</span>${stN?`<span class="tag">Stage: ${esc(stN)}</span>`:""}${F.q?`<span class="tag">Search: “${esc(F.q)}”</span>`:""}${F.uc!=="All"||F.sev!=="All"||stN||F.q?`<button class="btn" type="button" data-act="reset" style="height:26px">Clear</button>`:""}`;
+ $("#cards").innerHTML=l.length?l.map(x=>`<button type="button" class="ic ${x.sev}" data-open="${x.id}"><span class="top"><span class="id">${x.id}</span><span class="tag st-p">Potential</span>${x.finding?'<span class="tag st-d">Design finding</span>':""}<span class="tag sv ${x.sev}">${x.sev}</span></span><h3>${esc(x.t)}</h3><p>${esc(x.p)}</p><span class="imp"><b>Business impact</b>${esc(x.imp[0])}</span><span class="ft">${x.uc.map(u=>`<span class="tag">${u}</span>`).join("")}<span class="tag">${esc(x.area)}</span><span class="open">Read ›</span></span></button>`).join(""):`<div class="empty">No issues match. <button class="btn" type="button" data-act="reset">Clear filters</button></div>`;}
+function reset(){Object.assign(F,{uc:"All",sev:"All",st:"All",q:""});$("#q").value="";render();}
+const toList=()=>$("#issues").scrollIntoView({block:"start"});
+
+let cur=null,back=null;
+function openIssue(id,push=true){const x=by[id];if(!x)return;cur=id;back=back||document.activeElement;
+ const list=I.filter(match).some(y=>y.id===id)?I.filter(match):I;const i=list.findIndex(y=>y.id===id);const prev=list[(i-1+list.length)%list.length].id,next=list[(i+1)%list.length].id;
+ const ul=a=>`<ul>${a.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`;
+ const blk=(k,n,t,c,b)=>`<div class="blk ${c}" id="d-${k}"><h5><i>${n}</i>${t}</h5><div class="bb">${b}</div></div>`;
+ const S=[...STAGES,XST].find(s=>s[0]===x.st);
+ $("#drawer").innerHTML=`<div class="dh"><div class="row"><span class="id">${id}</span><span class="sp"></span><button class="ib" type="button" data-open="${prev}" aria-label="Previous issue">‹</button><button class="ib" type="button" data-open="${next}" aria-label="Next issue">›</button><button class="ib" type="button" data-act="copy" aria-label="Copy link to this issue">Link</button><button class="ib" type="button" data-act="close" aria-label="Close">✕</button></div>
+ <h3 id="dTitle">${esc(x.t)}</h3><div><span class="tag st-p">Potential</span>${x.finding?'<span class="tag st-d">Design finding</span>':""}<span class="tag sv ${x.sev}">Severity: ${x.sev}</span><span class="tag">Likelihood: ${x.like}</span>${x.uc.map(u=>`<span class="tag">${u}</span>`).join("")}<span class="tag">Catch in: ${x.cat}</span></div></div>
+ <nav class="steps" aria-label="Issue sections">${[["w","What"],["y","Why"],["i","Impact"],["s","Spot it"],["f","Fix"],["v","Prove"]].map((s,j)=>`<a href="#d-${s[0]}" data-step="${s[0]}" class="${j?"":"on"}"><b>${j+1}</b>${s[1]}</a>`).join("")}</nav>
+ <div class="db" id="db"><div class="plain"><b>In plain words</b>${esc(x.p)}</div>${x.finding?`<div class="find"><b>Design finding from the demo</b>${esc(x.finding)}</div>`:""}
+ ${blk("w",1,"What could go wrong","",`<p>${esc(x.what)}</p>`)}
+ ${blk("y",2,"Why it could happen","",ul(x.why))}
+ ${blk("i",3,"Business impact","imp",ul(x.imp))}
+ ${blk("s",4,"How to spot it","",ul(x.spot))}
+ ${blk("f",5,"How to fix or prevent it","fix",ul(x.fix))}
+ ${blk("v",6,"How to prove it's fixed","ver",ul(x.ver))}
+ <div class="blk"><h5><i>⌂</i>Where this sits</h5><div class="bb"><dl class="kv" style="margin:0"><dt>In the demo</dt><dd>${esc(x.demo)}</dd><dt>Data flow stage</dt><dd>${esc(S[1])}</dd><dt>Component</dt><dd>${esc(x.area)}</dd><dt>Architecture refs</dt><dd>${esc(x.refs)}</dd><dt>Use cases</dt><dd>${x.uc.map(u=>u+" "+UCS.find(z=>z[0]===u)[1]).join(" · ")}</dd></dl></div></div>
+ ${x.docs.length?`<div class="blk"><h5><i>↗</i>Salesforce references</h5><div class="bb docs">${x.docs.map(k=>`<a href="${D[k][1]}" target="_blank" rel="noopener">${esc(D[k][0])} ↗</a>`).join("")}</div></div>`:""}
+ </div><div class="df"><button class="btn" type="button" data-open="${prev}">‹ ${prev}</button><span class="sp"></span><button class="btn pri" type="button" data-open="${next}">${next} ›</button></div>`;
+ $("#drawer").classList.add("open");$("#drawer").setAttribute("aria-hidden","false");$("#scrim").classList.add("open");document.body.style.overflow="hidden";
+ if(push&&location.hash!=="#"+id)history.replaceState(null,"","#"+id);
+ $("#db").addEventListener("scroll",spy);setTimeout(()=>$("#drawer [data-act=close]").focus({preventScroll:true}),30);}
+function spy(){const db=$("#db");let on="w";["w","y","i","s","f","v"].forEach(k=>{const e=$("#d-"+k);if(e&&e.offsetTop-db.offsetTop<=db.scrollTop+40)on=k;});$$(".steps a").forEach(a=>a.classList.toggle("on",a.dataset.step===on));}
+function closeIssue(){$("#drawer").classList.remove("open");$("#drawer").setAttribute("aria-hidden","true");$("#scrim").classList.remove("open");document.body.style.overflow="";cur=null;
+ if(/^#PI-/.test(location.hash))history.replaceState(null,"",location.pathname+location.search);if(back&&back.focus)back.focus({preventScroll:true});back=null;}
+
+document.addEventListener("click",e=>{
+ const o=e.target.closest("[data-open]");if(o){e.preventDefault();openIssue(o.dataset.open);return;}
+ const a=e.target.closest("[data-act]");if(a){const k=a.dataset.act;if(k==="close")closeIssue();else if(k==="reset")reset();else if(k==="copy"){const u=location.href.split("#")[0]+"#"+cur;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast("Link copied"),()=>toast(u));}return;}
+ const f=e.target.closest("[data-f]");if(f){F[f.dataset.f]=f.dataset.v;render();return;}
+ const s=e.target.closest("[data-st]");if(s){F.st=F.st===s.dataset.st?"All":s.dataset.st;render();if(F.st!=="All")toList();return;}
+ const u=e.target.closest("[data-uc]");if(u){F.uc=F.uc===u.dataset.uc?"All":u.dataset.uc;render();if(F.uc!=="All")toList();return;}
+ if(e.target.id==="scrim")closeIssue();});
+$("#q").addEventListener("input",e=>{F.q=e.target.value;render();});
+document.addEventListener("keydown",e=>{if(!cur)return;
+ if(e.key==="Escape"){closeIssue();return;}
+ if(!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){if(e.key==="ArrowRight")$(".df .pri").click();if(e.key==="ArrowLeft")$(".df .btn").click();}
+ if(e.key==="Tab"){const f=$$("#drawer button,#drawer a").filter(x=>x.offsetParent);const a=f[0],b=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus();}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus();}}});
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(by[h])openIssue(h,false);});
+const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting)$$("#secnav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+en.target.id));}),{rootMargin:"-45% 0px -50% 0px"});$$("main section.s").forEach(s=>io.observe(s));
+glance();render();{const h=location.hash.slice(1);if(by[h])openIssue(h,false);}
+}
+</script>
+</body>
+</html>
