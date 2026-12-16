@@ -196,3 +196,4 @@ ul.rs{margin:0;padding-left:18px}ul.rs li{margin:2px 0}
 .clist button[aria-current=true]{border-color:var(--brand);background:var(--brandbg)}
 .empty{padding:20px;text-align:center;color:var(--mute)}
 code{overflow-wrap:anywhere}
+body.wt #asst{bottom:var(--pb,64px)}
