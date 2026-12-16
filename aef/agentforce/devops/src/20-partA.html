@@ -6,14 +6,14 @@
 <h2>Without DevOps, AEF's org drifts; with it, every change has a trail</h2>
 <div class="cols">
 <div class="panel bad"><h3 style="margin-top:0">Without DevOps</h3><ul>
-<li>An admin edits the Advisor page layout directly in production. Nobody knows who changed it or why.</li>
-<li>A developer copies a Flow between sandboxes by hand, and the two versions slowly differ.</li>
-<li>The release is a long checklist run late at night. A missed step breaks the Partner Gateway.</li>
+<li>Someone edits an active agent's instructions directly in production. Nobody knows who changed it or why it now refuses valid questions.</li>
+<li>A developer rebuilds a topic by hand in each sandbox, and the versions slowly differ.</li>
+<li>The release is a long checklist run late at night. A missed agent-user step breaks the Partner Gateway agent.</li>
 <li>When something fails, there is no older version to return to.</li></ul>
 <p><span class="t as">Assumption</span> These are common symptoms in Salesforce orgs without a pipeline; AEF's current state is To Be Validated.</p></div>
 <div class="panel good"><h3 style="margin-top:0">With DevOps</h3><ul>
-<li>Each change starts as a user story, such as <code>US-103</code> Advisor 360 summary header.</li>
-<li>The change is saved in Git, reviewed in a GitHub pull request and tested automatically.</li>
+<li>Each change starts as a user story, such as <code>US-A202</code> AG-02 application status action with ownership check.</li>
+<li>The change is saved in Git, reviewed in a GitHub pull request, unit-tested and agent-tested automatically.</li>
 <li>Copado promotes the same tested package through INT, QA and UAT to production.</li>
 <li>Every release has notes, an approver and a rollback plan.</li></ul>
 <p><span class="t rec">Recommendation</span> This is the model we propose for AEF.</p></div>
@@ -39,7 +39,7 @@
 <h2>Questions people ask</h2>
 <details class="qa"><summary>Is DevOps a tool we buy?</summary><div><p>No. DevOps is a practice. Tools such as GitHub, GitHub Actions and Copado support it. <span class="t rec">Recommendation</span></p></div></details>
 <details class="qa"><summary>Does DevOps slow down small admin changes?</summary><div><p>A small change goes through the same path in minutes once the pipeline is set up. The time saved on failed releases and manual fixes is larger. <span class="t as">Assumption</span></p></div></details>
-<details class="qa"><summary>Why does AEF need this now?</summary><div><p>Advisor 360 adds Data 360, Agentforce and Marketing Cloud Next to an org that already runs Sales Cloud, the Partner Gateway and Agentforce prompt templates <span class="t kc">Known Context</span>. Several teams will change the same org at once; without a pipeline, their changes collide. <span class="t rec">Recommendation</span></p></div></details>
+<details class="qa"><summary>Why does AEF need this now?</summary><div><p>AEF already uses Agentforce and prompt templates on an org that runs Sales Cloud and the Partner Gateway <span class="t kc">Known Context</span>. Five agents, one of them advisor-facing, will change that org at once. An untested instruction change can expose data or give advice the agent must not give, so every change needs a trail and a test gate. <span class="t rec">Recommendation</span></p></div></details>
 </section>
 
 <section class="mod" id="m2-version" data-t="Version control" data-g="Part A · Learn" data-n="2">
@@ -59,7 +59,7 @@
 <tr><td>Go back</td><td>"Restore this version"</td><td><code>git revert</code> creates a new commit that undoes one</td></tr>
 <tr><td>Scope</td><td>One document</td><td>A whole project: Flows, Apex, page layouts, permission sets</td></tr>
 </tbody></table></div>
-<p><span class="t rec">Recommendation</span> For AEF, the Salesforce metadata (Flows, Apex, Lightning pages, permission sets, prompt templates and Data 360 data kit definitions) lives in Git. The org is then a copy of what Git says, not the other way round.</p>
+<p><span class="t rec">Recommendation</span> For AEF, the Salesforce metadata (agent definitions, topics, actions, prompt templates, Flows, Apex, Lightning pages, permission sets and Data 360 data kit definitions) lives in Git, with each agent's spec file beside it. The org is then a copy of what Git says, not the other way round.</p>
 </section>
 
 <section class="mod" id="m3-git" data-t="Git" data-g="Part A · Learn" data-n="3">
@@ -68,8 +68,8 @@
 <p class="lead">Git runs on each developer's computer. GitHub is a website that hosts Git repositories; they are different things.</p>
 <div class="cards">
 <div class="card"><h4>Repository</h4><p>The project folder plus its full history. For AEF: all Salesforce metadata for Advisor 360.</p></div>
-<div class="card"><h4>Commit</h4><p>A saved snapshot with a message, such as "US-102 add ADV1 match rule MR-2".</p></div>
-<div class="card"><h4>Branch</h4><p>A separate line of work. <code>feature/US-103-advisor-header</code> does not affect <code>main</code> until merged.</p></div>
+<div class="card"><h4>Commit</h4><p>A saved snapshot with a message, such as "US-A104 add confirmation to AFA-07 Log call".</p></div>
+<div class="card"><h4>Branch</h4><p>A separate line of work. <code>feature/US-A202-gateway-status</code> does not affect <code>main</code> until merged.</p></div>
 <div class="card"><h4>Merge</h4><p>Combines one branch into another, joining both histories.</p></div>
 <div class="card"><h4>Remote</h4><p>The shared copy on GitHub that everyone pushes to and pulls from.</p></div>
 <div class="card"><h4>Clone, pull, push</h4><p>Copy the remote once, get others' commits, send yours.</p></div>
@@ -77,12 +77,12 @@
 <div class="card"><h4>Conflict</h4><p>Two branches changed the same lines; a person decides the result. See <a href="#m10-team">Module 10</a>.</p></div>
 </div>
 <h2>A feature branch leaves main and comes back</h2>
-<div class="svgwrap"><svg viewBox="0 0 720 170" role="img" aria-label="Branch diagram: main line with commits, a feature branch for US-103 with three commits merged back into main">
+<div class="svgwrap"><svg viewBox="0 0 720 170" role="img" aria-label="Branch diagram: main line with commits, a feature branch for US-A202 with three commits merged back into main">
 <line x1="30" y1="120" x2="690" y2="120" stroke="var(--ink)" stroke-width="4"/>
 <path d="M150 120 C190 120 190 50 240 50 L470 50 C520 50 520 120 560 120" fill="none" stroke="var(--acc)" stroke-width="4"/>
 <g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="60" cy="120" r="9"/><circle cx="150" cy="120" r="9"/><circle cx="380" cy="120" r="9"/><circle cx="560" cy="120" r="11"/><circle cx="660" cy="120" r="9"/></g>
 <g fill="var(--pan)" stroke="var(--acc)" stroke-width="3"><circle cx="260" cy="50" r="9"/><circle cx="350" cy="50" r="9"/><circle cx="440" cy="50" r="9"/></g>
-<g font-size="13" fill="var(--ink)"><text x="30" y="150">main</text><text x="250" y="25" fill="var(--acc)" font-weight="700">feature/US-103-advisor-header</text>
+<g font-size="13" fill="var(--ink)"><text x="30" y="150">main</text><text x="250" y="25" fill="var(--acc)" font-weight="700">feature/US-A202-gateway-status</text>
 <text x="235" y="80" font-size="12">LWC skeleton</text><text x="330" y="80" font-size="12">Jest tests</text><text x="420" y="80" font-size="12">review fixes</text>
 <text x="530" y="150" font-weight="700">merge (PR)</text><text x="355" y="150" font-size="12">other merge</text></g>
 </svg></div>
@@ -90,10 +90,10 @@
 <div class="copyrow"><span>bash · illustrative</span><button class="btn sm copy" data-for="gitcmd">Copy</button></div>
 <pre id="gitcmd"><code>git clone https://github.com/&lt;org&gt;/aef-salesforce.git   # once
 git switch main &amp;&amp; git pull                               # start from the latest
-git switch -c feature/US-103-advisor-header               # new branch for the story
+git switch -c feature/US-A202-gateway-status             # new branch for the story
 sf project retrieve start --metadata LightningComponentBundle:advisor360Header
-git add force-app/ &amp;&amp; git commit -m "US-103 advisor 360 header skeleton"
-git push -u origin feature/US-103-advisor-header          # then open a pull request</code></pre>
+git add force-app/ specs/ &amp;&amp; git commit -m "US-A202 ownership check in status action"
+git push -u origin feature/US-A202-gateway-status        # then open a pull request</code></pre>
 <p><span class="t ex">Example</span> Repository and component names are proposals. <span class="t rec">Recommendation</span> Name every branch and commit after its user story so Copado and GitHub can link them.</p>
 </section>
 
@@ -115,13 +115,17 @@ git push -u origin feature/US-103-advisor-header          # then open a pull req
 ├─ .github/workflows/validate.yml        # CI on every pull request
 ├─ force-app/main/default/
 │  ├─ objects/                            # Contact, Account, application/fund objects (names TBV)
-│  ├─ flows/                              # AF-03, AF-05, AF-06, AF-07, DA-01 handler
-│  ├─ classes/                            # Apex with tests, WITH USER_MODE
-│  ├─ lwc/advisor360Header/               # UI-01
-│  ├─ flexipages/                         # SCR-01, SCR-02, SCR-03
-│  ├─ permissionsets/                     # SEC-01 roles
-│  ├─ genAiPromptTemplates/               # AF-01, AF-04, AF-08 (type names vary by API version)
-│  └─ ...                                 # agent metadata, data kit definitions
+│  ├─ bots/                               # AG-01..AG-05 (Bot, BotVersion; TBV)
+│  ├─ genAiPlannerBundles/                # one planner per agent (TBV)
+│  ├─ genAiPlugins/                       # topics TP-01..TP-13 (TBV)
+│  ├─ genAiFunctions/                     # actions AFA, AFS, AFO, AFE, AFM (TBV)
+│  ├─ genAiPromptTemplates/               # PT-01..PT-08 (TBV)
+│  ├─ aiEvaluationDefinitions/            # Testing Center suites TS-01..TS-05 (TBV)
+│  ├─ flows/                              # Flow actions, user context
+│  ├─ classes/                            # @InvocableMethod actions + tests, WITH USER_MODE
+│  ├─ permissionsets/                     # SEC-01 roles, AG-02 agent user (SEC-11)
+│  └─ ...                                 # LWC, flexipages, data kit definitions
+├─ specs/                                 # agent spec YAML per agent
 ├─ config/project-scratch-def.json
 ├─ docs/runbooks/                         # post-deployment steps per release
 └─ data/                                  # reference data plans (never production data)</code></pre>
@@ -143,9 +147,9 @@ git push -u origin feature/US-103-advisor-header          # then open a pull req
 <path d="M260 140 C290 140 290 200 320 200 L560 200 C590 200 590 140 610 140" stroke="var(--ok)"/>
 <path d="M640 140 C660 140 660 230 690 230" stroke="var(--mut)" stroke-dasharray="6 4"/>
 </g>
-<g font-size="13" font-weight="700"><text x="160" y="28" fill="var(--acc)">Data 360 developer · US-102 ADV1 ruleset</text>
-<text x="205" y="80" fill="var(--blu)">Apex/Flow developer · US-302 stalled-app Flow</text>
-<text x="330" y="222" fill="var(--ok)">Reviewer · US-103 LWC</text>
+<g font-size="13" font-weight="700"><text x="160" y="28" fill="var(--acc)">Data 360 developer · US-A103 data graph</text>
+<text x="205" y="80" fill="var(--blu)">Agent developer · US-A104 TP-03 actions</text>
+<text x="330" y="222" fill="var(--ok)">Reviewer · US-A105 TS-01 suite</text>
 <text x="30" y="165" fill="var(--ink)">int</text><text x="600" y="250" fill="var(--mut)">promote to qa</text></g>
 <g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="370" cy="140" r="9"/><circle cx="500" cy="140" r="9"/><circle cx="610" cy="140" r="9"/></g>
 </svg></div>
@@ -160,10 +164,10 @@ git push -u origin feature/US-103-advisor-header          # then open a pull req
 <div class="card"><h4>Continuous Delivery</h4><p>Every merged change is always ready to release; a person approves the production deployment.</p></div>
 <div class="card"><h4>Continuous Deployment</h4><p>Every passing change goes to production with no human step.</p></div>
 </div>
-<p><span class="t rec">Recommendation</span> AEF uses Continuous Integration and Continuous Delivery, not Continuous Deployment. A regulated, advisor-facing org needs a human approval before production, and Data 360 and agent changes need post-deployment steps.</p>
+<p><span class="t rec">Recommendation</span> AEF uses Continuous Integration and Continuous Delivery, not Continuous Deployment. A regulated, advisor-facing org needs a human approval before production, agent changes need a test gate and Compliance review, and activation needs post-deployment steps.</p>
 
-<h2>Watch one Apex change go through the pipeline</h2>
-<p>The change: <code>AdvisorPriorityService.cls</code> adds the third "reason" to the priority score (UC2-BR-02). Choose an outcome, then run it.</p>
+<h2>Watch one Apex agent action go through the pipeline</h2>
+<p>The change: <code>GatewayApplicationStatusAction.cls</code>, the <code>@InvocableMethod</code> behind AFS-02, adds an ownership check so an advisor only sees their own applications (UCA2-BR-01). Choose an outcome, then run it.</p>
 <div class="filters" role="group" aria-label="Choose outcome">
 <button class="btn" id="ciOk" aria-pressed="true">Success path</button>
 <button class="btn" id="ciKo" aria-pressed="false">Failure path</button>
@@ -193,7 +197,9 @@ jobs:
       - name: Static analysis
         run: sf code-analyzer run --target force-app
       - name: Check-only deploy with local tests
-        run: sf project deploy validate --source-dir force-app --target-org int --test-level RunLocalTests</code></pre>
+        run: sf project deploy validate --source-dir force-app --target-org int --test-level RunLocalTests
+      - name: Agent test suite (command To Be Validated)
+        run: sf agent test run --api-name TS_02_Gateway_Service --target-org int --wait 15</code></pre>
 <p>Official facts: production deployments need at least <b>75% Apex code coverage</b> across the org, and every trigger needs some coverage (<a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex Developer Guide: code coverage</a>). A successful check-only validation with tests can be released later by <b>quick deploy</b> without re-running tests, within the allowed window (<a href="https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deployRecentValidation.htm">Metadata API: deployRecentValidation</a>). <span class="t kc">Known Context</span> (Salesforce documentation).</p>
 </section>
 
@@ -209,7 +215,7 @@ jobs:
 <tr><td>Who uses it most</td><td>Developers and reviewers</td><td>Developers, admins, release owner, AEF approvers</td></tr>
 </tbody></table></div>
 <h2>How they work together for AEF</h2>
-<div class="flow"><span class="nd">Copado user story US-203</span><span class="ar">→</span><span class="nd">Commit from DEV org</span><span class="ar">→</span><span class="nd">feature branch in GitHub</span><span class="ar">→</span><span class="nd">PR + GitHub Actions checks</span><span class="ar">→</span><span class="nd">Copado promotion to INT</span><span class="ar">→</span><span class="nd">QA → UAT → PROD</span></div>
+<div class="flow"><span class="nd">Copado user story US-A202</span><span class="ar">→</span><span class="nd">Commit from DEV org</span><span class="ar">→</span><span class="nd">feature branch in GitHub</span><span class="ar">→</span><span class="nd">PR + checks + agent tests</span><span class="ar">→</span><span class="nd">Copado promotion to INT</span><span class="ar">→</span><span class="nd">QA → UAT → PROD</span></div>
 <p><span class="t rec">Recommendation</span> GitHub is the single source of truth for code; Copado is the single place for release status and approvals.</p>
 <h2>13 Copado terms, with AEF examples</h2>
 <div class="cards" id="copterms"></div>

@@ -10,13 +10,13 @@
 <section class="mod" id="m13-challenges" data-t="12 challenges" data-g="Part C · Reference" data-n="13">
 <p class="kick">Part C · Module 13</p>
 <h1>Twelve delivery challenges we expect, and how we handle each</h1>
-<p><span class="t as">Assumption</span> These are common in Salesforce programmes of this shape; the AEF-specific implementation issues are in <a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>.</p>
+<p><span class="t as">Assumption</span> These are common in Agentforce programmes of this shape. The AEF-specific implementation issues are in <a href="https://claude.ai/artifact/Wh3vrraChTc9tQsxWoBLvV">D · Agentforce Potential Issues</a>.</p>
 <div id="chal"></div>
 </section>
 
 <section class="mod" id="m14-roadmap" data-t="Learning roadmap" data-g="Part C · Reference" data-n="14">
 <p class="kick">Part C · Module 14</p>
-<h1>Six levels from first commit to release owner</h1>
+<h1>Six levels from first commit to agent release owner</h1>
 <p class="lead">Tick each checkpoint as you complete it. Your ticks are saved in this browser only.</p>
 <div class="panel"><b id="rmTotal"></b><div class="prog"><i id="rmBar" style="width:0"></i></div><button class="btn sm" id="rmClear">Clear my ticks</button></div>
 <div id="rm"></div>
@@ -26,22 +26,25 @@
 <p class="kick">Part C · Module 15</p>
 <h1>About this guide</h1>
 <dl class="gl">
-<dt>Title</dt><dd>AEF – Salesforce DevOps &amp; Copado Implementation</dd>
+<dt>Title</dt><dd>AEF Agentforce – Salesforce DevOps &amp; Copado Implementation</dd>
 <dt>Version</dt><dd>1.0 · 16 Dec 2026 · prepared by Twopir Consulting</dd>
 <dt>Client</dt><dd>American Endowment Foundation (AEF). <span class="t tbv">To Be Validated</span> The brief identifies AEF as the likely client; confirm against the project record.</dd>
-<dt>Modes</dt><dd>Client-specific (brief and aefonline.org) · Feature-specific (Sales, Service and Experience Cloud, Agentforce, Data 360, Marketing Cloud Next, Slack, Tableau Next) · Financial Services industry playbook for gaps, labelled Assumption.</dd>
-<dt>Inputs</dt><dd>Client brief (16 Dec 2026); <a href="https://www.aefonline.org/">aefonline.org</a>; the shared AEF foundation (use cases UC-01..UC-05, IDs, phases); repository inspection.</dd>
+<dt>Modes</dt><dd>Client-specific (brief and aefonline.org) · Feature-specific (Agentforce, grounded on Data 360; Sales, Service and Experience Cloud, Slack, Marketing Cloud Next and Tableau Next supporting) · builds on the Data 360 Advisor 360 foundation · Financial Services industry playbook for gaps, labelled Assumption.</dd>
+<dt>Inputs</dt><dd>Client brief (16 Dec 2026); <a href="https://www.aefonline.org/">aefonline.org</a>; the shared AEF foundation and the Agentforce foundation (agents AG-01..AG-05, use cases UC-A1..UC-A5, topics, actions, IDs, slices); official Agentforce pages read 16 Dec 2026; repository inspection.</dd>
 <dt>Default tools</dt><dd>GitHub, GitHub Actions, Copado. If AEF uses DevOps Center, Azure DevOps or another tool, Part A stays valid and Part B is adapted. <span class="t rec">Recommendation</span></dd>
-<dt>Team</dt><dd>Roles only: Data 360 / data developer, Salesforce Apex/Flow developer, developer / reviewer / release owner. No names were supplied.</dd>
+<dt>Team</dt><dd>Roles only: Data 360 / data developer, Salesforce Apex/Flow and agent developer, developer / reviewer / release owner. No names were supplied.</dd>
 <dt>Simulations</dt><dd>The workspace in Module 11 is a Copado-style simulation with example records. It is not Copado, has no Copado branding and connects to nothing. Copado features vary by edition.</dd>
-<dt>What this is not</dt><dd>Not a statement of work, estimate or licence quote. Licence names and sizing are To Be Validated with Salesforce and Copado.</dd>
+<dt>What this is not</dt><dd>Not a statement of work, estimate or licence quote. Licence names, Flex Credit sizing and agent metadata support are To Be Validated with Salesforce and Copado.</dd>
 </dl>
 <h2>Official references</h2>
 <ul>
 <li><a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex code coverage (75% for production)</a></li>
 <li><a href="https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deployRecentValidation.htm">Quick deploy of a recent validation</a></li>
-<li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits</a></li>
-<li><a href="https://help.salesforce.com/s/articleView?id=ai.testing_center_overview.htm&amp;language=en_US&amp;type=5">Agentforce Testing Center</a></li>
+<li><a href="https://www.salesforce.com/agentforce/agent-builder/">Agentforce Builder (templates, testing)</a></li>
+<li><a href="https://www.salesforce.com/agentforce/script/">Agent Script</a></li>
+<li><a href="https://www.salesforce.com/agentforce/pricing/">Agentforce pricing and Flex Credits</a></li>
+<li><a href="https://developer.salesforce.com/docs/einstein/genai/guide/">Agentforce Developer Guide (Agentforce DX)</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits</a> (deep link to be confirmed)</li>
 <li><a href="https://developer.salesforce.com/tools/salesforcecli">Salesforce CLI</a></li>
 <li><a href="https://docs.github.com/en/actions">GitHub Actions documentation</a></li>
 <li><a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches">GitHub protected branches</a></li>
@@ -50,10 +53,11 @@
 </ul>
 <h2>Related documents</h2>
 <div class="rel">
-<a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">A · Business Requirements</a>
-<a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">B · Solution Architecture</a>
-<a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">C · Salesforce Demo</a>
-<a href="https://claude.ai/artifact/FP6DrWPrsYBpSThEu3wEkF">C · Demo guide</a>
-<a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>
+<a href="https://claude.ai/artifact/3Jww41CEBuN5SNf4DgnAFk">A · Agentforce Requirements</a>
+<a href="https://claude.ai/artifact/Xfcj1uWhwbFTfXPV2Ab25B">B · Agentforce Architecture</a>
+<a href="https://claude.ai/artifact/9iL2UYPFcJH4tJLbaRVDnn">C · Agentforce Demo</a>
+<a href="https://claude.ai/artifact/S6eZ5zdr52M71nZNq7mcDr">C · Demo guide</a>
+<a href="https://claude.ai/artifact/Wh3vrraChTc9tQsxWoBLvV">D · Agentforce Potential Issues</a>
 </div>
+<p>Foundation, the Data 360 Advisor 360 set: <a href="https://claude.ai/artifact/PGYaTzisXyGaXKQjp9A2jL">Data 360 DevOps &amp; Copado guide</a> · <a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">Data 360 Architecture</a> · <a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">Data 360 Requirements</a></p>
 </section>

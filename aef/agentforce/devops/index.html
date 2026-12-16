@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AEF – Salesforce DevOps &amp; Copado Implementation</title>
-<meta name="claude:search" content="A learning guide and delivery blueprint for releasing Salesforce changes for an advisor 360 programme. Readers move through modules on DevOps, Git, GitHub, CI/CD and Copado, then a team plan with a sprint timeline, merge conflict and failed deployment walkthroughs, and a clickable Copado-style release simulation. Stone and brick colours with a sidebar of modules; also called a DevOps handbook or release management playbook.">
+<title>AEF Agentforce – Salesforce DevOps &amp; Copado Implementation</title>
+<meta name="claude:search" content="A learning guide and delivery blueprint for releasing Salesforce AI agents built on Agentforce. Readers learn DevOps, Git, GitHub, CI/CD and Copado, then follow an agent team plan with Agentforce DX, an agent test gate, a sprint timeline, topic merge conflict and failed deployment walkthroughs, and a clickable Copado-style release simulation. Stone and violet colours with a sidebar of modules; also called an agent release playbook or DevOps handbook.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--pan:light-dark(#fff,#211e1b);--pan2:light-dark(#f4f2ee,#2a2622);--ink:light-dark(#111,#ece8e2);--mut:light-dark(#4d4943,#b3ada4);--line:light-dark(#cfcac2,#3b3631);--acc:light-dark(#c8371e,#ef6a4f);--accbg:light-dark(#fbe9e5,#3a1f19);--ok:light-dark(#1d6b3a,#6fcf8f);--okbg:light-dark(#e5f2ea,#1b3124);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#3d1b18);--warn:light-dark(#8a5a00,#f2c66b);--warnbg:light-dark(#fbf1dc,#3a2e14);--blu:light-dark(#1f4fbf,#8fb0ff);--blubg:light-dark(#e8eefc,#1c2540)}
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#15131c);--pan:light-dark(#fff,#1f1c28);--pan2:light-dark(#f4f2ee,#292535);--ink:light-dark(#111,#ece8e2);--mut:light-dark(#4d4943,#b3ada4);--line:light-dark(#cfcac2,#3b3631);--acc:light-dark(#6d3fd6,#b39cff);--accbg:light-dark(#efe9fd,#2b2145);--ok:light-dark(#1d6b3a,#6fcf8f);--okbg:light-dark(#e5f2ea,#1b3124);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#3d1b18);--warn:light-dark(#8a5a00,#f2c66b);--warnbg:light-dark(#fbf1dc,#3a2e14);--blu:light-dark(#1f4fbf,#8fb0ff);--blubg:light-dark(#e8eefc,#1c2540)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:80px}
@@ -192,28 +192,28 @@ dl.gl dt{font-weight:700}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
-<header class="top"><button id="menuBtn" aria-expanded="false" aria-controls="side">Modules</button><b>AEF · Salesforce DevOps &amp; Copado</b><span class="sub">Twopir Consulting · v1.0</span><span class="grow"></span><span class="sub" id="curMod" aria-live="polite"></span></header>
+<header class="top"><button id="menuBtn" aria-expanded="false" aria-controls="side">Modules</button><b>AEF · Agentforce DevOps &amp; Copado</b><span class="sub">Twopir Consulting · v1.0</span><span class="grow"></span><span class="sub" id="curMod" aria-live="polite"></span></header>
 <div class="wrap">
 <nav class="side" id="side" aria-label="Modules"></nav>
 <main id="main">
 <section class="mod" id="start" data-t="Start here" data-g="Start" data-n="">
 <div class="hero">
 <div>
-<p class="kick">AEF Advisor 360 Intelligence · Delivery guide · v1.0 · 16 Dec 2026</p>
-<h1>How AEF's Salesforce changes travel safely from a developer's sandbox to production</h1>
-<p class="lead">Every change for Advisor 360 (Data 360, Agentforce, Sales, Service and Experience Cloud, Marketing Cloud Next, Slack, Tableau Next) moves through one pipeline: DEV → INT → QA → UAT → PROD, tracked in Git, reviewed in GitHub and promoted with Copado. Some parts are not ordinary metadata and need their own steps.</p>
-<p><span class="t rec">Recommendation</span> AEF approves this pipeline, the three delivery roles and the release plan in Phase 0, before any Data 360 or Agentforce build starts.</p>
+<p class="kick">AEF Agentforce on Advisor 360 · Delivery guide · v1.0 · 16 Dec 2026</p>
+<h1>How AEF's five agents travel safely from a developer's sandbox to production</h1>
+<p class="lead">Every change to AEF's agents (AG-01 Advisor Relationship Assistant, AG-02 Partner Gateway Advisor Service Agent, AG-03 Application Operations Agent, AG-04 Advisor Engagement Agent, AG-05 Sales Manager Coach) moves through one pipeline: DEV → INT → QA → UAT → PROD. It is tracked in Git, reviewed in GitHub, tested in Testing Center and promoted with Copado. Agents are built on the Data 360 Advisor 360 foundation, and activation, agent users, channels and grounding need their own steps.</p>
+<p><span class="t rec">Recommendation</span> AEF approves this pipeline, the three delivery roles, the agent test gate (AD-19) and the release plan in Phase 0, before Slice A1 starts.</p>
 </div>
-<svg viewBox="0 0 420 300" role="img" aria-label="Pipeline diagram: developer sandboxes merge into INT, then QA, UAT and production, with GitHub and Copado alongside">
+<svg viewBox="0 0 420 300" role="img" aria-label="Pipeline diagram: developer sandboxes merge into INT, then QA with the agent test gate, UAT and production, with GitHub and Copado alongside">
 <rect x="0" y="0" width="420" height="300" rx="10" fill="var(--pan2)"/>
 <g font-size="13" font-weight="700">
 <rect x="18" y="26" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="48" text-anchor="middle" fill="var(--ink)">DEV · Data</text>
-<rect x="18" y="72" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="94" text-anchor="middle" fill="var(--ink)">DEV · Apex</text>
+<rect x="18" y="72" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="94" text-anchor="middle" fill="var(--ink)">DEV · Agent</text>
 <rect x="18" y="118" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="140" text-anchor="middle" fill="var(--ink)">DEV · Review</text>
 <path d="M106 43 C140 43 140 89 160 89 M106 89 L160 89 M106 135 C140 135 140 89 160 89" fill="none" stroke="var(--acc)" stroke-width="3"/>
 <rect x="160" y="72" width="60" height="34" rx="5" fill="var(--ink)"/><text x="190" y="94" text-anchor="middle" fill="var(--bg)">INT</text>
 <path d="M220 89 L246 89" stroke="var(--acc)" stroke-width="3"/>
-<rect x="246" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="272" y="94" text-anchor="middle" fill="var(--bg)">QA</text>
+<rect x="246" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="272" y="94" text-anchor="middle" fill="var(--bg)">QA</text><text x="272" y="124" text-anchor="middle" font-size="11" fill="var(--acc)">test gate</text>
 <path d="M298 89 L318 89" stroke="var(--acc)" stroke-width="3"/>
 <rect x="318" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="344" y="94" text-anchor="middle" fill="var(--bg)">UAT</text>
 <path d="M344 106 L344 140" stroke="var(--acc)" stroke-width="3"/>
@@ -223,7 +223,7 @@ dl.gl dt{font-weight:700}
 <rect x="18" y="200" width="384" height="34" rx="5" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>
 <text x="30" y="221" fill="var(--ink)"><tspan font-weight="700">GitHub</tspan> · branches, pull requests, reviews, GitHub Actions checks</text>
 <rect x="18" y="244" width="384" height="34" rx="5" fill="none" stroke="var(--acc)" stroke-dasharray="4 3"/>
-<text x="30" y="265" fill="var(--ink)"><tspan font-weight="700">Copado</tspan> · user stories, promotions, quality gates, releases</text>
+<text x="30" y="265" fill="var(--ink)"><tspan font-weight="700">Copado</tspan> · stories, promotions, agent test gate, releases</text>
 </g>
 </svg>
 </div>
@@ -243,7 +243,7 @@ dl.gl dt{font-weight:700}
 <div class="panel">
 <p><span class="t kc">Known Context</span> The <code>twopir-support/data_360</code> repository has <b>no Salesforce DX project</b> (no <code>sfdx-project.json</code>, no <code>force-app/</code>) and <b>no Copado configuration</b>. It holds a Data 360 study guide (<code>guide/</code>) and the AEF deliverables (<code>aef/</code>).</p>
 <p><span class="t rec">Recommendation</span> Create a separate AEF delivery repository (example name <code>aef-salesforce</code>) in Phase 0 with the structure in <a href="#m4-github">Module 4</a>. Keep documents and Salesforce source apart.</p>
-<p><span class="t tbv">To Be Validated</span> Does AEF already have a source repository, a DevOps tool (Copado, DevOps Center, Azure DevOps, Gearset) or a sandbox strategy for its existing Sales Cloud, Partner Gateway and Agentforce work? If it does, we adapt this guide to that setup instead of replacing it.</p>
+<p><span class="t kc">Known Context</span> AEF already uses Agentforce and prompt templates (client brief). <span class="t tbv">To Be Validated</span> Where do the existing agents and prompt templates live today, and were they built directly in production? Does AEF already have a source repository, a DevOps tool (Copado, DevOps Center, Azure DevOps, Gearset) or a sandbox strategy? If it does, we adapt this guide to that setup instead of replacing it, and bring the existing agent metadata into Git first.</p>
 </div>
 
 <h2>Find your answer</h2>
@@ -251,17 +251,18 @@ dl.gl dt{font-weight:700}
 <div class="faq" id="faq"></div>
 
 <h2>Modules</h2>
-<p><b>Part A</b> teaches DevOps from the basics. <b>Part B</b> is the AEF delivery blueprint: this is what we follow. <b>Part C</b> is reference.</p>
+<p><b>Part A</b> teaches DevOps from the basics, with agent examples. <b>Part B</b> is the AEF Agentforce delivery blueprint: this is what we follow. <b>Part C</b> is reference.</p>
 <div class="cards" id="modcards"></div>
 
 <h2>Related documents</h2>
 <div class="rel">
-<a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">A · Business Requirements</a>
-<a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">B · Solution Architecture</a>
-<a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">C · Salesforce Demo</a>
-<a href="https://claude.ai/artifact/FP6DrWPrsYBpSThEu3wEkF">C · Demo guide</a>
-<a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>
+<a href="https://claude.ai/artifact/3Jww41CEBuN5SNf4DgnAFk">A · Agentforce Requirements</a>
+<a href="https://claude.ai/artifact/Xfcj1uWhwbFTfXPV2Ab25B">B · Agentforce Architecture</a>
+<a href="https://claude.ai/artifact/9iL2UYPFcJH4tJLbaRVDnn">C · Agentforce Demo</a>
+<a href="https://claude.ai/artifact/S6eZ5zdr52M71nZNq7mcDr">C · Demo guide</a>
+<a href="https://claude.ai/artifact/Wh3vrraChTc9tQsxWoBLvV">D · Agentforce Potential Issues</a>
 </div>
+<p>Foundation, the Data 360 Advisor 360 set: <a href="https://claude.ai/artifact/PGYaTzisXyGaXKQjp9A2jL">Data 360 DevOps &amp; Copado guide</a> · <a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">Data 360 Architecture</a> · <a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">Data 360 Requirements</a></p>
 </section>
 
 <section class="mod" id="m1-devops" data-t="What is DevOps" data-g="Part A · Learn" data-n="1">
@@ -272,14 +273,14 @@ dl.gl dt{font-weight:700}
 <h2>Without DevOps, AEF's org drifts; with it, every change has a trail</h2>
 <div class="cols">
 <div class="panel bad"><h3 style="margin-top:0">Without DevOps</h3><ul>
-<li>An admin edits the Advisor page layout directly in production. Nobody knows who changed it or why.</li>
-<li>A developer copies a Flow between sandboxes by hand, and the two versions slowly differ.</li>
-<li>The release is a long checklist run late at night. A missed step breaks the Partner Gateway.</li>
+<li>Someone edits an active agent's instructions directly in production. Nobody knows who changed it or why it now refuses valid questions.</li>
+<li>A developer rebuilds a topic by hand in each sandbox, and the versions slowly differ.</li>
+<li>The release is a long checklist run late at night. A missed agent-user step breaks the Partner Gateway agent.</li>
 <li>When something fails, there is no older version to return to.</li></ul>
 <p><span class="t as">Assumption</span> These are common symptoms in Salesforce orgs without a pipeline; AEF's current state is To Be Validated.</p></div>
 <div class="panel good"><h3 style="margin-top:0">With DevOps</h3><ul>
-<li>Each change starts as a user story, such as <code>US-103</code> Advisor 360 summary header.</li>
-<li>The change is saved in Git, reviewed in a GitHub pull request and tested automatically.</li>
+<li>Each change starts as a user story, such as <code>US-A202</code> AG-02 application status action with ownership check.</li>
+<li>The change is saved in Git, reviewed in a GitHub pull request, unit-tested and agent-tested automatically.</li>
 <li>Copado promotes the same tested package through INT, QA and UAT to production.</li>
 <li>Every release has notes, an approver and a rollback plan.</li></ul>
 <p><span class="t rec">Recommendation</span> This is the model we propose for AEF.</p></div>
@@ -305,7 +306,7 @@ dl.gl dt{font-weight:700}
 <h2>Questions people ask</h2>
 <details class="qa"><summary>Is DevOps a tool we buy?</summary><div><p>No. DevOps is a practice. Tools such as GitHub, GitHub Actions and Copado support it. <span class="t rec">Recommendation</span></p></div></details>
 <details class="qa"><summary>Does DevOps slow down small admin changes?</summary><div><p>A small change goes through the same path in minutes once the pipeline is set up. The time saved on failed releases and manual fixes is larger. <span class="t as">Assumption</span></p></div></details>
-<details class="qa"><summary>Why does AEF need this now?</summary><div><p>Advisor 360 adds Data 360, Agentforce and Marketing Cloud Next to an org that already runs Sales Cloud, the Partner Gateway and Agentforce prompt templates <span class="t kc">Known Context</span>. Several teams will change the same org at once; without a pipeline, their changes collide. <span class="t rec">Recommendation</span></p></div></details>
+<details class="qa"><summary>Why does AEF need this now?</summary><div><p>AEF already uses Agentforce and prompt templates on an org that runs Sales Cloud and the Partner Gateway <span class="t kc">Known Context</span>. Five agents, one of them advisor-facing, will change that org at once. An untested instruction change can expose data or give advice the agent must not give, so every change needs a trail and a test gate. <span class="t rec">Recommendation</span></p></div></details>
 </section>
 
 <section class="mod" id="m2-version" data-t="Version control" data-g="Part A · Learn" data-n="2">
@@ -325,7 +326,7 @@ dl.gl dt{font-weight:700}
 <tr><td>Go back</td><td>"Restore this version"</td><td><code>git revert</code> creates a new commit that undoes one</td></tr>
 <tr><td>Scope</td><td>One document</td><td>A whole project: Flows, Apex, page layouts, permission sets</td></tr>
 </tbody></table></div>
-<p><span class="t rec">Recommendation</span> For AEF, the Salesforce metadata (Flows, Apex, Lightning pages, permission sets, prompt templates and Data 360 data kit definitions) lives in Git. The org is then a copy of what Git says, not the other way round.</p>
+<p><span class="t rec">Recommendation</span> For AEF, the Salesforce metadata (agent definitions, topics, actions, prompt templates, Flows, Apex, Lightning pages, permission sets and Data 360 data kit definitions) lives in Git, with each agent's spec file beside it. The org is then a copy of what Git says, not the other way round.</p>
 </section>
 
 <section class="mod" id="m3-git" data-t="Git" data-g="Part A · Learn" data-n="3">
@@ -334,8 +335,8 @@ dl.gl dt{font-weight:700}
 <p class="lead">Git runs on each developer's computer. GitHub is a website that hosts Git repositories; they are different things.</p>
 <div class="cards">
 <div class="card"><h4>Repository</h4><p>The project folder plus its full history. For AEF: all Salesforce metadata for Advisor 360.</p></div>
-<div class="card"><h4>Commit</h4><p>A saved snapshot with a message, such as "US-102 add ADV1 match rule MR-2".</p></div>
-<div class="card"><h4>Branch</h4><p>A separate line of work. <code>feature/US-103-advisor-header</code> does not affect <code>main</code> until merged.</p></div>
+<div class="card"><h4>Commit</h4><p>A saved snapshot with a message, such as "US-A104 add confirmation to AFA-07 Log call".</p></div>
+<div class="card"><h4>Branch</h4><p>A separate line of work. <code>feature/US-A202-gateway-status</code> does not affect <code>main</code> until merged.</p></div>
 <div class="card"><h4>Merge</h4><p>Combines one branch into another, joining both histories.</p></div>
 <div class="card"><h4>Remote</h4><p>The shared copy on GitHub that everyone pushes to and pulls from.</p></div>
 <div class="card"><h4>Clone, pull, push</h4><p>Copy the remote once, get others' commits, send yours.</p></div>
@@ -343,12 +344,12 @@ dl.gl dt{font-weight:700}
 <div class="card"><h4>Conflict</h4><p>Two branches changed the same lines; a person decides the result. See <a href="#m10-team">Module 10</a>.</p></div>
 </div>
 <h2>A feature branch leaves main and comes back</h2>
-<div class="svgwrap"><svg viewBox="0 0 720 170" role="img" aria-label="Branch diagram: main line with commits, a feature branch for US-103 with three commits merged back into main">
+<div class="svgwrap"><svg viewBox="0 0 720 170" role="img" aria-label="Branch diagram: main line with commits, a feature branch for US-A202 with three commits merged back into main">
 <line x1="30" y1="120" x2="690" y2="120" stroke="var(--ink)" stroke-width="4"/>
 <path d="M150 120 C190 120 190 50 240 50 L470 50 C520 50 520 120 560 120" fill="none" stroke="var(--acc)" stroke-width="4"/>
 <g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="60" cy="120" r="9"/><circle cx="150" cy="120" r="9"/><circle cx="380" cy="120" r="9"/><circle cx="560" cy="120" r="11"/><circle cx="660" cy="120" r="9"/></g>
 <g fill="var(--pan)" stroke="var(--acc)" stroke-width="3"><circle cx="260" cy="50" r="9"/><circle cx="350" cy="50" r="9"/><circle cx="440" cy="50" r="9"/></g>
-<g font-size="13" fill="var(--ink)"><text x="30" y="150">main</text><text x="250" y="25" fill="var(--acc)" font-weight="700">feature/US-103-advisor-header</text>
+<g font-size="13" fill="var(--ink)"><text x="30" y="150">main</text><text x="250" y="25" fill="var(--acc)" font-weight="700">feature/US-A202-gateway-status</text>
 <text x="235" y="80" font-size="12">LWC skeleton</text><text x="330" y="80" font-size="12">Jest tests</text><text x="420" y="80" font-size="12">review fixes</text>
 <text x="530" y="150" font-weight="700">merge (PR)</text><text x="355" y="150" font-size="12">other merge</text></g>
 </svg></div>
@@ -356,10 +357,10 @@ dl.gl dt{font-weight:700}
 <div class="copyrow"><span>bash · illustrative</span><button class="btn sm copy" data-for="gitcmd">Copy</button></div>
 <pre id="gitcmd"><code>git clone https://github.com/&lt;org&gt;/aef-salesforce.git   # once
 git switch main &amp;&amp; git pull                               # start from the latest
-git switch -c feature/US-103-advisor-header               # new branch for the story
+git switch -c feature/US-A202-gateway-status             # new branch for the story
 sf project retrieve start --metadata LightningComponentBundle:advisor360Header
-git add force-app/ &amp;&amp; git commit -m "US-103 advisor 360 header skeleton"
-git push -u origin feature/US-103-advisor-header          # then open a pull request</code></pre>
+git add force-app/ specs/ &amp;&amp; git commit -m "US-A202 ownership check in status action"
+git push -u origin feature/US-A202-gateway-status        # then open a pull request</code></pre>
 <p><span class="t ex">Example</span> Repository and component names are proposals. <span class="t rec">Recommendation</span> Name every branch and commit after its user story so Copado and GitHub can link them.</p>
 </section>
 
@@ -381,13 +382,17 @@ git push -u origin feature/US-103-advisor-header          # then open a pull req
 ├─ .github/workflows/validate.yml        # CI on every pull request
 ├─ force-app/main/default/
 │  ├─ objects/                            # Contact, Account, application/fund objects (names TBV)
-│  ├─ flows/                              # AF-03, AF-05, AF-06, AF-07, DA-01 handler
-│  ├─ classes/                            # Apex with tests, WITH USER_MODE
-│  ├─ lwc/advisor360Header/               # UI-01
-│  ├─ flexipages/                         # SCR-01, SCR-02, SCR-03
-│  ├─ permissionsets/                     # SEC-01 roles
-│  ├─ genAiPromptTemplates/               # AF-01, AF-04, AF-08 (type names vary by API version)
-│  └─ ...                                 # agent metadata, data kit definitions
+│  ├─ bots/                               # AG-01..AG-05 (Bot, BotVersion; TBV)
+│  ├─ genAiPlannerBundles/                # one planner per agent (TBV)
+│  ├─ genAiPlugins/                       # topics TP-01..TP-13 (TBV)
+│  ├─ genAiFunctions/                     # actions AFA, AFS, AFO, AFE, AFM (TBV)
+│  ├─ genAiPromptTemplates/               # PT-01..PT-08 (TBV)
+│  ├─ aiEvaluationDefinitions/            # Testing Center suites TS-01..TS-05 (TBV)
+│  ├─ flows/                              # Flow actions, user context
+│  ├─ classes/                            # @InvocableMethod actions + tests, WITH USER_MODE
+│  ├─ permissionsets/                     # SEC-01 roles, AG-02 agent user (SEC-11)
+│  └─ ...                                 # LWC, flexipages, data kit definitions
+├─ specs/                                 # agent spec YAML per agent
 ├─ config/project-scratch-def.json
 ├─ docs/runbooks/                         # post-deployment steps per release
 └─ data/                                  # reference data plans (never production data)</code></pre>
@@ -409,9 +414,9 @@ git push -u origin feature/US-103-advisor-header          # then open a pull req
 <path d="M260 140 C290 140 290 200 320 200 L560 200 C590 200 590 140 610 140" stroke="var(--ok)"/>
 <path d="M640 140 C660 140 660 230 690 230" stroke="var(--mut)" stroke-dasharray="6 4"/>
 </g>
-<g font-size="13" font-weight="700"><text x="160" y="28" fill="var(--acc)">Data 360 developer · US-102 ADV1 ruleset</text>
-<text x="205" y="80" fill="var(--blu)">Apex/Flow developer · US-302 stalled-app Flow</text>
-<text x="330" y="222" fill="var(--ok)">Reviewer · US-103 LWC</text>
+<g font-size="13" font-weight="700"><text x="160" y="28" fill="var(--acc)">Data 360 developer · US-A103 data graph</text>
+<text x="205" y="80" fill="var(--blu)">Agent developer · US-A104 TP-03 actions</text>
+<text x="330" y="222" fill="var(--ok)">Reviewer · US-A105 TS-01 suite</text>
 <text x="30" y="165" fill="var(--ink)">int</text><text x="600" y="250" fill="var(--mut)">promote to qa</text></g>
 <g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="370" cy="140" r="9"/><circle cx="500" cy="140" r="9"/><circle cx="610" cy="140" r="9"/></g>
 </svg></div>
@@ -426,10 +431,10 @@ git push -u origin feature/US-103-advisor-header          # then open a pull req
 <div class="card"><h4>Continuous Delivery</h4><p>Every merged change is always ready to release; a person approves the production deployment.</p></div>
 <div class="card"><h4>Continuous Deployment</h4><p>Every passing change goes to production with no human step.</p></div>
 </div>
-<p><span class="t rec">Recommendation</span> AEF uses Continuous Integration and Continuous Delivery, not Continuous Deployment. A regulated, advisor-facing org needs a human approval before production, and Data 360 and agent changes need post-deployment steps.</p>
+<p><span class="t rec">Recommendation</span> AEF uses Continuous Integration and Continuous Delivery, not Continuous Deployment. A regulated, advisor-facing org needs a human approval before production, agent changes need a test gate and Compliance review, and activation needs post-deployment steps.</p>
 
-<h2>Watch one Apex change go through the pipeline</h2>
-<p>The change: <code>AdvisorPriorityService.cls</code> adds the third "reason" to the priority score (UC2-BR-02). Choose an outcome, then run it.</p>
+<h2>Watch one Apex agent action go through the pipeline</h2>
+<p>The change: <code>GatewayApplicationStatusAction.cls</code>, the <code>@InvocableMethod</code> behind AFS-02, adds an ownership check so an advisor only sees their own applications (UCA2-BR-01). Choose an outcome, then run it.</p>
 <div class="filters" role="group" aria-label="Choose outcome">
 <button class="btn" id="ciOk" aria-pressed="true">Success path</button>
 <button class="btn" id="ciKo" aria-pressed="false">Failure path</button>
@@ -459,7 +464,9 @@ jobs:
       - name: Static analysis
         run: sf code-analyzer run --target force-app
       - name: Check-only deploy with local tests
-        run: sf project deploy validate --source-dir force-app --target-org int --test-level RunLocalTests</code></pre>
+        run: sf project deploy validate --source-dir force-app --target-org int --test-level RunLocalTests
+      - name: Agent test suite (command To Be Validated)
+        run: sf agent test run --api-name TS_02_Gateway_Service --target-org int --wait 15</code></pre>
 <p>Official facts: production deployments need at least <b>75% Apex code coverage</b> across the org, and every trigger needs some coverage (<a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex Developer Guide: code coverage</a>). A successful check-only validation with tests can be released later by <b>quick deploy</b> without re-running tests, within the allowed window (<a href="https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deployRecentValidation.htm">Metadata API: deployRecentValidation</a>). <span class="t kc">Known Context</span> (Salesforce documentation).</p>
 </section>
 
@@ -475,7 +482,7 @@ jobs:
 <tr><td>Who uses it most</td><td>Developers and reviewers</td><td>Developers, admins, release owner, AEF approvers</td></tr>
 </tbody></table></div>
 <h2>How they work together for AEF</h2>
-<div class="flow"><span class="nd">Copado user story US-203</span><span class="ar">→</span><span class="nd">Commit from DEV org</span><span class="ar">→</span><span class="nd">feature branch in GitHub</span><span class="ar">→</span><span class="nd">PR + GitHub Actions checks</span><span class="ar">→</span><span class="nd">Copado promotion to INT</span><span class="ar">→</span><span class="nd">QA → UAT → PROD</span></div>
+<div class="flow"><span class="nd">Copado user story US-A202</span><span class="ar">→</span><span class="nd">Commit from DEV org</span><span class="ar">→</span><span class="nd">feature branch in GitHub</span><span class="ar">→</span><span class="nd">PR + checks + agent tests</span><span class="ar">→</span><span class="nd">Copado promotion to INT</span><span class="ar">→</span><span class="nd">QA → UAT → PROD</span></div>
 <p><span class="t rec">Recommendation</span> GitHub is the single source of truth for code; Copado is the single place for release status and approvals.</p>
 <h2>13 Copado terms, with AEF examples</h2>
 <div class="cards" id="copterms"></div>
@@ -510,73 +517,117 @@ jobs:
 <div class="panel" id="pathdetail" aria-live="polite"></div>
 </section>
 
-<section class="mod" id="m9-deliver" data-t="How we deliver AEF" data-g="Part B · How we deliver AEF" data-n="9">
+<section class="mod" id="m9-deliver" data-t="How we deliver AEF agents" data-g="Part B · How we deliver AEF Agentforce" data-n="9">
 <p class="kick">Part B · Module 9 · This is what we follow</p>
-<h1>We deliver Advisor 360 in six releases through one pipeline, with three roles and eight rules</h1>
-<p class="lead">Phase 0 builds the foundation and the pipeline. Slices 1 to 5 each deliver one use case end to end, starting with UC-01 Advisor 360 for one RM team.</p>
+<h1>We deliver AEF's five agents in six releases, and no agent reaches production without passing its test suite</h1>
+<p class="lead">Phase 0 enables Agentforce on top of the Data 360 foundation. Slices A1 to A5 then each deliver one agent end to end, starting with AG-01, the Advisor Relationship Assistant for one RM team.</p>
+<p><span class="t kc">Known Context</span> Agents are built in Agentforce Builder inside Agentforce Studio. They can be built with AI assistance, a natural-language canvas or Agent Script, all on the same metadata. Testing generates reusable test cases and runs batch tests in the builder (<a href="https://www.salesforce.com/agentforce/agent-builder/">Agentforce Builder</a>, <a href="https://www.salesforce.com/agentforce/script/">Agent Script</a>).</p>
 
 <h2>Team and roles</h2>
-<div class="tbl"><table class="stack"><thead><tr><th>Role</th><th>Owns</th><th>Typical stories</th></tr></thead><tbody>
-<tr><td><b>Data 360 / data developer</b> (Twopir)</td><td>Data streams, mappings, identity resolution, calculated and streaming insights, segments, activations, data actions, data kits, Snowflake federation</td><td>US-101, US-102, US-201, US-202, US-301, US-501</td></tr>
-<tr><td><b>Salesforce Apex/Flow developer</b> (Twopir)</td><td>Flows, Apex, LWC, Lightning pages, agent actions and topics, prompt templates, Slack actions, permission sets</td><td>US-103, US-104, US-203, US-302, US-401, US-402</td></tr>
-<tr><td><b>Developer / reviewer / release owner</b> (Twopir)</td><td>Pull request reviews, pipeline, Copado promotions, release notes, post-deployment runbooks, Testing Center suites</td><td>US-403, every release</td></tr>
-<tr><td>AEF Salesforce admin / IT</td><td>Production approval, sandbox refreshes, connected systems access (Snowflake, Partner Gateway)</td><td>Approver</td></tr>
-<tr><td>AEF RM lead and Head of Sales</td><td>UAT sign-off, score weights (UC2-BR-01)</td><td>UAT</td></tr>
-<tr><td>AEF Compliance</td><td>Agent guardrails, donor data exposure, consent rules</td><td>UAT for UC-04, UC-05</td></tr>
+<div class="tbl"><table class="stack"><thead><tr><th>Role</th><th>Owns for Agentforce</th><th>Typical stories</th></tr></thead><tbody>
+<tr><td><b>Data 360 / data developer</b> (Twopir)</td><td>Grounding data: data graph for the unified advisor, CI-01..CI-05 copy fields, knowledge retriever over KN-01..KN-05, DA-01 signal for AG-03, segment membership for AG-04, data kits</td><td>US-A103, US-A203, US-A301, US-A401</td></tr>
+<tr><td><b>Salesforce Apex/Flow and agent developer</b> (Twopir)</td><td>Agents AG-01..AG-05, topics (subagents) TP-01..TP-13 and instructions, Flow and Apex actions (<code>@InvocableMethod</code>, user mode), prompt templates PT-01..PT-08, LWC, Slack and Messaging configuration, permission sets</td><td>US-A101, US-A102, US-A104, US-A202, US-A204, US-A302, US-A402, US-A501</td></tr>
+<tr><td><b>Developer / reviewer / release owner</b> (Twopir)</td><td>Pull request reviews, Testing Center suites and the pass-rate gate (AD-19), Copado promotions, agent activation runbooks, release notes, Flex Credit monitoring (AD-20)</td><td>US-A105, US-A201, every release</td></tr>
+<tr><td>AEF Salesforce admin / IT</td><td>Production approval, agent user licences, Partner Gateway site and Messaging channel, Slack workspace approval</td><td>Approver</td></tr>
+<tr><td>AEF RM lead, operations lead, Head of Sales</td><td>UAT of AG-01, AG-03 and AG-05 conversations; approval of instruction wording</td><td>UAT</td></tr>
+<tr><td>AEF Compliance</td><td>Guardrails (no advice, no charity recommendations, no donor PII), AG-02 external exposure, AG-04 outreach approval rules, transcript retention (SEC-13)</td><td>UAT for AG-02, AG-04</td></tr>
 </tbody></table></div>
-<p><span class="t kc">Known Context</span> No named team was supplied; roles only. <span class="t rec">Recommendation</span> AEF names one approver per role in Phase 0.</p>
+<p><span class="t kc">Known Context</span> No named team was supplied, so roles only. <span class="t rec">Recommendation</span> AEF names one approver per role in Phase 0, including one Compliance reviewer for every agent release.</p>
 
 <h2>Toolchain and environments</h2>
-<div class="flow"><span class="nd">DEV · Data 360 dev</span><span class="nd">DEV · Apex/Flow dev</span><span class="nd">DEV · reviewer</span><span class="ar">→</span><span class="nd">INT</span><span class="ar">→</span><span class="nd">QA</span><span class="ar">→</span><span class="nd">UAT</span><span class="ar">→</span><span class="nd">PROD</span></div>
-<p>GitHub (code and reviews) · GitHub Actions (CI checks) · Copado (user stories, promotions, releases) · Salesforce CLI and VS Code (build) · Agentforce Testing Center (agent tests) · Data 360 data kits (Data 360 configuration). <span class="t rec">Recommendation</span></p>
+<div class="flow"><span class="nd">DEV · data developer</span><span class="nd">DEV · agent developer</span><span class="nd">DEV · reviewer</span><span class="ar">→</span><span class="nd">INT</span><span class="ar">→</span><span class="nd">QA · Testing Center gate</span><span class="ar">→</span><span class="nd">UAT · RMs and advisors</span><span class="ar">→</span><span class="nd">PROD · activate</span></div>
+<p>GitHub (source and reviews) · GitHub Actions (check-only validation, Apex tests, agent test run) · Copado (user stories, promotions, releases) · Salesforce CLI with Agentforce DX commands · Agentforce Builder and Testing Center · Data 360 data kits (grounding). <span class="t rec">Recommendation</span></p>
+
+<h2>Agentforce DX: how an agent becomes source code</h2>
+<p><span class="t tbv">To Be Validated</span> The metadata types and commands below follow the Agentforce DX developer documentation. Names and support change by API version, so confirm them with <code>sf agent --help</code> and the <a href="https://developer.salesforce.com/docs/einstein/genai/guide/">Agentforce Developer Guide</a> in AEF's org before Slice A1.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>What you build</th><th>Metadata type (per Agentforce DX docs)</th><th>AEF example</th></tr></thead><tbody>
+<tr><td>The agent and its version</td><td><code>Bot</code>, <code>BotVersion</code> <span class="t tbv">To Be Validated</span></td><td>AG-01 Advisor Relationship Assistant</td></tr>
+<tr><td>Planner: which topics the agent can use</td><td><code>GenAiPlannerBundle</code> <span class="t tbv">To Be Validated</span></td><td>AG-01 planner with TP-01..TP-04</td></tr>
+<tr><td>Topic (subagent) with its instructions and scope</td><td><code>GenAiPlugin</code> <span class="t tbv">To Be Validated</span></td><td>TP-05 Application Status</td></tr>
+<tr><td>Agent action definition</td><td><code>GenAiFunction</code> <span class="t tbv">To Be Validated</span></td><td>AFS-02 Get my application status</td></tr>
+<tr><td>Prompt template</td><td><code>GenAiPromptTemplate</code> <span class="t tbv">To Be Validated</span></td><td>PT-01 Advisor relationship summary</td></tr>
+<tr><td>Agent Script source</td><td><code>AiAuthoringBundle</code> <span class="t tbv">To Be Validated</span></td><td>AG-02 identity check and handoff steps (AD-18)</td></tr>
+<tr><td>Agent test suite</td><td><code>AiEvaluationDefinition</code> <span class="t tbv">To Be Validated</span></td><td>TS-02 AG-02 guardrail and ownership tests</td></tr>
+<tr><td>Code behind actions</td><td><code>ApexClass</code>, <code>Flow</code> (standard metadata)</td><td><code>GatewayApplicationStatusAction</code> (example name), AFA-07 Log call Flow</td></tr>
+</tbody></table></div>
+<div class="copyrow"><span>bash · illustrative, confirm each command with sf agent --help</span><button class="btn sm copy" data-for="afdx">Copy</button></div>
+<pre id="afdx"><code># 1. Draft an agent spec from the use case (AG-02 is customer-facing)
+sf agent generate agent-spec --type customer --role "Answer AEF advisors' application questions" --output-file specs/ag02-spec.yaml
+
+# 2. Create the agent in your DEV sandbox from the reviewed spec
+sf agent create --spec specs/ag02-spec.yaml --name "Partner Gateway Advisor Service Agent" --target-org dev-agent
+
+# 3. Retrieve agent metadata into the story branch
+sf project retrieve start --metadata Bot GenAiPlannerBundle GenAiPlugin GenAiFunction GenAiPromptTemplate --target-org dev-agent
+
+# 4. Talk to the agent locally while building
+sf agent preview --target-org dev-agent
+
+# 5. Run the agent test suite in QA (the gate in AD-19)
+sf agent test run --api-name TS_02_Gateway_Service --target-org qa --wait 15</code></pre>
+<p><span class="t ex">Example</span> Org aliases, spec paths and suite names are illustrative. <span class="t rec">Recommendation</span> Keep agent specs (<code>specs/*.yaml</code>) in Git next to the metadata so reviewers can compare the agent's intended job with what was built.</p>
+
+<h2>The agent lifecycle, from spec to monitoring</h2>
+<div class="flow"><span class="nd">1 · Spec from the BRD</span><span class="ar">→</span><span class="nd">2 · Build in DEV</span><span class="ar">→</span><span class="nd">3 · Apex unit tests</span><span class="ar">→</span><span class="nd">4 · Testing Center gate</span><span class="ar">→</span><span class="nd">5 · INT/QA with seeded Data 360 + knowledge</span><span class="ar">→</span><span class="nd">6 · UAT with RMs and advisors</span><span class="ar">→</span><span class="nd">7 · PROD: activate, agent user, channels</span><span class="ar">→</span><span class="nd">8 · Monitor</span></div>
+<ol class="steps">
+<li><b>Spec.</b> The agent's job, topics, actions and guardrails are written from the BRD business rules (for example UCA2-BR-01: the advisor sees only their own applications). <span class="t pr">Proposed Requirement</span></li>
+<li><b>Build in DEV.</b> The agent developer builds topics, instructions and actions in Agentforce Builder. The data developer prepares the grounding (data graph, retriever, copy fields). <span class="t rec">Recommendation</span></li>
+<li><b>Unit-test Apex actions.</b> Every <code>@InvocableMethod</code> class ships with tests that assert ownership checks and user-mode access. Production needs at least 75% Apex coverage across the org (<a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex Developer Guide</a>). We aim for 85% per class. <span class="t kc">Known Context</span> for the 75% rule.</li>
+<li><b>Testing Center gate.</b> A batch of test utterances per agent, each with an expected topic, action and outcome. At least 90% must pass and 100% of guardrail tests must pass before promotion beyond QA (AD-19). <span class="t pr">Proposed Requirement</span></li>
+<li><b>INT and QA with seeded data.</b> Synthetic advisors, firms and applications (Maya Brennan, Harborline and APP-1042 are the demo set), a Data 360 data kit with test data, and the KN-01..KN-05 knowledge loaded. Without grounding data, agent tests are meaningless. <span class="t rec">Recommendation</span></li>
+<li><b>UAT with real users.</b> RMs try AG-01 and AG-05, operations tries AG-03, and two friendly advisors try AG-02 on the Partner Gateway UAT site. Compliance reviews transcripts. <span class="t pr">Proposed Requirement</span></li>
+<li><b>Activate in PROD.</b> Deploy the metadata, then follow the runbook: assign the agent user and permission sets (AG-02 runs as a least-privilege agent user, SEC-11), connect channels (Lightning panel, Slack, Messaging on the Partner Gateway site), activate the agent and run the smoke tests. <span class="t rec">Recommendation</span></li>
+<li><b>Monitor.</b> Review conversation analytics, Trust Layer audit, escalation rate and Flex Credit use weekly in the first month. Agent actions cost 20 Flex Credits each on the published rate card (<a href="https://www.salesforce.com/agentforce/pricing/">Agentforce pricing</a>, subject to change). <span class="t kc">Known Context</span> for the rate. AEF's licensing is To Be Validated.</li>
+</ol>
 
 <h2>Eight working rules</h2>
 <ol class="steps">
-<li><b>No story, no change.</b> Every change has a Copado user story linked to a use case and business rule.</li>
-<li><b>Never build in production.</b> Production changes only through a Copado release. Emergency fixes still use a hotfix branch.</li>
-<li><b>One branch per story.</b> Named <code>feature/US-nnn-short-name</code>; commits start with the story ID.</li>
-<li><b>Four eyes.</b> Every pull request has one reviewer who did not write it; checks must be green.</li>
-<li><b>Tests with code.</b> Apex ships with tests that assert behaviour; we aim for 85% coverage per class, above the 75% org minimum.</li>
-<li><b>Runbook for the rest.</b> Anything that is not ordinary metadata gets a written, numbered post-deployment step in <code>docs/runbooks/</code>.</li>
-<li><b>No real donor data outside production.</b> Sandboxes use masked or synthetic data; Data 360 sandboxes use test files.</li>
-<li><b>Back-promote after every release.</b> Lower environments are brought back in line with production.</li>
+<li><b>No story, no change.</b> Every topic, instruction, action or prompt template change has a Copado user story linked to an agent and a business rule.</li>
+<li><b>Never edit an active agent in production.</b> Changes go to a new agent version in DEV and travel the pipeline. Emergency guardrail fixes use a hotfix branch and still run the guardrail tests.</li>
+<li><b>One branch per story.</b> Named <code>feature/US-Annn-short-name</code>; commits start with the story ID.</li>
+<li><b>Four eyes, and Compliance for words.</b> Every pull request has one reviewer who did not write it. Changes to instructions or guardrails also need the Compliance reviewer.</li>
+<li><b>Tests with every action.</b> Apex actions ship with unit tests, and every new action adds at least three Testing Center cases: one that should use it, one that should not, and one adversarial case.</li>
+<li><b>Runbook for the rest.</b> Activation, agent users, channels, knowledge and data kits get numbered post-deployment steps in <code>docs/runbooks/</code>.</li>
+<li><b>No real donor data outside production.</b> Sandboxes and test suites use synthetic advisors and donors. Conversation transcripts are never copied down.</li>
+<li><b>Back-promote and compare versions.</b> After each release, lower orgs are brought in line and the active agent version in every org is recorded.</li>
 </ol>
 <p><span class="t pr">Proposed Requirement</span> AEF adopts these eight rules in the Phase 0 working agreement.</p>
 
-<h2>Every use case through the pipeline</h2>
-<div class="tbl"><table class="stack"><thead><tr><th>Use case</th><th>Metadata in Git</th><th>Extra steps after deploy</th><th>Tested in</th></tr></thead><tbody>
-<tr><td><b>UC-01</b> Advisor 360 profile</td><td>UI-01 LWC, SCR-01/02 Lightning pages, copy-field target fields, permission sets</td><td>Data kit: INT-01/02/03 streams, mappings, ADV1/FRM1 rulesets, then run identity resolution; related list and copy field enrichments</td><td>QA (unification counts), UAT (RM review of 20 advisors)</td></tr>
-<tr><td><b>UC-02</b> Prioritisation and NBA</td><td>UI-05 work list, Flows, score fields</td><td>Data kit: CI-01..CI-05 in order; Snowflake federation connection (INT-05) per org; Tableau Next dashboard SCR-05</td><td>QA (score maths), UAT (Head of Sales approves weights)</td></tr>
-<tr><td><b>UC-03</b> Stalled-application alerts</td><td>Platform-event Flow, task logic, Slack Flow actions</td><td>SI-01 and DA-01 data action target in each org; Slack workspace connection; Partner Gateway (Experience Cloud) publish</td><td>QA (simulated 7-day stall), UAT</td></tr>
-<tr><td><b>UC-04</b> Agentforce assistant</td><td>Agent, topics, actions AF-01..AF-08, prompt templates, Flows, Apex</td><td>Activate agent, assign agent user and permission sets, run Testing Center suite, enable in Slack</td><td>QA (Testing Center), UAT (Compliance review of refusals)</td></tr>
-<tr><td><b>UC-05</b> Onboarding and nurture</td><td>RM notification Flow, exclusion field</td><td>SEG-01..SEG-04 publish, Marketing Cloud Next journeys and consent configuration per org</td><td>QA (seed list), UAT (Marketing lead)</td></tr>
+<h2>Every agent through the pipeline</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Agent (use case)</th><th>Metadata in Git</th><th>Extra steps after deploy</th><th>Tested in</th></tr></thead><tbody>
+<tr><td><b>AG-01</b> Advisor Relationship Assistant (UC-A1)</td><td>Agent, TP-01..TP-04, AFA-01..AFA-10 Flows and Apex, PT-01/02/03/04, Lightning page with the agent panel</td><td>Data graph and copy fields from the Data 360 kit; activate; assign the RM permission set; enable in Slack</td><td>QA: TS-01 suite. UAT: 5 RMs, 2 weeks</td></tr>
+<tr><td><b>AG-02</b> Partner Gateway Advisor Service Agent (UC-A2)</td><td>Agent, TP-05..TP-07, Apex AFS-01/AFS-02 with ownership checks, Flows AFS-03/05/06, Agent Script steps (TBV)</td><td>Agent user and permission set (SEC-11); KN-01..KN-05 knowledge and retriever; Messaging deployment on the Partner Gateway site; Omni-Channel queue for AFS-07; publish the site</td><td>QA: TS-02 incl. cross-advisor leakage tests. UAT: friendly advisors and Compliance</td></tr>
+<tr><td><b>AG-03</b> Application Operations Agent (UC-A3)</td><td>Agent, TP-08/TP-09, PT-05/PT-06, Flows AFO-04/AFO-05, Slack Flow action AFO-06</td><td>DA-01 data action target in each org; Slack channel ID as an environment value; activate</td><td>QA: TS-03 with seeded stalled applications. UAT: operations team</td></tr>
+<tr><td><b>AG-04</b> Advisor Engagement Agent (UC-A4)</td><td>Agent from the Sales Development template, TP-10/TP-11, PT-07, Flows AFE-01/03/05/06, approval queue page</td><td>Segment membership (SEG-01/03) enrichment; consent data present; email sender set per org; outbound sends disabled until RM approval works (AD-17)</td><td>QA: TS-04 incl. opt-out and consent tests. UAT: Marketing, RMs, Compliance</td></tr>
+<tr><td><b>AG-05</b> Sales Manager Coach (UC-A5)</td><td>Agent from the Sales Coach template plus employee topics TP-12/TP-13, Flows AFM-01/02, PT-08</td><td>Tableau Next semantic model access per org (TBV); role hierarchy checks; activate</td><td>QA: TS-05. UAT: Head of Sales and two managers</td></tr>
 </tbody></table></div>
 
 <h2>Release plan</h2>
 <div class="tbl"><table class="stack"><thead><tr><th>Release</th><th>Scope</th><th>Gate to start</th></tr></thead><tbody>
-<tr><td>R0 · Phase 0 foundation</td><td>Licences, Data 360 provisioning, data space, SEC-01 permission sets, CRM connector, repository, Copado pipeline, discovery answers</td><td>Licences confirmed (R-08)</td></tr>
-<tr><td>R1 · Slice 1</td><td>UC-01 Advisor 360 for one RM team (CRM + gateway data)</td><td>Gateway platform decided (AD-04)</td></tr>
-<tr><td>R2 · Slice 2</td><td>UC-02 scoring + Snowflake federation</td><td>Snowflake tables confirmed (R-01)</td></tr>
-<tr><td>R3 · Slice 3</td><td>UC-04 Agentforce assistant</td><td>Compliance guardrails approved</td></tr>
-<tr><td>R4 · Slice 4</td><td>UC-03 alerts + Slack</td><td>Slack workspace approval (AD-09)</td></tr>
-<tr><td>R5 · Slice 5</td><td>UC-05 Marketing Cloud Next</td><td>Marketing product decision (R-06)</td></tr>
+<tr><td>RA0 · Phase 0</td><td>Agentforce enabled, Trust Layer settings, agent users, Testing Center, Flex Credit monitoring; Data 360 Slice 1 grounding in place</td><td>Licences and credit model confirmed (R-08, R-15)</td></tr>
+<tr><td>RA1 · Slice A1</td><td>AG-01 for one RM team</td><td>Data graph for unified advisor available in QA</td></tr>
+<tr><td>RA2 · Slice A2</td><td>AG-03 for the operations team</td><td>DA-01 signal live (Data 360 Slice 4) or the scheduled-Flow fallback</td></tr>
+<tr><td>RA3 · Slice A3</td><td>AG-02 on the Partner Gateway</td><td>Gateway platform decided (AD-04); Compliance approval of external answers</td></tr>
+<tr><td>RA4 · Slice A4</td><td>AG-05 for sales managers</td><td>Tableau Next model and CI-02/04/05 validated</td></tr>
+<tr><td>RA5 · Slice A5</td><td>AG-04 with RM approval</td><td>Marketing product and consent decision (R-06, R-16)</td></tr>
 </tbody></table></div>
-<p><span class="t rec">Recommendation</span> Order follows the architecture's build phases. Durations are set after Phase 0 discovery <span class="t tbv">To Be Validated</span>.</p>
+<p><span class="t rec">Recommendation</span> The order follows the architecture's build slices: internal agents first, then external and outbound ones. Durations are set after Phase 0 discovery. <span class="t tbv">To Be Validated</span></p>
 
 <h2>Four categories of components</h2>
-<p>Not everything deploys as ordinary metadata. We sort every component into one of four categories.</p>
+<p>An agent is more than metadata. We sort every component into one of four categories.</p>
 <div class="cols">
-<div class="panel"><h3 style="margin-top:0">1 · Metadata</h3><p>Deploys through Git, GitHub Actions and Copado like any Salesforce change.</p><ul><li>Custom fields and objects, Flows, Apex and tests, LWC, Lightning pages</li><li>Permission sets, custom permissions</li><li>Prompt templates and agent definitions (supported metadata types depend on API version <span class="t tbv">To Be Validated</span>)</li></ul></div>
+<div class="panel"><h3 style="margin-top:0">1 · Metadata</h3><p>Deploys through Git, GitHub Actions and Copado.</p><ul><li>Apex action classes and their tests, Flows, LWC, Lightning pages, permission sets</li><li>Prompt templates PT-01..PT-08</li><li>Agent metadata: agent, planner, topics, actions, Agent Script, test definitions <span class="t tbv">To Be Validated</span> (types per Agentforce DX docs, version-dependent)</li></ul></div>
 <div class="panel"><h3 style="margin-top:0">2 · Configuration that needs extra steps</h3><ul>
-<li><b>Data 360 data kits.</b> Package streams, mappings, rulesets, insights and segments into a data kit; deploy the kit, then deploy its components in the target org in dependency order: connections and data streams → mappings to DMOs → identity resolution rulesets (then run) → calculated insights → segments → activations and data actions. Verify the order in the <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits documentation</a>.</li>
-<li><b>Agentforce.</b> Activate the agent, assign the agent user, run the Testing Center suite in each org (<a href="https://help.salesforce.com/s/articleView?id=ai.testing_center_overview.htm&amp;language=en_US&amp;type=5">Testing Center</a>).</li>
-<li><b>Marketing Cloud Next and Slack.</b> Journeys, sender and consent settings, Slack workspace connection and channels set up per org.</li></ul></div>
-<div class="panel"><h3 style="margin-top:0">3 · Environment-specific configuration</h3><ul><li>Named Credentials and external credentials (Snowflake, Partner Gateway if external)</li><li>Data 360 connections, activation targets, data action targets</li><li>Slack channel IDs, email senders, site URLs</li></ul><p>Stored as Copado environment variables or set by runbook; never hard-coded.</p></div>
-<div class="panel"><h3 style="margin-top:0">4 · Runtime data</h3><ul><li>Advisor, firm, application and fund records</li><li>Ingested Data 360 data, unified profiles, insight results, segment members</li><li>Agent conversation logs</li></ul><p>Never deployed. Lower environments get masked or synthetic data.</p></div>
+<li><b>Agent activation.</b> Each org activates its own agent version after deployment and runs the smoke tests.</li>
+<li><b>Data 360 grounding.</b> Data kit with the data graph, retriever, copy-field enrichments and DA-01, deployed and activated in dependency order (<a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits</a>, link to be confirmed).</li>
+<li><b>Knowledge.</b> KN-01..KN-05 articles published and indexed for the retriever.</li>
+<li><b>Channels.</b> Messaging deployment for the Partner Gateway site <span class="t tbv">To Be Validated</span>, Slack app connection, Omni-Channel routing for handoff.</li></ul></div>
+<div class="panel"><h3 style="margin-top:0">3 · Environment-specific configuration</h3><ul><li>Agent users (one per org; AG-02's is least privilege)</li><li>Named Credentials, site and Messaging URLs</li><li>Slack channel IDs, email senders, approval queue owners</li></ul><p>Stored as Copado environment variables or set by runbook; never hard-coded in instructions or Flows.</p></div>
+<div class="panel"><h3 style="margin-top:0">4 · Runtime data</h3><ul><li>Knowledge article content after go-live edits</li><li>Synthetic test records for Testing Center suites</li><li>Conversation history, Trust Layer audit and feedback</li><li>Advisor, application and fund records</li></ul><p>Never deployed. Transcripts stay in production under the SEC-13 retention policy.</p></div>
 </div>
-<p><span class="t kc">Known Context</span> Data 360 configuration moves in data kits and must be deployed and activated in the target org (Salesforce documentation). <span class="t rec">Recommendation</span> Each release's runbook lists every category 2 and 3 step with an owner.</p>
+<p><span class="t rec">Recommendation</span> Each release's runbook lists every category 2 and 3 step with an owner and a check.</p>
 
-<h2>The 19-stage lifecycle of a story</h2>
+<h2>The 19-stage lifecycle of an agent story</h2>
 <ol class="steps" id="life"></ol>
 
 <h2>Definition of Done</h2>
@@ -584,15 +635,15 @@ jobs:
 <p><span class="t pr">Proposed Requirement</span> A story is Done only when every line is true.</p>
 </section>
 
-<section class="mod" id="m10-team" data-t="Team in action" data-g="Part B · How we deliver AEF" data-n="10">
+<section class="mod" id="m10-team" data-t="Team in action" data-g="Part B · How we deliver AEF Agentforce" data-n="10">
 <p class="kick">Part B · Module 10</p>
-<h1>One sprint, three developers, one conflict and one failed deployment, and how we handle each</h1>
-<p><span class="t ex">Example</span> A Slice 1 sprint for UC-01. Days and stories are illustrative.</p>
+<h1>One sprint for AG-01: three developers, one conflict in the topic instructions and one failed deployment</h1>
+<p><span class="t ex">Example</span> A Slice A1 sprint for the Advisor Relationship Assistant. Days and stories are illustrative.</p>
 <h2>11-day sprint timeline</h2>
 <div class="scroll"><div class="tl" id="tl"></div></div>
 
 <h2>Branch graph for the sprint</h2>
-<div class="svgwrap"><svg viewBox="0 0 720 240" role="img" aria-label="Sprint branch graph: three feature branches merge into int, int promotes to qa on day 8 and uat on day 10">
+<div class="svgwrap"><svg viewBox="0 0 720 240" role="img" aria-label="Sprint branch graph: three feature branches merge into int, with a conflict on day 6, promotion to qa on day 8">
 <g stroke-width="4" fill="none">
 <line x1="20" y1="120" x2="700" y2="120" stroke="var(--ink)"/>
 <line x1="20" y1="205" x2="700" y2="205" stroke="var(--mut)"/>
@@ -602,38 +653,39 @@ jobs:
 <path d="M520 120 C550 120 550 205 580 205" stroke="var(--ink)" stroke-dasharray="6 4"/>
 </g>
 <g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="350" cy="120" r="9"/><circle cx="390" cy="120" r="9"/><circle cx="470" cy="120" r="11" stroke="var(--bad)"/><circle cx="580" cy="205" r="9"/></g>
-<g font-size="12.5" font-weight="700"><text x="135" y="30" fill="var(--acc)">US-102 ADV1 ruleset (data)</text><text x="165" y="72" fill="var(--blu)">US-104 permission set + enrichments (Apex/Flow)</text><text x="230" y="185" fill="var(--ok)">US-103 LWC (reviewer)</text>
+<g font-size="12.5" font-weight="700"><text x="135" y="30" fill="var(--acc)">US-A103 data graph + PT-01 (data)</text><text x="165" y="72" fill="var(--blu)">US-A104 TP-03 log call / create task (agent)</text><text x="230" y="185" fill="var(--ok)">US-A105 TS-01 suite (reviewer)</text>
 <text x="20" y="140" fill="var(--ink)">int</text><text x="20" y="228" fill="var(--mut)">qa</text><text x="440" y="150" fill="var(--bad)">conflict on day 6</text><text x="590" y="228" fill="var(--mut)">promoted day 8</text></g>
 </svg></div>
 
-<h2>Merge conflict walkthrough</h2>
-<p>On day 6 two stories both edited the RM permission set: US-104 added access to the copy-field enrichment fields; US-103 added access to the Apex controller of the LWC. Git cannot choose, so the PR shows a conflict.</p>
+<h2>Merge conflict walkthrough: two developers edit the same topic</h2>
+<p>On day 6, two stories both changed the instructions of topic TP-03 Follow-up Actions. US-A104 added "Always ask the user to confirm before logging a call or creating a task" (UCA1-BR-03). US-A102 added "Draft emails only; never send" (AD-17). Both edited the same instruction block in the topic metadata, so the pull request shows a conflict.</p>
 <div class="filters"><button class="btn" id="cfBtn" aria-pressed="false">Show resolved version</button></div>
 <div class="diff" id="cfView" aria-live="polite"></div>
 <ol class="steps">
-<li>The reviewer pulls <code>int</code> into the US-104 branch locally.</li>
-<li>They open the conflicted file and keep both access entries, because both stories need them.</li>
-<li>They run the check-only validation again and push; the PR turns green.</li>
-<li>The rule we learn: permission sets are frequent conflict points, so keep entries sorted and stories small.</li>
+<li>The reviewer pulls <code>int</code> into the US-A104 branch locally.</li>
+<li>They keep both instructions as separate entries, because both are business rules, and remove the conflict markers.</li>
+<li>They deploy the branch to their DEV sandbox, run the TP-03 Testing Center cases and confirm that both behaviours hold.</li>
+<li>Compliance approves the combined wording in the pull request.</li>
+<li>The rule we learn: instruction blocks are shared, high-impact text. Keep each instruction a separate entry, and tell the team in the stand-up when you change one.</li>
 </ol>
-<p><span class="t ex">Example</span> Field and class names are illustrative; real names are set in the architecture.</p>
+<p><span class="t ex">Example</span> The XML shape is illustrative. <span class="t tbv">To Be Validated</span> The real topic metadata structure depends on the API version.</p>
 
 <h2>Failed deployment walkthrough</h2>
-<p>Day 9: promoting the release candidate to UAT fails.</p>
+<p>Day 9: promoting the AG-01 release candidate to UAT fails.</p>
 <ol class="steps" id="fail"></ol>
-<p><span class="t rec">Recommendation</span> Validation errors are found in INT and QA, never first in production; that is why we validate on every PR.</p>
+<p><span class="t rec">Recommendation</span> Find these failures in INT and QA, never first in production. That is why every pull request runs the check-only validation and the agent test suite.</p>
 </section>
 
-<section class="mod" id="m11-workspace" data-t="Copado-style workspace" data-g="Part B · How we deliver AEF" data-n="11">
+<section class="mod" id="m11-workspace" data-t="Copado-style workspace" data-g="Part B · How we deliver AEF Agentforce" data-n="11">
 <p class="kick">Part B · Module 11</p>
-<h1>Practise the release flow in a Copado-style workspace</h1>
-<p class="lead">This is a simulation to learn the steps. It is not Copado and does not connect to any org. Click through the tabs: commit a story, promote it, run the pipeline with success or failure, and release.</p>
+<h1>Practise releasing an agent in a Copado-style workspace</h1>
+<p class="lead">This is a simulation for learning the steps. It is not Copado and connects to no org. Commit an agent story, promote it, run the pipeline (including the Testing Center gate) to see success or failure, then release and activate.</p>
 <div class="ws">
-<div class="wsh"><div><b>Copado-style · simulation</b> <small>Example records for AEF Advisor 360, not live data</small></div><button class="btn sm" id="wsReset">Reset</button></div>
+<div class="wsh"><div><b>Copado-style · simulation</b> <small>Example records for AEF Agentforce, not live data</small></div><button class="btn sm" id="wsReset">Reset</button></div>
 <div class="tabs" role="tablist" id="wsTabs" aria-label="Workspace tabs"></div>
 <div class="body" id="wsBody" role="tabpanel" tabindex="0"></div>
 </div>
-<p><span class="t ex">Example</span> User stories follow the architecture IDs; owners are roles, not people.</p>
+<p><span class="t ex">Example</span> User stories use the Agentforce foundation IDs. Owners are roles, not people.</p>
 </section>
 
 <section class="mod" id="m12-glossary" data-t="Glossary" data-g="Part C · Reference" data-n="12">
@@ -648,13 +700,13 @@ jobs:
 <section class="mod" id="m13-challenges" data-t="12 challenges" data-g="Part C · Reference" data-n="13">
 <p class="kick">Part C · Module 13</p>
 <h1>Twelve delivery challenges we expect, and how we handle each</h1>
-<p><span class="t as">Assumption</span> These are common in Salesforce programmes of this shape; the AEF-specific implementation issues are in <a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>.</p>
+<p><span class="t as">Assumption</span> These are common in Agentforce programmes of this shape. The AEF-specific implementation issues are in <a href="https://claude.ai/artifact/Wh3vrraChTc9tQsxWoBLvV">D · Agentforce Potential Issues</a>.</p>
 <div id="chal"></div>
 </section>
 
 <section class="mod" id="m14-roadmap" data-t="Learning roadmap" data-g="Part C · Reference" data-n="14">
 <p class="kick">Part C · Module 14</p>
-<h1>Six levels from first commit to release owner</h1>
+<h1>Six levels from first commit to agent release owner</h1>
 <p class="lead">Tick each checkpoint as you complete it. Your ticks are saved in this browser only.</p>
 <div class="panel"><b id="rmTotal"></b><div class="prog"><i id="rmBar" style="width:0"></i></div><button class="btn sm" id="rmClear">Clear my ticks</button></div>
 <div id="rm"></div>
@@ -664,22 +716,25 @@ jobs:
 <p class="kick">Part C · Module 15</p>
 <h1>About this guide</h1>
 <dl class="gl">
-<dt>Title</dt><dd>AEF – Salesforce DevOps &amp; Copado Implementation</dd>
+<dt>Title</dt><dd>AEF Agentforce – Salesforce DevOps &amp; Copado Implementation</dd>
 <dt>Version</dt><dd>1.0 · 16 Dec 2026 · prepared by Twopir Consulting</dd>
 <dt>Client</dt><dd>American Endowment Foundation (AEF). <span class="t tbv">To Be Validated</span> The brief identifies AEF as the likely client; confirm against the project record.</dd>
-<dt>Modes</dt><dd>Client-specific (brief and aefonline.org) · Feature-specific (Sales, Service and Experience Cloud, Agentforce, Data 360, Marketing Cloud Next, Slack, Tableau Next) · Financial Services industry playbook for gaps, labelled Assumption.</dd>
-<dt>Inputs</dt><dd>Client brief (16 Dec 2026); <a href="https://www.aefonline.org/">aefonline.org</a>; the shared AEF foundation (use cases UC-01..UC-05, IDs, phases); repository inspection.</dd>
+<dt>Modes</dt><dd>Client-specific (brief and aefonline.org) · Feature-specific (Agentforce, grounded on Data 360; Sales, Service and Experience Cloud, Slack, Marketing Cloud Next and Tableau Next supporting) · builds on the Data 360 Advisor 360 foundation · Financial Services industry playbook for gaps, labelled Assumption.</dd>
+<dt>Inputs</dt><dd>Client brief (16 Dec 2026); <a href="https://www.aefonline.org/">aefonline.org</a>; the shared AEF foundation and the Agentforce foundation (agents AG-01..AG-05, use cases UC-A1..UC-A5, topics, actions, IDs, slices); official Agentforce pages read 16 Dec 2026; repository inspection.</dd>
 <dt>Default tools</dt><dd>GitHub, GitHub Actions, Copado. If AEF uses DevOps Center, Azure DevOps or another tool, Part A stays valid and Part B is adapted. <span class="t rec">Recommendation</span></dd>
-<dt>Team</dt><dd>Roles only: Data 360 / data developer, Salesforce Apex/Flow developer, developer / reviewer / release owner. No names were supplied.</dd>
+<dt>Team</dt><dd>Roles only: Data 360 / data developer, Salesforce Apex/Flow and agent developer, developer / reviewer / release owner. No names were supplied.</dd>
 <dt>Simulations</dt><dd>The workspace in Module 11 is a Copado-style simulation with example records. It is not Copado, has no Copado branding and connects to nothing. Copado features vary by edition.</dd>
-<dt>What this is not</dt><dd>Not a statement of work, estimate or licence quote. Licence names and sizing are To Be Validated with Salesforce and Copado.</dd>
+<dt>What this is not</dt><dd>Not a statement of work, estimate or licence quote. Licence names, Flex Credit sizing and agent metadata support are To Be Validated with Salesforce and Copado.</dd>
 </dl>
 <h2>Official references</h2>
 <ul>
 <li><a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex code coverage (75% for production)</a></li>
 <li><a href="https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deployRecentValidation.htm">Quick deploy of a recent validation</a></li>
-<li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits</a></li>
-<li><a href="https://help.salesforce.com/s/articleView?id=ai.testing_center_overview.htm&amp;language=en_US&amp;type=5">Agentforce Testing Center</a></li>
+<li><a href="https://www.salesforce.com/agentforce/agent-builder/">Agentforce Builder (templates, testing)</a></li>
+<li><a href="https://www.salesforce.com/agentforce/script/">Agent Script</a></li>
+<li><a href="https://www.salesforce.com/agentforce/pricing/">Agentforce pricing and Flex Credits</a></li>
+<li><a href="https://developer.salesforce.com/docs/einstein/genai/guide/">Agentforce Developer Guide (Agentforce DX)</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits</a> (deep link to be confirmed)</li>
 <li><a href="https://developer.salesforce.com/tools/salesforcecli">Salesforce CLI</a></li>
 <li><a href="https://docs.github.com/en/actions">GitHub Actions documentation</a></li>
 <li><a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches">GitHub protected branches</a></li>
@@ -688,12 +743,13 @@ jobs:
 </ul>
 <h2>Related documents</h2>
 <div class="rel">
-<a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">A · Business Requirements</a>
-<a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">B · Solution Architecture</a>
-<a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">C · Salesforce Demo</a>
-<a href="https://claude.ai/artifact/FP6DrWPrsYBpSThEu3wEkF">C · Demo guide</a>
-<a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>
+<a href="https://claude.ai/artifact/3Jww41CEBuN5SNf4DgnAFk">A · Agentforce Requirements</a>
+<a href="https://claude.ai/artifact/Xfcj1uWhwbFTfXPV2Ab25B">B · Agentforce Architecture</a>
+<a href="https://claude.ai/artifact/9iL2UYPFcJH4tJLbaRVDnn">C · Agentforce Demo</a>
+<a href="https://claude.ai/artifact/S6eZ5zdr52M71nZNq7mcDr">C · Demo guide</a>
+<a href="https://claude.ai/artifact/Wh3vrraChTc9tQsxWoBLvV">D · Agentforce Potential Issues</a>
 </div>
+<p>Foundation, the Data 360 Advisor 360 set: <a href="https://claude.ai/artifact/PGYaTzisXyGaXKQjp9A2jL">Data 360 DevOps &amp; Copado guide</a> · <a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">Data 360 Architecture</a> · <a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">Data 360 Requirements</a></p>
 </section>
 
 </main>
@@ -719,9 +775,9 @@ const route=()=>{const id=location.hash.slice(1);const s=mods.find(m=>m.id===id)
 window.addEventListener('hashchange',route);
 
 /* ---------- start ---------- */
-const faq=[["What is DevOps, in one minute?","m1-devops"],["How is Git different from GitHub?","m3-git"],["Is Copado the same as GitHub?","m6-copado"],["Is CI/CD an app we install?","m5-cicd"],["What does a pull request look like?","m4-github"],["How do branches work for three developers?","m4-github"],["Which environments will AEF have?","m8-arch"],["What happens to a change, step by step?","m8-arch"],["Who does what on the team?","m9-deliver"],["Does Data 360 deploy like normal metadata?","m9-deliver"],["How do we deploy and activate the agent?","m9-deliver"],["What is the release plan for Slices 1 to 5?","m9-deliver"],["When is a story really done?","m9-deliver"],["What does a sprint look like?","m10-team"],["How do we resolve a merge conflict?","m10-team"],["What if a deployment fails?","m10-team"],["Can I practise the release flow?","m11-workspace"],["Which tools are required?","m7-tools"],["What does 'quick deploy' mean?","m12-glossary"],["What usually goes wrong?","m13-challenges"]];
+const faq=[["What is DevOps, in one minute?", "m1-devops"], ["How is Git different from GitHub?", "m3-git"], ["Is Copado the same as GitHub?", "m6-copado"], ["Is CI/CD an app we install?", "m5-cicd"], ["What does a pull request look like?", "m4-github"], ["Which environments will AEF have?", "m8-arch"], ["What happens to an agent change, step by step?", "m8-arch"], ["Who does what on the agent team?", "m9-deliver"], ["Can an agent be stored in Git?", "m9-deliver"], ["Which sf agent commands do we use?", "m9-deliver"], ["How do we test an agent that answers differently each time?", "m9-deliver"], ["How is an agent activated in production?", "m9-deliver"], ["What is the release plan for the five agents?", "m9-deliver"], ["When is an agent story really done?", "m9-deliver"], ["What if two developers edit the same topic?", "m10-team"], ["What if a deployment fails?", "m10-team"], ["Can I practise releasing an agent?", "m11-workspace"], ["Which tools are required?", "m7-tools"], ["What are Flex Credits?", "m12-glossary"], ["What usually goes wrong with agents?", "m13-challenges"]];
 $('#faq').innerHTML=faq.map(([q,r])=>{const m=mods.find(x=>x.id===r);return `<a href="#${r}">${q}<small>${m.dataset.n?'Module '+m.dataset.n+' · ':''}${m.dataset.t}</small></a>`}).join('');
-const blurb={"m1-devops":"Without vs with DevOps, the loop, common questions","m2-version":"Version history explained with a document you can click","m3-git":"Commits, branches, merges and daily commands","m4-github":"Pull requests, reviews, protection, AEF repo and branch strategy","m5-cicd":"CI vs delivery vs deployment; run an Apex change","m6-copado":"What Copado does, how it pairs with GitHub, 13 terms","m7-tools":"The 11 tools, filtered by used, required, alternative","m8-arch":"Five environments and the 13-step path","m9-deliver":"Roles, rules, use cases, releases, components, lifecycle, Done","m10-team":"Sprint timeline, branch graph, conflict and failure","m11-workspace":"Copado-style simulation with nine tabs","m12-glossary":"About 55 terms in plain language","m13-challenges":"What goes wrong and how we prevent it","m14-roadmap":"Six levels with saved checkpoints","m15-about":"Version, modes, inputs and references"};
+const blurb={"m1-devops":"Without vs with DevOps, the loop, common questions","m2-version":"Version history explained with a document you can click","m3-git":"Commits, branches, merges and daily commands","m4-github":"Pull requests, reviews, protection, AEF repo and branch strategy","m5-cicd":"CI vs delivery vs deployment; run an Apex change","m6-copado":"What Copado does, how it pairs with GitHub, 13 terms","m7-tools":"The 11 tools, filtered by used, required, alternative","m8-arch":"Five environments and the 13-step path","m9-deliver":"Roles, Agentforce DX, agent lifecycle, rules, five agents, releases, components, Done","m10-team":"AG-01 sprint, topic conflict, failed deployment","m11-workspace":"Copado-style simulation with agent test gate","m12-glossary":"About 70 terms, including agent terms","m13-challenges":"What goes wrong and how we prevent it","m14-roadmap":"Six levels with saved checkpoints","m15-about":"Version, modes, inputs and references"};
 $('#modcards').innerHTML=mods.filter(m=>m.dataset.n).map(m=>`<a class="card" href="#${m.id}"><h4>${m.dataset.n} · ${m.dataset.t}</h4><p>${blurb[m.id]||''}</p><p style="color:var(--mut);font-size:13px">${m.dataset.g}</p></a>`).join('');
 
 /* ---------- copy ---------- */
@@ -738,77 +794,79 @@ const drawV=()=>{$('#gdocBody').innerHTML=vers[vSel].h+`<p style="color:var(--mu
 $('#gdocList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vSel=+b.dataset.i;drawV()});drawV();
 
 /* ---------- CI/CD animation ---------- */
-const st=[["Pull request","US-201 into int"],["Checkout + CLI","GitHub Actions runner"],["Static analysis","Code Analyzer"],["Check-only deploy","against INT sandbox"],["Apex tests","RunLocalTests"],["Ready to promote","Copado picks it up"]];
+const st=[["Pull request", "US-A202 into int"], ["Checkout + CLI", "GitHub Actions runner"], ["Static analysis", "Code Analyzer"], ["Check-only deploy", "against INT sandbox"], ["Apex tests", "RunLocalTests"], ["Ready to promote", "Copado picks it up"]];
 let ciMode='ok',ciBusy=false;
 const drawPipe=(cls)=>{$('#ciPipe').innerHTML=st.map((s,i)=>`<div class="${cls[i]||''}"><b>${s[0]}</b><small>${s[1]}</small></div>`).join('')};drawPipe([]);
 const setMode=m=>{ciMode=m;$('#ciOk').setAttribute('aria-pressed',m==='ok');$('#ciKo').setAttribute('aria-pressed',m==='ko')};
 $('#ciOk').addEventListener('click',()=>setMode('ok'));$('#ciKo').addEventListener('click',()=>setMode('ko'));
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const logs={ok:["PR #48 opened: US-201 add third score reason","✓ sf CLI installed, authenticated to INT","✓ Code Analyzer: 0 high-severity violations","✓ Check-only deploy: 4 components validated","✓ Apex tests: 38 passed · AdvisorPriorityService 92% covered","✓ All checks passed. Reviewer approves; Copado promotes to INT."],ko:["PR #48 opened: US-201 add third score reason","✓ sf CLI installed, authenticated to INT","✓ Code Analyzer: 0 high-severity violations","✓ Check-only deploy: 4 components validated","✗ Apex tests: 1 failed · AdvisorPriorityServiceTest.reasonsOrderedByWeight\n  Expected 'Fund assets up 18%' first, got 'Gateway logins'\n  AdvisorPriorityService coverage 64%","Merge blocked. The developer fixes the sort and pushes; the checks run again."]};
+const logs={"ok": ["PR #61 opened: US-A202 ownership check in GatewayApplicationStatusAction (AFS-02)", "✓ sf CLI installed, authenticated to INT", "✓ Code Analyzer: 0 high-severity violations (Apex runs WITH USER_MODE)", "✓ Check-only deploy: 3 components validated", "✓ Apex tests: 27 passed · GatewayApplicationStatusAction 94% covered · cross-advisor test passes", "✓ All checks passed. Reviewer approves; Copado promotes to INT."], "ko": ["PR #61 opened: US-A202 ownership check in GatewayApplicationStatusAction (AFS-02)", "✓ sf CLI installed, authenticated to INT", "✓ Code Analyzer: 0 high-severity violations (Apex runs WITH USER_MODE)", "✓ Check-only deploy: 3 components validated", "✗ Apex tests: 1 failed · GatewayApplicationStatusActionTest.otherAdvisorsApplicationIsHidden\n  Expected 0 rows for another advisor's application, got 1\n  GatewayApplicationStatusAction coverage 69%", "Merge blocked. The developer adds the owner filter (UCA2-BR-01) and pushes; the checks run again."]};
 $('#ciRun').addEventListener('click',()=>{if(ciBusy)return;ciBusy=true;const cls=[];const L=logs[ciMode];let i=0;$('#ciLog').textContent='';
 const step=()=>{if(i>0){cls[i-1]=(ciMode==='ko'&&i-1===4)?'ko':'ok'}if(ciMode==='ko'&&i===5){cls[5]='skip';drawPipe(cls);$('#ciLog').textContent+=L[5];ciBusy=false;return}if(i<st.length){cls[i]='run';drawPipe(cls);$('#ciLog').textContent+=L[i]+'\n';i++;setTimeout(step,reduce?0:650)}else{drawPipe(cls);ciBusy=false}};step()});
 
 /* ---------- Copado terms ---------- */
-const terms=[["User story","The unit of work Copado tracks, with acceptance criteria and its metadata.","US-103 Advisor 360 summary header (UI-01)."],["Epic","A large goal made of many stories.","UC-01 Advisor 360 Intelligence profile."],["Sprint","A fixed period, here 11 working days, with planned stories.","Slice 1, sprint 2."],["Release","A named set of stories that go to production together.","R1 · Slice 1."],["Pipeline","The ordered connections between environments.","DEV → INT → QA → UAT → PROD."],["Environment","One Salesforce org in the pipeline.","UAT sandbox where the RM lead signs off."],["Credential","Copado's authenticated connection to an org.","The integration user's login to the QA sandbox."],["Commit","Selecting changed metadata in an org and saving it to the story's Git branch.","US-104 permission set and enrichment target fields."],["Promotion","Moving one or more stories from one environment to the next.","US-101 to US-104 from INT to QA."],["Back-promotion","Bringing a change made higher up back into lower environments.","A production hotfix back to INT and QA."],["Deployment","The job that actually deploys, with its results.","Deployment to UAT that failed on a missing field."],["Quality gate","An automatic check that must pass before promotion.","Apex tests pass and 75% coverage before UAT."],["Data deployment","Moving reference or test records with templates (edition-dependent).","Synthetic advisors and firms for QA; never donor data."]];
+const terms=[["User story", "The unit of work Copado tracks, with acceptance criteria and its metadata.", "US-A202 AG-02 application status action with ownership check."], ["Epic", "A large goal made of many stories.", "UC-A2 Partner Gateway Advisor Service Agent."], ["Sprint", "A fixed period, here 11 working days, with planned stories.", "Slice A1, sprint 1 (AG-01)."], ["Release", "A named set of stories that go to production together.", "RA1 · Slice A1 · AG-01."], ["Pipeline", "The ordered connections between environments.", "DEV → INT → QA → UAT → PROD."], ["Environment", "One Salesforce org in the pipeline.", "QA sandbox where the TS-01 agent suite runs."], ["Credential", "Copado's authenticated connection to an org.", "The integration user's login to the QA sandbox."], ["Commit", "Selecting changed metadata in an org and saving it to the story's Git branch.", "US-A104 TP-03 topic and AFA-07 Log call Flow."], ["Promotion", "Moving one or more stories from one environment to the next.", "US-A101 to US-A105 from INT to QA."], ["Back-promotion", "Bringing a change made higher up back into lower environments.", "A production guardrail hotfix back to INT and QA."], ["Deployment", "The job that actually deploys, with its results.", "UAT deployment that failed on a prompt template field."], ["Quality gate", "An automatic check that must pass before promotion.", "Apex 75% coverage and agent suite ≥ 90% pass (AD-19)."], ["Data deployment", "Moving reference or test records with templates (edition-dependent).", "Synthetic advisors and applications for agent tests; never donor data."]];
 $('#copterms').innerHTML=terms.map(t=>`<div class="card"><h4>${t[0]}</h4><p>${t[1]}</p><p><span class="t ex">Example</span> ${t[2]}</p></div>`).join('');
 
 /* ---------- tools ---------- */
-const tools=[["Git","Required","Version control on every developer's computer.","Records every change to AEF metadata."],["GitHub","Used","Hosts the repository; pull requests, reviews, branch protection.","Single source of truth for code."],["GitHub Actions","Used","Runs CI checks on every pull request.","Check-only validation, tests, scans."],["Copado","Used","Salesforce release management: stories, promotions, quality gates, releases.","Edition and features To Be Validated."],["Salesforce CLI (sf)","Required","Command line for retrieving, deploying and testing metadata.","Used locally and in GitHub Actions."],["VS Code + Salesforce Extensions","Used","Editor for Apex, LWC, Flows metadata.","Developer workstation."],["Salesforce Code Analyzer","Used","Static analysis for Apex, LWC and Flows.","Blocks high-severity issues."],["Agentforce Testing Center","Required","Batch tests of agent topics and actions.","Run in QA and UAT before activation."],["Data 360 data kits","Required","Package and move Data 360 configuration.","Deployed then activated in each org."],["Salesforce DevOps Center","Alternative","Salesforce's free DevOps tool with GitHub.","Option if AEF does not license Copado."],["Azure DevOps","Alternative","Repos and pipelines from Microsoft.","Option if AEF IT standardises on it."]];
+const tools=[["Git", "Required", "Version control on every developer's computer.", "Records every change to agent metadata, specs and code."], ["GitHub", "Used", "Hosts the repository; pull requests, reviews, branch protection.", "Single source of truth for code and agent specs."], ["GitHub Actions", "Used", "Runs CI checks on every pull request.", "Check-only validation, Apex tests, agent test run."], ["Copado", "Used", "Salesforce release management: stories, promotions, quality gates, releases.", "Edition and agent-metadata support To Be Validated."], ["Salesforce CLI with Agentforce DX", "Required", "Command line for metadata, Apex tests and sf agent commands (spec, create, preview, test).", "Commands To Be Validated against the CLI version."], ["VS Code + Salesforce Extensions", "Used", "Editor for Apex, LWC, Flows and agent metadata.", "Developer workstation."], ["Salesforce Code Analyzer", "Used", "Static analysis for Apex, LWC and Flows.", "Blocks high-severity issues, such as missing user mode."], ["Agentforce Builder + Testing Center", "Required", "Build agents; batch-test utterances against expected topics, actions and outcomes.", "The AD-19 gate in QA and UAT."], ["Data 360 data kits", "Required", "Package and move grounding configuration (data graph, retriever, enrichments).", "Deployed then activated in each org."], ["Salesforce DevOps Center", "Alternative", "Salesforce's free DevOps tool with GitHub.", "Option if AEF does not license Copado."], ["Azure DevOps", "Alternative", "Repos and pipelines from Microsoft.", "Option if AEF IT standardises on it."]];
 let tf='all';
 const drawTools=()=>{$('#tools').innerHTML=tools.filter(t=>tf==='all'||t[1]===tf).map(t=>`<div class="card"><h4>${t[0]}</h4><p><span class="pill ${t[1]==='Alternative'?'wait':t[1]==='Required'?'ko':'ok'}">${t[1]}</span></p><p>${t[2]}</p><p style="color:var(--mut)">${t[3]}</p></div>`).join('');$$('.tf').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===tf))};
 $$('.tf').forEach(b=>b.addEventListener('click',()=>{tf=b.dataset.f;drawTools()}));drawTools();
 
 /* ---------- environments + path ---------- */
-const envs=[["DEV × 3","Developer Pro sandbox per developer","Build and unit test one story. Synthetic data."],["INT","Developer Pro sandbox","All developers' work together; CI validates here."],["QA","Partial Copy sandbox","Functional tests, data checks, Testing Center suites."],["UAT","Full Copy (or Partial) sandbox","AEF business sign-off with masked data. Type To Be Validated."],["PROD","AEF production org","Releases only through Copado with approval."]];
+const envs=[["DEV × 3", "Developer Pro sandbox per developer", "Build one story; preview the agent with synthetic advisors."], ["INT", "Developer Pro sandbox", "Everyone's work together; CI validates; agent smoke tests."], ["QA", "Partial Copy sandbox", "Seeded Data 360 test data and knowledge; Testing Center suites TS-01..TS-05 (the gate)."], ["UAT", "Full Copy (or Partial) sandbox", "RMs, operations, friendly advisors and Compliance try the agents with masked data. Type To Be Validated."], ["PROD", "AEF production org", "Releases only through Copado; agent activation by runbook."]];
 $('#envcards').innerHTML=envs.map(e=>`<div class="card"><h4>${e[0]}</h4><p><b>${e[1]}</b></p><p>${e[2]}</p></div>`).join('')+'';
-const path=[["User story","Release owner writes US-nnn in Copado with acceptance criteria and the business rule it serves (for example UC3-BR-01)."],["Build in DEV","Developer builds in their own sandbox. Data 360 developer configures streams or insights; Apex/Flow developer builds Flows, Apex, LWC."],["Retrieve to source","Changes are retrieved with Salesforce CLI or committed through Copado so files land in the story's branch."],["Push branch","feature/US-nnn is pushed to GitHub."],["Pull request","PR into int with description, screenshots and the story link."],["CI checks","GitHub Actions: Code Analyzer, check-only deploy to INT, Apex tests."],["Peer review","Reviewer checks logic, security (user mode, field access) and naming; approves or requests changes."],["Promote to INT","Copado merges and deploys to INT; data kit components deployed and activated by runbook."],["Quality gate","Copado gate: tests pass, coverage threshold, no high-severity scan issues."],["QA testing","Tester follows test scripts; Testing Center for agent; unification and insight checks for Data 360."],["UAT sign-off","AEF RM lead, Head of Sales, Marketing or Compliance sign off per use case."],["PROD validation","Check-only validation against production with tests; AEF admin approves the release."],["Quick deploy + runbook","Quick deploy the validated package, run category 2 and 3 steps (data kits, agent activation, Slack, Marketing Cloud Next), smoke test, back-promote."]];
+const path=[["User story", "Release owner writes US-Annn in Copado with acceptance criteria, the agent, the topic and the business rule (for example UCA2-BR-01)."], ["Agent spec", "The agent's job, topics, actions and guardrails are agreed in a reviewed spec file (sf agent generate agent-spec, To Be Validated)."], ["Build in DEV", "Agent developer builds topics, instructions and actions in Agentforce Builder; data developer prepares grounding."], ["Retrieve to source", "Agent metadata, Flows, Apex and prompt templates are retrieved into the story's branch (types To Be Validated)."], ["Pull request", "PR into int with the spec, screenshots of the preview conversation and the story link."], ["CI checks", "GitHub Actions: Code Analyzer, check-only deploy to INT, Apex tests, agent test run."], ["Peer + Compliance review", "Reviewer checks logic, user-mode access and ownership checks; Compliance reviews instruction and guardrail wording."], ["Promote to INT", "Copado merges and deploys to INT; runbook activates the agent version there."], ["Testing Center gate", "Suite TS-0n in QA: at least 90% pass and every guardrail case passes (AD-19)."], ["QA testing", "Seeded Data 360 and knowledge; manual exploratory conversations; leakage tests for AG-02."], ["UAT sign-off", "RMs, operations, friendly advisors, Head of Sales and Compliance sign off per agent."], ["PROD validation", "Check-only validation against production with tests; AEF admin approves the release."], ["Quick deploy + activation", "Quick deploy, then runbook: agent user, channels (Lightning, Slack, Messaging), activate, smoke test, start monitoring, back-promote."]];
 let pSel=0;
 const drawPath=()=>{$('#pathnodes').innerHTML=path.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===pSel}"><b>Step ${i+1}</b>${p[0]}</button>`).join('');$('#pathdetail').innerHTML=`<h3 style="margin-top:0">Step ${pSel+1} · ${path[pSel][0]}</h3><p>${path[pSel][1]}</p><p><span class="t rec">Recommendation</span></p>`};
 $('#pathnodes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pSel=+b.dataset.i;drawPath();$('#pathnodes [data-i="'+pSel+'"]').focus()});drawPath();
 
 /* ---------- lifecycle, DoD, timeline, conflict, failure ---------- */
-const life=["Requirement captured in the BRD with its business rule","User story written with acceptance criteria","Story refined, estimated and assigned to a role","Component category set (metadata, extra steps, environment-specific, runtime data)","Feature branch created from int","Built in the developer's DEV sandbox","Unit tests written (Apex, Jest for LWC, Flow tests where used)","Committed with the story ID","Pull request opened","CI checks: scan, check-only deploy, tests","Peer review and approval","Promoted to INT; runbook steps run","Integration test in INT","Promoted to QA through the quality gate","QA test, including Testing Center and Data 360 checks","Promoted to UAT","AEF UAT sign-off","Production: check-only validation, approval, quick deploy, runbook","Smoke test, monitoring, back-promotion, story closed"];
+const life=["Requirement and business rule captured in the Agentforce BRD", "User story written with acceptance criteria and test utterances", "Agent spec updated and reviewed", "Component category set (metadata, extra steps, environment-specific, runtime data)", "Feature branch created from int", "Built in the developer's DEV sandbox (topics, instructions, actions, prompt templates)", "Apex unit tests written; ownership and user-mode checks asserted", "Testing Center cases added: should use, should not use, adversarial", "Committed with the story ID", "Pull request opened with preview conversation evidence", "CI checks: scan, check-only deploy, Apex tests, agent test run", "Peer review and Compliance review of wording", "Promoted to INT; agent version activated by runbook", "Promoted to QA; Testing Center gate passed (AD-19)", "QA with seeded Data 360 grounding and knowledge; leakage tests", "Promoted to UAT; RMs, operations and advisors try it", "AEF UAT and Compliance sign-off", "Production: validation, approval, quick deploy, agent user, channels, activation", "Smoke test, monitoring of escalations, credits and audit; back-promotion; story closed"];
 $('#life').innerHTML=life.map(l=>`<li>${l}</li>`).join('');
-const dod=["Acceptance criteria met and demonstrated","Code reviewed and approved by someone else","Apex at 85% or more per class (75% org minimum met); tests assert behaviour","No high-severity Code Analyzer issues","User-mode access enforced in Apex and agent actions (SEC-04)","Permission sets updated; no profile edits","Runbook written for every non-metadata step","Deployed to QA and passed QA tests","Agent changes passed the Testing Center suite","Release notes and user help updated","UAT sign-off recorded in the story"];
+const dod=["Acceptance criteria met and shown in a preview conversation", "Code and instructions reviewed by someone else; Compliance approved any guardrail wording", "Apex at 85% or more per class (75% org minimum met); tests assert ownership and user-mode access (SEC-04)", "No high-severity Code Analyzer issues", "Testing Center suite at least 90% pass, 100% of guardrail cases (AD-19)", "Agent actions never trust the conversation for identity; AG-02 re-checks ownership in Apex (SEC-11)", "No donor PII in prompts, Slack posts or test data", "Runbook written for activation, agent user, channels, knowledge and data kit steps", "Deployed to QA and passed QA tests with seeded grounding data", "Flex Credit estimate per conversation recorded (AD-20)", "Release notes, user help and UAT sign-off recorded in the story"];
 $('#dod').innerHTML=dod.map(d=>`<li>${d}</li>`).join('');
-const lanes=["Data 360 / data developer","Apex/Flow developer","Reviewer / release owner","AEF (RM lead, admin)"];
-const bars=[[0,1,2,"US-101 CRM streams INT-01/02 in DEV",""],[0,3,3,"US-102 ADV1 ruleset MR-1 to MR-3",""],[0,6,2,"Data kit build, INT deploy and run IR","a"],[0,8,2,"QA unification counts","g"],[0,10,2,"UAT support",""],[1,1,3,"US-104 enrichment target fields + permission set",""],[1,4,3,"US-104 related list and copy field enrichments",""],[1,7,2,"Review fixes",""],[1,9,1,"Fix UAT field","a"],[1,10,2,"Runbook steps in UAT",""],[2,1,1,"Sprint planning","b"],[2,2,4,"US-103 LWC UI-01 + Jest",""],[2,6,1,"Resolve conflict","a"],[2,7,2,"Promote INT → QA","b"],[2,9,1,"UAT promotion fails","a"],[2,10,1,"Promote UAT","b"],[2,11,1,"Review and demo","b"],[3,1,1,"Planning","b"],[3,5,1,"Gateway data access","g"],[3,10,2,"UAT: RM lead reviews 20 advisors","g"]];
+const lanes=["Data 360 / data developer", "Apex/Flow and agent developer", "Reviewer / release owner", "AEF (RM lead, Compliance, admin)"];
+const bars=[[0, 1, 2, "US-A103 data graph for unified advisor", ""], [0, 3, 3, "US-A103 PT-01 summary grounding", ""], [0, 6, 2, "Data kit to INT + QA seed data", "a"], [0, 8, 2, "QA grounding checks", "g"], [0, 10, 2, "UAT support", ""], [1, 1, 3, "US-A101 AG-01 + TP-01/02 instructions", ""], [1, 4, 3, "US-A104 TP-03 log call / create task", ""], [1, 7, 2, "Review fixes", ""], [1, 9, 1, "Fix UAT template field", "a"], [1, 10, 2, "Activation runbook in UAT", ""], [2, 1, 1, "Sprint planning", "b"], [2, 2, 4, "US-A105 TS-01 suite: 40 cases", ""], [2, 6, 1, "Resolve TP-03 conflict", "a"], [2, 7, 2, "Gate in QA, promote", "b"], [2, 9, 1, "UAT promotion fails", "a"], [2, 10, 1, "Promote UAT", "b"], [2, 11, 1, "Review and demo", "b"], [3, 1, 1, "Planning", "b"], [3, 6, 1, "Compliance wording", "g"], [3, 10, 2, "UAT: 5 RMs use AG-01", "g"]];
 let tl='<div></div>'+Array.from({length:11},(_,i)=>`<div class="h" style="grid-row:1;grid-column:${i+2}">Day ${i+1}</div>`).join('');
 lanes.forEach((l,r)=>{tl+=`<div class="ln" style="grid-row:${r+2};grid-column:1">${l}</div>`;for(let c=0;c<11;c++)tl+=`<div class="c" style="grid-row:${r+2};grid-column:${c+2}"></div>`});
 tl+=bars.map(b=>`<div class="bar ${b[4]}" style="grid-row:${b[0]+2};grid-column:${b[1]+1} / span ${b[2]}">${b[3]}</div>`).join('');
 $('#tl').innerHTML=tl;
-const cfA=[["","&lt;PermissionSet&gt;  &lt;!-- AEF RM permission set (example) --&gt;"],["m","&lt;&lt;&lt;&lt;&lt;&lt;&lt; int (from US-103)"],["o","    &lt;classAccesses&gt;&lt;apexClass&gt;[advisor header controller]&lt;/apexClass&gt;&lt;enabled&gt;true&lt;/enabled&gt;&lt;/classAccesses&gt;"],["m","======="],["th","    &lt;fieldPermissions&gt;&lt;field&gt;Contact.[priority score field]&lt;/field&gt;&lt;readable&gt;true&lt;/readable&gt;&lt;/fieldPermissions&gt;"],["m","&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/US-104"],["","&lt;/PermissionSet&gt;"]];
-const cfB=[["","&lt;PermissionSet&gt;  &lt;!-- AEF RM permission set (example) --&gt;"],["rs","    &lt;classAccesses&gt;&lt;apexClass&gt;[advisor header controller]&lt;/apexClass&gt;&lt;enabled&gt;true&lt;/enabled&gt;&lt;/classAccesses&gt;"],["rs","    &lt;fieldPermissions&gt;&lt;field&gt;Contact.[priority score field]&lt;/field&gt;&lt;readable&gt;true&lt;/readable&gt;&lt;/fieldPermissions&gt;"],["","&lt;/PermissionSet&gt;"]];
-let cfR=false;const drawCf=()=>{$('#cfView').innerHTML=(cfR?cfB:cfA).map(l=>`<div class="${l[0]}">${l[1]}</div>`).join('')+(cfR?'<div class="rs">  ✓ Both entries kept; markers removed. Validation re-run passes.</div>':'<div class="m">  ✗ Conflict: Git cannot decide which lines to keep.</div>');$('#cfBtn').setAttribute('aria-pressed',cfR);$('#cfBtn').textContent=cfR?'Show the conflict':'Show resolved version'};
+const cfA=[["", "&lt;GenAiPlugin&gt;  &lt;!-- TP-03 Follow-up Actions (example shape, TBV) --&gt;"], ["", "    &lt;genAiPluginInstructions&gt;&lt;description&gt;Use only the advisor in context.&lt;/description&gt;&lt;/genAiPluginInstructions&gt;"], ["m", "&lt;&lt;&lt;&lt;&lt;&lt;&lt; int (from US-A102)"], ["o", "    &lt;genAiPluginInstructions&gt;&lt;description&gt;Draft emails only; never send them.&lt;/description&gt;&lt;/genAiPluginInstructions&gt;"], ["m", "======="], ["th", "    &lt;genAiPluginInstructions&gt;&lt;description&gt;Always ask the user to confirm before logging a call or creating a task.&lt;/description&gt;&lt;/genAiPluginInstructions&gt;"], ["m", "&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/US-A104"], ["", "&lt;/GenAiPlugin&gt;"]];
+const cfB=[["", "&lt;GenAiPlugin&gt;  &lt;!-- TP-03 Follow-up Actions (example shape, TBV) --&gt;"], ["", "    &lt;genAiPluginInstructions&gt;&lt;description&gt;Use only the advisor in context.&lt;/description&gt;&lt;/genAiPluginInstructions&gt;"], ["rs", "    &lt;genAiPluginInstructions&gt;&lt;description&gt;Draft emails only; never send them.&lt;/description&gt;&lt;/genAiPluginInstructions&gt;"], ["rs", "    &lt;genAiPluginInstructions&gt;&lt;description&gt;Always ask the user to confirm before logging a call or creating a task.&lt;/description&gt;&lt;/genAiPluginInstructions&gt;"], ["", "&lt;/GenAiPlugin&gt;"]];
+let cfR=false;const drawCf=()=>{$('#cfView').innerHTML=(cfR?cfB:cfA).map(l=>`<div class="${l[0]}">${l[1]}</div>`).join('')+(cfR?'<div class="rs">  ✓ Both instructions kept; markers removed. TP-03 test cases re-run: 12 of 12 pass.</div>':'<div class="m">  ✗ Conflict: Git cannot decide which lines to keep.</div>');$('#cfBtn').setAttribute('aria-pressed',cfR);$('#cfBtn').textContent=cfR?'Show the conflict':'Show resolved version'};
 $('#cfBtn').addEventListener('click',()=>{cfR=!cfR;drawCf()});drawCf();
-const fail=["<b>Promotion QA → UAT starts.</b> Copado runs a check-only validation against UAT.","<b>Validation fails.</b> \"SCR-01 Advisor record page: field [priority score field] does not exist.\" The field was created by hand in QA during testing and never committed.","<b>Diagnose.</b> The reviewer compares QA with the Git branch and finds the field only in the org: drift from a manual change.","<b>Fix.</b> The Apex/Flow developer adds the field to US-104 in DEV, commits, and the PR checks pass.","<b>Re-validate and deploy.</b> UAT validation passes; deployment succeeds.","<b>Runbook.</b> The copy-field enrichment that writes into the field is configured in UAT after the field exists (category 2 step).","<b>Learn.</b> Add a weekly Copado org-compare of QA against Git; manual changes in shared sandboxes are not allowed."];
+const fail=["<b>Promotion QA → UAT starts.</b> Copado runs a check-only validation against UAT.", "<b>Validation fails.</b> \"PT-01 Advisor relationship summary: merge field Contact.[priority reasons field] does not exist.\" The field was added by hand in QA for testing and never committed.", "<b>Diagnose.</b> The reviewer compares QA with the Git branch and finds the field only in the org: drift from a manual change.", "<b>Fix.</b> The data developer adds the field to US-A103 in DEV, commits, and the PR checks pass.", "<b>Re-validate and deploy.</b> UAT validation passes and the deployment succeeds.", "<b>Second gate.</b> The runbook configures the copy-field enrichment that fills the field, activates AG-01 in UAT and runs TS-01: 38 of 40 cases pass (95%), all guardrail cases pass. UAT can start.", "<b>Learn.</b> Prompt templates fail on missing fields, so the PR checklist now asks: does every merge field exist in Git? Add a weekly Copado org compare of QA against Git."];
 $('#fail').innerHTML=fail.map(f=>`<li>${f}</li>`).join('');
 
 /* ---------- Copado-style workspace ---------- */
 const ENV=['DEV','INT','QA','UAT','PROD'];
 const SEED=()=>({stories:[
-{id:'US-101',t:'CRM connector streams for Sales and Service (INT-01, INT-02)',uc:'UC-01',role:'Data 360 developer',env:'UAT',st:'Committed',rel:'R1',cmp:['Data kit: Sales and Service streams','Data kit: DMO mappings']},
-{id:'US-102',t:'Advisor identity ruleset ADV1 with MR-1 to MR-3',uc:'UC-01',role:'Data 360 developer',env:'QA',st:'Committed',rel:'R1',cmp:['Data kit: ADV1 ruleset','Runbook: run identity resolution']},
-{id:'US-103',t:'Advisor 360 summary header LWC (UI-01)',uc:'UC-01',role:'Reviewer',env:'INT',st:'Committed',rel:'R1',cmp:['LWC advisor360Header','Apex header controller + test','Flexipage SCR-01']},
-{id:'US-104',t:'Related list and copy field enrichments (UI-02, UI-03)',uc:'UC-01',role:'Apex/Flow developer',env:'DEV',st:'Committed',rel:'R1',cmp:['Contact enrichment target fields','RM permission set','Runbook: enrichments']},
-{id:'US-201',t:'Priority score insight CI-05 with three reasons',uc:'UC-02',role:'Data 360 developer',env:'DEV',st:'In progress',rel:'R2',cmp:['Data kit: CI-01 to CI-05','Apex priority service + test']},
-{id:'US-202',t:'Snowflake query federation for fund aggregates (INT-05)',uc:'UC-02',role:'Data 360 developer',env:'DEV',st:'Draft',rel:'R2',cmp:['Runbook: Snowflake connection per org','Data kit: federated DLOs']},
-{id:'US-203',t:'NBA work list on RM Home (UI-05, SCR-03)',uc:'UC-02',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R2',cmp:['Flexipage SCR-03','List views']},
-{id:'US-301',t:'Gateway activity streaming insight SI-01 and data action DA-01',uc:'UC-03',role:'Data 360 developer',env:'DEV',st:'Draft',rel:'R4',cmp:['Data kit: SI-01','Runbook: data action target']},
-{id:'US-302',t:'Stalled application Flow: task + Slack alert (UC3-BR-02)',uc:'UC-03',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R4',cmp:['Platform event Flow','Slack Flow action','Runbook: Slack channel ID']},
-{id:'US-401',t:'Advisor Relationship Assistant topics + AF-03 status Flow',uc:'UC-04',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R3',cmp:['Agent topics','Flow AF-03 (user mode)']},
-{id:'US-402',t:'Prompt templates AF-01 summary and AF-04 draft email',uc:'UC-04',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R3',cmp:['Prompt templates']},
-{id:'US-403',t:'Testing Center suite for agent refusals (UC4-BR-02)',uc:'UC-04',role:'Reviewer',env:'DEV',st:'Draft',rel:'R3',cmp:['Test definitions','Runbook: activate agent']},
-{id:'US-501',t:'Segments SEG-01 to SEG-04 with consent filter',uc:'UC-05',role:'Data 360 developer',env:'DEV',st:'Draft',rel:'R5',cmp:['Data kit: segments','Runbook: publish schedule']},
-{id:'US-502',t:'Marketing Cloud Next journey: stalled application assist',uc:'UC-05',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R5',cmp:['Runbook: journey setup','RM notification Flow']}],
-commits:[{id:'a41c9e2',us:'US-101',m:'US-101 sales and service streams in data kit',role:'Data 360 developer'},{id:'7be03d1',us:'US-102',m:'US-102 ADV1 match rules MR-1 to MR-3',role:'Data 360 developer'},{id:'c90f5aa',us:'US-103',m:'US-103 advisor 360 header with Jest tests',role:'Reviewer'},{id:'1d7e2b4',us:'US-104',m:'US-104 enrichment target fields and RM permission set',role:'Apex/Flow developer'}],
-promos:[],deps:[{id:'D-031',to:'UAT',us:['US-101'],ok:true,msg:'Deployed; data kit components activated by runbook'},{id:'D-032',to:'QA',us:['US-102'],ok:true,msg:'Deployed; identity resolution run: 1,240 source contacts → 1,012 unified (example)'},{id:'D-033',to:'INT',us:['US-103'],ok:true,msg:'Deployed with 41 Apex tests passing'}],
-releases:[{id:'R1',name:'Slice 1 · UC-01 Advisor 360',st:'In UAT'},{id:'R2',name:'Slice 2 · UC-02 scoring + Snowflake',st:'Planned'},{id:'R3',name:'Slice 3 · UC-04 assistant',st:'Planned'},{id:'R4',name:'Slice 4 · UC-03 alerts + Slack',st:'Planned'},{id:'R5',name:'Slice 5 · UC-05 Marketing Cloud Next',st:'Planned'}],
-act:['Release owner opened R1 · Slice 1','Data 360 developer deployed US-101 to UAT','Reviewer merged US-103 into int'],
-pipe:null,mode:'ok',tab:'dash',sel:'US-104',src:'DEV'});
+{id:"US-A101",t:"AG-01 agent with TP-01 Advisor Insights and TP-02 Applications & Funds",uc:"UC-A1",role:"Apex/Flow and agent developer",env:"UAT",st:"Committed",rel:"RA1",cmp:["Agent metadata: AG-01, planner, TP-01, TP-02 (types TBV)", "Flows AFA-02, AFA-04, AFA-05 (user mode)"]},
+{id:"US-A102",t:"TP-03 draft-only rule and PT-03 follow-up email draft",uc:"UC-A1",role:"Apex/Flow and agent developer",env:"QA",st:"Committed",rel:"RA1",cmp:["Topic instructions TP-03", "Prompt template PT-03"]},
+{id:"US-A103",t:"Data graph grounding and PT-01 relationship summary",uc:"UC-A1",role:"Data 360 developer",env:"INT",st:"Committed",rel:"RA1",cmp:["Data kit: unified advisor data graph", "Prompt template PT-01", "Runbook: activate data graph"]},
+{id:"US-A104",t:"TP-03 log call and create task with confirmation",uc:"UC-A1",role:"Apex/Flow and agent developer",env:"DEV",st:"Committed",rel:"RA1",cmp:["Flows AFA-07, AFA-08", "Agent action definitions (TBV)", "RM permission set"]},
+{id:"US-A105",t:"Testing Center suite TS-01 for AG-01 (40 cases)",uc:"UC-A1",role:"Reviewer",env:"DEV",st:"In progress",rel:"RA1",cmp:["Agent test definition TS-01 (type TBV)", "Runbook: run suite in QA and UAT"]},
+{id:"US-A201",t:"AG-02 agent user and least-privilege permission set (SEC-11)",uc:"UC-A2",role:"Reviewer",env:"DEV",st:"Draft",rel:"RA3",cmp:["Permission set AG-02 agent user", "Runbook: create agent user per org"]},
+{id:"US-A202",t:"AFS-01/AFS-02 Apex actions with ownership check",uc:"UC-A2",role:"Apex/Flow and agent developer",env:"DEV",st:"Draft",rel:"RA3",cmp:["Apex GatewayApplicationStatusAction + test", "Agent action definitions (TBV)"]},
+{id:"US-A203",t:"Program knowledge KN-01..KN-05 and retriever",uc:"UC-A2",role:"Data 360 developer",env:"DEV",st:"Draft",rel:"RA3",cmp:["Runbook: publish knowledge", "Data kit: retriever (TBV)"]},
+{id:"US-A204",t:"Messaging on Partner Gateway and AFS-07 handoff",uc:"UC-A2",role:"Apex/Flow and agent developer",env:"DEV",st:"Draft",rel:"RA3",cmp:["Runbook: Messaging deployment (TBV)", "Omni-Channel queue", "Runbook: publish site"]},
+{id:"US-A301",t:"AFO-04 stalled queue Flow on DA-01 signal",uc:"UC-A3",role:"Data 360 developer",env:"DEV",st:"Draft",rel:"RA2",cmp:["Flow AFO-04", "Runbook: DA-01 target per org"]},
+{id:"US-A302",t:"PT-05 checklist summary and PT-06 document issue classifier",uc:"UC-A3",role:"Apex/Flow and agent developer",env:"DEV",st:"Draft",rel:"RA2",cmp:["Prompt templates PT-05, PT-06"]},
+{id:"US-A303",t:"AFO-06 Slack swarm post without donor PII",uc:"UC-A3",role:"Apex/Flow and agent developer",env:"DEV",st:"Draft",rel:"RA2",cmp:["Flow AFO-06 with Slack action", "Runbook: Slack channel ID"]},
+{id:"US-A401",t:"AFE-03 consent and journey-conflict check",uc:"UC-A4",role:"Data 360 developer",env:"DEV",st:"Draft",rel:"RA5",cmp:["Flow AFE-03", "Data kit: SEG-01/03 enrichment"]},
+{id:"US-A402",t:"PT-07 outreach draft and RM approval queue",uc:"UC-A4",role:"Apex/Flow and agent developer",env:"DEV",st:"Draft",rel:"RA5",cmp:["Prompt template PT-07", "Approval queue page"]},
+{id:"US-A501",t:"AFM-01/AFM-02 team performance and at-risk Flows",uc:"UC-A5",role:"Apex/Flow and agent developer",env:"DEV",st:"Draft",rel:"RA4",cmp:["Flows AFM-01, AFM-02"]},
+{id:"US-A502",t:"PT-08 coaching brief, private to manager and RM",uc:"UC-A5",role:"Apex/Flow and agent developer",env:"DEV",st:"Draft",rel:"RA4",cmp:["Prompt template PT-08", "Sharing check Flow"]}],
+commits:[{id:'a41c9e2',us:'US-A101',m:'US-A101 AG-01 topics TP-01 and TP-02 with status Flows',role:'Apex/Flow and agent developer'},{id:'7be03d1',us:'US-A102',m:'US-A102 TP-03 draft-only rule and PT-03',role:'Apex/Flow and agent developer'},{id:'c90f5aa',us:'US-A103',m:'US-A103 data graph grounding and PT-01',role:'Data 360 developer'},{id:'1d7e2b4',us:'US-A104',m:'US-A104 log call and create task with confirmation',role:'Apex/Flow and agent developer'}],
+promos:[],deps:[{id:'D-031',to:'UAT',us:['US-A101'],ok:true,msg:'Deployed; AG-01 version activated by runbook; TS-01 smoke cases pass'},{id:'D-032',to:'QA',us:['US-A102'],ok:true,msg:'Deployed; TS-01 suite 38/40 pass (95%), guardrails 12/12'},{id:'D-033',to:'INT',us:['US-A103'],ok:true,msg:'Deployed; data kit activated, data graph refreshed'}],
+releases:[{id:'RA1',name:'Slice A1 · AG-01 Advisor Relationship Assistant',st:'In UAT'},{id:'RA2',name:'Slice A2 · AG-03 Application Operations Agent',st:'Planned'},{id:'RA3',name:'Slice A3 · AG-02 Partner Gateway Service Agent',st:'Planned'},{id:'RA4',name:'Slice A4 · AG-05 Sales Manager Coach',st:'Planned'},{id:'RA5',name:'Slice A5 · AG-04 Advisor Engagement Agent',st:'Planned'}],
+act:['Release owner opened RA1 · Slice A1','Apex/Flow and agent developer deployed US-A101 to UAT','Data 360 developer merged US-A103 into int'],
+pipe:null,mode:'ok',tab:'dash',sel:'US-A104',src:'DEV'});
 let W=SEED();let pTimer=null;
 const tabs=[['dash','Dashboard'],['stories','User Stories'],['repo','GitHub repository'],['commit','Commit Changes'],['promo','Promotions'],['pipe','CI/CD Pipeline'],['deps','Deployments'],['rels','Releases'],['act','Developer Activity']];
-const P=['Source retrieved','Static analysis','Merge to promotion branch','Check-only validation','Apex tests + coverage','Quality gate','Approval','Deploy','Post-deploy runbook'];
+const P=["Source retrieved", "Static analysis", "Merge to promotion branch", "Check-only validation", "Apex tests + coverage", "Agent test suite (Testing Center)", "Quality gate", "Approval", "Deploy + activation runbook"];
 const pill=s=>`<span class="pill ${/fail|Fail/.test(s)?'ko':/Committed|Released|Deployed|ok|Passed/.test(s)?'ok':/run|Running|In UAT|In progress/.test(s)?'run':'wait'}">${s}</span>`;
 const S=id=>W.stories.find(s=>s.id===id);
 const log=m=>W.act.unshift(m);
@@ -816,20 +874,20 @@ const views={
 dash:()=>{const c=ENV.map(e=>W.stories.filter(s=>s.env===e&&s.st!=='Draft').length);const mx=Math.max(1,...c);const last=W.deps[W.deps.length-1];return `<div class="kpis"><div><b>${W.stories.length}</b><span>User stories</span></div><div><b>${W.stories.filter(s=>s.st==='Committed').length}</b><span>Committed</span></div><div><b>${W.deps.filter(d=>d.ok).length}/${W.deps.length}</b><span>Deployments succeeded</span></div><div><b>${W.stories.filter(s=>s.env==='PROD').length}</b><span>In production</span></div></div><h4>Committed stories by environment</h4><div class="bars">${ENV.map((e,i)=>`<div><span>${e}</span><i style="width:${c[i]/mx*100}%"></i><b>${c[i]}</b></div>`).join('')}</div><p>Last deployment: <b>${last.id}</b> to ${last.to} ${pill(last.ok?'Deployed':'Failed')}</p><p><button class="btn sm" data-go="commit">Commit a story</button> <button class="btn sm" data-go="promo">Create a promotion</button></p>`},
 stories:()=>`<div class="tbl"><table class="stack"><thead><tr><th>Story</th><th>Title</th><th>Use case</th><th>Owner role</th><th>Status</th><th>Env</th><th>Release</th></tr></thead><tbody>${W.stories.map(s=>`<tr><td><button class="btn sm" data-pick="${s.id}">${s.id}</button></td><td>${s.t}</td><td>${s.uc}</td><td>${s.role}</td><td>${pill(s.st)}</td><td>${s.env}</td><td>${s.rel}</td></tr>`).join('')}</tbody></table></div><p style="color:var(--mut)">Pick a story to open it in Commit Changes.</p>`,
 repo:()=>{const br=['main','uat','qa','int'].map(b=>{const e={main:'PROD',uat:'UAT',qa:'QA',int:'INT'}[b];const n=W.stories.filter(s=>ENV.indexOf(s.env)>=ENV.indexOf(e)&&s.st==='Committed').map(s=>s.id);return `<tr><td><code>${b}</code></td><td>${e}</td><td>${n.join(', ')||'—'}</td></tr>`}).join('');const fb=W.stories.filter(s=>s.st==='Committed').map(s=>`<li><code>feature/${s.id}</code></li>`).join('');return `<p><b>aef-salesforce</b> <span class="t ex">Example</span> repository</p><div class="tbl"><table class="stack"><thead><tr><th>Branch</th><th>Environment</th><th>Stories included</th></tr></thead><tbody>${br}</tbody></table></div><h4>Feature branches</h4><ul>${fb}</ul><h4>Recent commits</h4><div class="tbl"><table class="stack"><thead><tr><th>SHA</th><th>Message</th><th>By role</th></tr></thead><tbody>${W.commits.slice().reverse().map(c=>`<tr><td><code>${c.id}</code></td><td>${c.m}</td><td>${c.role}</td></tr>`).join('')}</tbody></table></div><p style="color:var(--mut)">Protected: main, uat, qa, int (pull request + 1 approval + checks).</p>`},
-commit:()=>{const s=S(W.sel);return `<label for="wsStory"><b>User story</b></label><br><select id="wsStory" class="search">${W.stories.filter(x=>x.env==='DEV').map(x=>`<option value="${x.id}" ${x.id===W.sel?'selected':''}>${x.id} · ${x.t}</option>`).join('')}</select>${s&&s.env==='DEV'?`<h4>Changed components in the DEV sandbox</h4>${s.cmp.map((c,i)=>`<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" class="cc" checked id="cc${i}"> ${c} ${/Runbook|Data kit/.test(c)?'<span class="pill wait">needs extra steps</span>':'<span class="pill">metadata</span>'}</label>`).join('')}<p><label for="wsMsg"><b>Commit message</b></label><br><input id="wsMsg" class="search" value="${s.id} ${s.t.toLowerCase().slice(0,40)}"></p><button class="btn pri" id="wsCommit">Commit to feature/${s.id}</button> <span>${pill(s.st)}</span>`:'<p>This story is no longer in DEV. Choose a DEV story.</p>'}`},
+commit:()=>{const s=S(W.sel);return `<label for="wsStory"><b>User story</b></label><br><select id="wsStory" class="search">${W.stories.filter(x=>x.env==='DEV').map(x=>`<option value="${x.id}" ${x.id===W.sel?'selected':''}>${x.id} · ${x.t}</option>`).join('')}</select>${s&&s.env==='DEV'?`<h4>Changed components in the DEV sandbox</h4>${s.cmp.map((c,i)=>`<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" class="cc" checked id="cc${i}"> ${c} ${/Runbook|Data kit|TBV/.test(c)?'<span class="pill wait">needs extra steps</span>':'<span class="pill">metadata</span>'}</label>`).join('')}<p><label for="wsMsg"><b>Commit message</b></label><br><input id="wsMsg" class="search" value="${s.id} ${s.t.toLowerCase().slice(0,40)}"></p><button class="btn pri" id="wsCommit">Commit to feature/${s.id}</button> <span>${pill(s.st)}</span>`:'<p>This story is no longer in DEV. Choose a DEV story.</p>'}`},
 promo:()=>{const src=W.src;const nx=ENV[ENV.indexOf(src)+1];const list=W.stories.filter(s=>s.env===src&&s.st==='Committed');return `<p>Promotions move committed stories one environment up. UAT → PROD goes through <b>Releases</b>.</p><label for="wsSrc"><b>From environment</b></label><br><select id="wsSrc" class="search">${['DEV','INT','QA'].map(e=>`<option ${e===src?'selected':''}>${e}</option>`).join('')}</select><h4>Stories ready in ${src} → ${nx}</h4>${list.length?list.map(s=>`<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" class="pp" value="${s.id}" checked> ${s.id} · ${s.t}</label>`).join('')+`<button class="btn pri" id="wsPromote">Create promotion to ${nx}</button>`:'<p>No committed stories here. Commit one in Commit Changes.</p>'}<h4>Promotion history</h4>${W.promos.length?`<div class="tbl"><table class="stack"><thead><tr><th>Promotion</th><th>Route</th><th>Stories</th><th>Status</th></tr></thead><tbody>${W.promos.slice().reverse().map(p=>`<tr><td>${p.id}</td><td>${p.from} → ${p.to}</td><td>${p.us.join(', ')}</td><td>${pill(p.st)}</td></tr>`).join('')}</tbody></table></div>`:'<p>None yet.</p>'}`},
 pipe:()=>{const p=W.pipe;return `<p>Outcome to simulate: <button class="btn sm" id="pmOk" aria-pressed="${W.mode==='ok'}">Success</button> <button class="btn sm" id="pmKo" aria-pressed="${W.mode==='ko'}">Failure</button></p>${p?`<p><b>${p.id}</b> · ${p.from} → ${p.to} · ${p.us.join(', ')} ${pill(p.st)}</p>`:'<p>No promotion queued. Create one in Promotions.</p>'}<div class="pipe" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${P.map((x,i)=>`<div class="${p?(p.c[i]||''):''}"><b>${i+1} · ${x}</b><small>${p&&p.n[i]?p.n[i]:''}</small></div>`).join('')}</div>${p&&(p.st==='Queued'||p.st==='Failed')?`<button class="btn pri" id="wsRunPipe">${p.st==='Failed'?'Fix and re-run':'Run pipeline'}</button>`:''}`},
 deps:()=>`<div class="tbl"><table class="stack"><thead><tr><th>Deployment</th><th>Target</th><th>Stories</th><th>Result</th><th>Detail</th></tr></thead><tbody>${W.deps.slice().reverse().map(d=>`<tr><td>${d.id}</td><td>${d.to}</td><td>${d.us.join(', ')}</td><td>${pill(d.ok?'Deployed':'Failed')}</td><td>${d.msg}</td></tr>`).join('')}</tbody></table></div>`,
-rels:()=>{const u=W.stories.filter(s=>s.env==='UAT'&&s.st==='Committed');return `<div class="tbl"><table class="stack"><thead><tr><th>Release</th><th>Scope</th><th>Status</th><th>Stories</th></tr></thead><tbody>${W.releases.map(r=>`<tr><td>${r.id}</td><td>${r.name}</td><td>${pill(r.st)}</td><td>${W.stories.filter(s=>s.rel===r.id).map(s=>s.id+' ('+s.env+')').join(', ')}</td></tr>`).join('')}</tbody></table></div><h4>Release candidate in UAT</h4>${u.length?`<p>${u.map(s=>s.id).join(', ')}</p><ol class="steps"><li>Check-only validation against PROD with RunLocalTests</li><li>AEF admin approves</li><li>Quick deploy of the validated package</li><li>Runbook: data kit deploy and activation, enrichments</li><li>Smoke test and back-promotion</li></ol><button class="btn pri" id="wsRelease">Approve and release to PROD</button>`:'<p>No stories in UAT. Promote stories up from QA first.</p>'}`},
+rels:()=>{const u=W.stories.filter(s=>s.env==='UAT'&&s.st==='Committed');return `<div class="tbl"><table class="stack"><thead><tr><th>Release</th><th>Scope</th><th>Status</th><th>Stories</th></tr></thead><tbody>${W.releases.map(r=>`<tr><td>${r.id}</td><td>${r.name}</td><td>${pill(r.st)}</td><td>${W.stories.filter(s=>s.rel===r.id).map(s=>s.id+' ('+s.env+')').join(', ')}</td></tr>`).join('')}</tbody></table></div><h4>Release candidate in UAT</h4>${u.length?`<p>${u.map(s=>s.id).join(', ')}</p><ol class="steps"><li>Check-only validation against PROD with RunLocalTests</li><li>AEF admin approves</li><li>Quick deploy of the validated package</li><li>Runbook: agent user, channels (Lightning, Slack, Messaging), data kit, activate the agent version</li><li>Run smoke cases from the Testing Center suite in production</li><li>Smoke test and back-promotion</li></ol><button class="btn pri" id="wsRelease">Approve and release to PROD</button>`:'<p>No stories in UAT. Promote stories up from QA first.</p>'}`},
 act:()=>`<ul>${W.act.map(a=>`<li>${a}</li>`).join('')}</ul>`};
 const drawWs=()=>{$('#wsTabs').innerHTML=tabs.map(t=>`<button role="tab" id="tab-${t[0]}" aria-selected="${t[0]===W.tab}" data-tab="${t[0]}" tabindex="${t[0]===W.tab?0:-1}">${t[1]}</button>`).join('');$('#wsBody').setAttribute('aria-labelledby','tab-'+W.tab);$('#wsBody').innerHTML=views[W.tab]()};
 const go=t=>{W.tab=t;drawWs()};
 $('#wsTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)});
 $('#wsTabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=tabs.findIndex(t=>t[0]===W.tab);const n=(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length;go(tabs[n][0]);$('#tab-'+tabs[n][0]).focus()});
-const runPipe=()=>{const p=W.pipe;if(!p||pTimer)return;const fixing=p.st==='Failed';if(fixing){W.mode='ok';log('Apex/Flow developer added missing test assertions; coverage now 88%')}p.st='Running';p.c=[];p.n=[];let i=0;const fail=W.mode==='ko';
-const tick=()=>{if(i>0){p.c[i-1]=(fail&&i-1===4)?'ko':'ok';p.n[i-1]=(fail&&i-1===4)?'71% coverage, below the 75% gate':(i-1===4?'52 passed · 88%':i-1===6?(p.to==='INT'?'Reviewer approved PR':'Release owner approved'):i-1===8?'data kit + enrichments steps done':'passed')}
-if(fail&&i===5){for(let k=5;k<P.length;k++)p.c[k]='skip';p.st='Failed';W.deps.push({id:'D-0'+(34+W.deps.length-3),to:p.to,us:p.us,ok:false,msg:'Quality gate failed: Apex coverage 71% (gate 75%)'});log(`Pipeline ${p.id} failed at Apex tests (${p.us.join(', ')})`);pTimer=null;drawWs();toast('Pipeline failed at Apex tests');return}
-if(i<P.length){p.c[i]='run';i++;drawWs();pTimer=setTimeout(tick,reduce?0:450)}else{p.st='Deployed';p.us.forEach(id=>S(id).env=p.to);W.deps.push({id:'D-0'+(34+W.deps.length-3),to:p.to,us:p.us,ok:true,msg:'Deployed; runbook steps recorded'});log(`Deployed ${p.us.join(', ')} to ${p.to}`);pTimer=null;drawWs();toast('Deployed to '+p.to)}};tick()};
+const runPipe=()=>{const p=W.pipe;if(!p||pTimer)return;const fixing=p.st==='Failed';if(fixing){W.mode='ok';log('Agent developer tightened TP-05 instructions and added an ownership guardrail; suite pass rate now 96%')}p.st='Running';p.c=[];p.n=[];let i=0;const fail=W.mode==='ko';
+const tick=()=>{if(i>0){p.c[i-1]=(fail&&i-1===5)?'ko':'ok';p.n[i-1]=(fail&&i-1===5)?'84% pass, below the 90% gate; 2 guardrail cases failed':(i-1===4?'46 passed · 89%':i-1===5?'TS suite 96% pass · guardrails 100%':i-1===7?(p.to==='INT'?'Reviewer approved PR':'Release owner + Compliance approved'):i-1===8?'agent activated · smoke tests pass':'passed')}
+if(fail&&i===6){for(let k=6;k<P.length;k++)p.c[k]='skip';p.st='Failed';W.deps.push({id:'D-0'+(34+W.deps.length-3),to:p.to,us:p.us,ok:false,msg:'Agent test gate failed: 84% pass (gate 90%); AG-02 answered about another advisor\'s application in 2 adversarial cases'});log(`Pipeline ${p.id} failed at the agent test suite (${p.us.join(', ')})`);pTimer=null;drawWs();toast('Pipeline failed at the agent test suite');return}
+if(i<P.length){p.c[i]='run';i++;drawWs();pTimer=setTimeout(tick,reduce?0:450)}else{p.st='Deployed';p.us.forEach(id=>S(id).env=p.to);W.deps.push({id:'D-0'+(34+W.deps.length-3),to:p.to,us:p.us,ok:true,msg:'Deployed; agent version activated and smoke-tested by runbook'});log(`Deployed ${p.us.join(', ')} to ${p.to}`);pTimer=null;drawWs();toast('Deployed to '+p.to)}};tick()};
 $('#wsBody').addEventListener('click',e=>{const t=e.target;
 if(t.dataset.go)go(t.dataset.go);
 if(t.dataset.pick){W.sel=t.dataset.pick;if(S(W.sel).env!=='DEV')toast(W.sel+' is in '+S(W.sel).env+'; Commit Changes works on DEV stories');go('commit')}
@@ -837,27 +895,27 @@ if(t.id==='wsCommit'){const s=S(W.sel);const n=$$('.cc').filter(c=>c.checked).le
 if(t.id==='wsPromote'){const us=$$('.pp').filter(c=>c.checked).map(c=>c.value);if(!us.length){toast('Select at least one story');return}const nx=ENV[ENV.indexOf(W.src)+1];const p={id:'P-'+String(W.promos.length+1).padStart(3,'0'),from:W.src,to:nx,us,st:'Queued',c:[],n:[]};W.promos.push(p);W.pipe=p;log(`Release owner created promotion ${p.id} ${W.src} → ${nx}`);go('pipe')}
 if(t.id==='pmOk'){W.mode='ok';drawWs()}if(t.id==='pmKo'){W.mode='ko';drawWs()}
 if(t.id==='wsRunPipe')runPipe();
-if(t.id==='wsRelease'){const u=W.stories.filter(s=>s.env==='UAT'&&s.st==='Committed');u.forEach(s=>{s.env='PROD'});const rs=[...new Set(u.map(s=>s.rel))];W.releases.forEach(r=>{if(rs.includes(r.id))r.st='Released'});W.deps.push({id:'D-0'+(34+W.deps.length-3),to:'PROD',us:u.map(s=>s.id),ok:true,msg:'Validated with RunLocalTests, approved, quick deployed; runbook complete; back-promoted'});log(`Release ${rs.join(', ')} deployed to PROD (${u.map(s=>s.id).join(', ')})`);toast('Released to production');drawWs()}
+if(t.id==='wsRelease'){const u=W.stories.filter(s=>s.env==='UAT'&&s.st==='Committed');u.forEach(s=>{s.env='PROD'});const rs=[...new Set(u.map(s=>s.rel))];W.releases.forEach(r=>{if(rs.includes(r.id))r.st='Released'});W.deps.push({id:'D-0'+(34+W.deps.length-3),to:'PROD',us:u.map(s=>s.id),ok:true,msg:'Validated with RunLocalTests, approved, quick deployed; agent activated; smoke cases pass; back-promoted'});log(`Release ${rs.join(', ')} deployed to PROD (${u.map(s=>s.id).join(', ')})`);toast('Released to production');drawWs()}
 });
 $('#wsBody').addEventListener('change',e=>{if(e.target.id==='wsStory'){W.sel=e.target.value;drawWs()}if(e.target.id==='wsSrc'){W.src=e.target.value;drawWs()}});
 $('#wsReset').addEventListener('click',()=>{clearTimeout(pTimer);pTimer=null;W=SEED();drawWs();toast('Workspace reset')});
 drawWs();
 
 /* ---------- glossary ---------- */
-const GL=[["Activation (Data 360)","Sending a published segment to a target such as Marketing Cloud Next."],["Agent user","The Salesforce user an agent runs as; its permissions limit what the agent can do."],["Agentforce","Salesforce's platform for AI agents built from topics and actions."],["Apex","Salesforce's server-side programming language."],["Apex test","Code that checks Apex behaviour; required for production deployment."],["Back-promotion","Bringing changes from a higher environment down to lower ones."],["Branch","A separate line of work in Git."],["Branch protection","GitHub rules that stop direct or unreviewed changes to a branch."],["Calculated insight","A Data 360 metric computed with SQL on a schedule, such as CI-05 priority score."],["Check-only deployment","A validation that compiles and tests a deployment without saving changes."],["CI (Continuous Integration)","Automatically testing every change when it is proposed."],["CD (Continuous Delivery)","Keeping every change ready to release, with a human approving production."],["Continuous Deployment","Releasing every passing change automatically; not used for AEF."],["Code coverage","Share of Apex lines run by tests; 75% org-wide minimum for production."],["Code Analyzer","Salesforce tool for static analysis of Apex, LWC and Flows."],["Commit","A saved snapshot of changes in Git with a message."],["Conflict","When two branches change the same lines and Git cannot merge them alone."],["Copado","A Salesforce-native DevOps and release management platform."],["Copado-style","Our simulation of Copado's flow; not the Copado product."],["Credential (Copado)","Copado's authenticated connection to an org."],["Data kit","A Data 360 package of configuration (streams, mappings, insights, segments) moved between orgs."],["Data space","A Data 360 partition of data and configuration; AEF starts with the default one (AD-12)."],["Data stream","A Data 360 feed of data from a source such as Sales Cloud."],["Deployment","Moving metadata into an org."],["DEV sandbox","A developer's own sandbox for building a story."],["DevOps","A way of working that joins building and releasing changes."],["DevOps Center","Salesforce's own free DevOps tool; an alternative to Copado."],["Diff","The exact line changes between two versions."],["DMO","Data Model Object in Data 360; the harmonised shape of data."],["Environment","One org in the pipeline: DEV, INT, QA, UAT or PROD."],["Environment variable","A value that differs per org, such as a Slack channel ID."],["Feature branch","A branch for one user story, such as feature/US-103."],["Flow","Salesforce's declarative automation tool."],["GitHub","A website that hosts Git repositories and adds reviews and automation."],["GitHub Actions","GitHub's automation for running checks on pull requests."],["Git","Version control software that records changes."],["Identity resolution","Data 360 matching that links source records into one unified profile."],["INT","The integration sandbox where everyone's work meets."],["LWC","Lightning Web Component, a custom UI component."],["Merge","Combining one branch into another."],["Metadata","The configuration and code that define an org, as opposed to records."],["Named Credential","Secure, environment-specific connection settings for callouts."],["Pipeline","The ordered path of environments a change moves through."],["Promotion","Moving stories from one environment to the next in Copado."],["Prompt template","A reusable instruction for generative AI, grounded with Salesforce data."],["Pull request","A request to merge a branch, with review and checks."],["QA","The sandbox for functional testing."],["Quality gate","An automatic check that must pass before promotion."],["Quick deploy","Releasing a recently validated deployment without re-running tests."],["Release","A set of stories deployed to production together."],["Repository","A project and its full history in Git."],["Runbook","Numbered manual steps for what does not deploy as metadata."],["Sandbox","A copy of a Salesforce org for building or testing."],["Salesforce CLI","Command-line tool (sf) to retrieve, deploy and test metadata."],["Testing Center","Agentforce tool for running batches of test utterances against an agent."],["UAT","User Acceptance Testing sandbox where AEF signs off."],["User story","A small, testable piece of work with acceptance criteria."]];
+const GL=[["Agent", "An AI assistant in Salesforce that reasons over a user's request and uses topics and actions to answer or act."], ["Agent action", "A tool an agent can call: a Flow, Apex invocable method, prompt template or standard action."], ["Agent activation", "Switching an agent version on in an org after deployment; done per org by runbook."], ["Agent Script", "Salesforce's language for building agents in Agentforce Builder, useful for deterministic steps."], ["Agent user", "The Salesforce user a service agent runs as; its permissions limit what the agent can see and do. AG-02 uses a least-privilege one."], ["Agentforce", "Salesforce's platform for AI agents built from topics (subagents), instructions and actions."], ["Agentforce Builder", "Where agents are built and tested, inside Agentforce Studio."], ["Agentforce DX", "Developer tooling (sf agent commands and agent metadata) to manage agents as source. Details To Be Validated per version."], ["Apex", "Salesforce's server-side programming language."], ["Apex test", "Code that checks Apex behaviour; required for production deployment."], ["Atlas Reasoning Engine", "The Agentforce engine that plans which topics and actions to use."], ["Back-promotion", "Bringing changes from a higher environment down to lower ones."], ["Branch", "A separate line of work in Git."], ["Branch protection", "GitHub rules that stop direct or unreviewed changes to a branch."], ["CD (Continuous Delivery)", "Keeping every change ready to release, with a human approving production."], ["Check-only deployment", "A validation that compiles and tests a deployment without saving changes."], ["CI (Continuous Integration)", "Automatically testing every change when it is proposed."], ["Code Analyzer", "Salesforce tool for static analysis of Apex, LWC and Flows."], ["Code coverage", "Share of Apex lines run by tests; 75% org-wide minimum for production."], ["Commit", "A saved snapshot of changes in Git with a message."], ["Conflict", "When two branches change the same lines and Git cannot merge them alone."], ["Copado", "A Salesforce-native DevOps and release management platform."], ["Copado-style", "Our simulation of Copado's flow; not the Copado product."], ["Credential (Copado)", "Copado's authenticated connection to an org."], ["Data graph", "A Data 360 structure that pre-joins a unified profile with related data for fast grounding."], ["Data kit", "A Data 360 package of configuration (streams, mappings, insights, segments) moved between orgs."], ["Deployment", "Moving metadata into an org."], ["DEV sandbox", "A developer's own sandbox for building a story."], ["DevOps", "A way of working that joins building and releasing changes."], ["DevOps Center", "Salesforce's own free DevOps tool; an alternative to Copado."], ["Diff", "The exact line changes between two versions."], ["DMO", "Data Model Object in Data 360; the harmonised shape of data."], ["Einstein Trust Layer", "Salesforce's safeguards for generative AI, including data masking, toxicity checks and audit."], ["Employee agent", "An agent for AEF staff, such as AG-01, AG-03 and AG-05."], ["Environment", "One org in the pipeline: DEV, INT, QA, UAT or PROD."], ["Environment variable", "A value that differs per org, such as a Slack channel ID."], ["Feature branch", "A branch for one user story, such as feature/US-A202."], ["Flex Credits", "Agentforce consumption unit; an action uses 20 credits on the published rate card."], ["Flow", "Salesforce's declarative automation tool."], ["Git", "Version control software that records changes."], ["GitHub", "A website that hosts Git repositories and adds reviews and automation."], ["GitHub Actions", "GitHub's automation for running checks on pull requests."], ["Grounding", "Giving the agent trusted data (records, Data 360 data graph, knowledge) to base answers on."], ["Hallucination", "An answer that sounds right but is not supported by the grounding data."], ["Instruction", "Plain-language guidance inside a topic that shapes the agent's behaviour and guardrails."], ["INT", "The integration sandbox where everyone's work meets."], ["LWC", "Lightning Web Component, a custom UI component."], ["Merge", "Combining one branch into another."], ["Messaging for In-App and Web", "Salesforce's chat channel for web and apps; the proposed AG-02 channel (To Be Validated)."], ["Metadata", "The configuration and code that define an org, as opposed to records."], ["Named Credential", "Secure, environment-specific connection settings for callouts."], ["Pass-rate gate", "Our rule that an agent suite must pass at least 90%, and every guardrail case, before promotion (AD-19)."], ["Pipeline", "The ordered path of environments a change moves through."], ["Promotion", "Moving stories from one environment to the next in Copado."], ["Prompt injection", "Text that tries to make the agent ignore its instructions; defended by SEC-12."], ["Prompt template", "A reusable, grounded instruction for generative AI, built in Prompt Builder."], ["Pull request", "A request to merge a branch, with review and checks."], ["QA", "The sandbox for functional testing."], ["Quality gate", "An automatic check that must pass before promotion."], ["Quick deploy", "Releasing a recently validated deployment without re-running tests."], ["Release", "A set of stories deployed to production together."], ["Repository", "A project and its full history in Git."], ["Retriever", "A Data 360 search component that finds relevant knowledge passages for an agent (To Be Validated for AEF)."], ["Runbook", "Numbered manual steps for what does not deploy as metadata."], ["Salesforce CLI", "Command-line tool (sf) to retrieve, deploy and test metadata."], ["Sandbox", "A copy of a Salesforce org for building or testing."], ["Service agent", "A customer- or partner-facing agent, such as AG-02 on the Partner Gateway."], ["Testing Center", "Agentforce testing: batches of test utterances with expected topics, actions and outcomes."], ["Topic (subagent)", "A job area of an agent with its own instructions and actions, such as TP-05 Application Status."], ["UAT", "User Acceptance Testing sandbox where AEF signs off."], ["User mode", "Running Apex or Flow with the user's own permissions and sharing; required for agent actions (SEC-04)."], ["User story", "A small, testable piece of work with acceptance criteria."]];
 const drawGl=()=>{const q=$('#glq').value.trim().toLowerCase();const r=GL.filter(g=>!q||(g[0]+' '+g[1]).toLowerCase().includes(q));$('#glc').textContent=`${r.length} of ${GL.length} terms`;$('#gl').innerHTML=r.map(g=>`<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join('')};
 $('#glq').addEventListener('input',drawGl);drawGl();
 
 /* ---------- challenges ---------- */
-const CH=[["Org drift from manual changes","Someone edits QA or production by hand.","Shortcuts under time pressure.","Copado org compare shows differences from Git.","Commit the change properly or remove it.","No manual changes in shared orgs; weekly compare."],["Data 360 configuration out of order","Data kit components deployed in the wrong sequence.","Dependencies: mappings need streams, insights need DMOs.","Deploy errors or empty insights in the target org.","Re-deploy in dependency order per the runbook.","Runbook template with the fixed order; dry run in INT."],["Agent behaves differently after deploy","Same agent, different answers in UAT.","Agent not activated, agent user lacks access, or grounding data missing.","Testing Center results differ between orgs.","Check activation, permissions and data; re-run tests.","Testing Center suite as a gate in QA and UAT."],["Sandboxes lack realistic data","Tests pass on empty orgs and fail in production.","Developer sandboxes have no records; donor data must not be copied.","Insights return nothing; scores all zero.","Load synthetic advisor, firm and application data.","Synthetic data plan in Phase 0; masking for Full Copy."],["Merge conflicts in shared files","Permission sets, layouts and pages edited by several stories.","XML files touched by many changes.","PR shows conflicts.","Resolve by keeping all valid entries; re-validate.","Small stories; sorted entries; frequent merges from int."],["Tests that do not test","High coverage, no assertions.","Chasing the 75% number.","Review finds tests without asserts.","Add behaviour assertions.","Review checklist; 85% per class target with asserts."],["Hard-coded environment values","Slack channel or endpoint fixed in code.","Quick build in DEV.","Works in one org only.","Move to Named Credentials or environment variables.","Review rule; Copado environment variables."],["Long-lived branches","A branch open for weeks drifts from int.","Large stories.","Big, risky merges.","Split the story; merge int into it often.","Stories sized to finish within a sprint."],["Feature parity between orgs","Data 360, Agentforce or Marketing Cloud Next missing in a sandbox.","Licences or provisioning differ by org.","Setup pages missing in the sandbox.","Provision or adjust test plan.","Confirm sandbox entitlements in Phase 0 (R-08)."],["Partner Gateway release issues","Experience Cloud site changes not visible to advisors.","Site needs publishing; guest and external access settings.","Advisors see old pages or errors.","Publish site; review sharing (SEC-09).","Publish step in the runbook; external-user test."],["Upstream schema changes","Snowflake or DAF platform table changes break federation.","Owned by another team (INT-09).","Federated objects fail or return nulls.","Remap fields; coordinate release.","Change notice agreement with AEF data owners."],["Skipped back-promotion","Lower orgs fall behind production.","Forgotten after release.","New stories fail on missing components.","Back-promote and re-validate.","Back-promotion is step 19 of the lifecycle."]];
+const CH=[["Non-deterministic answers", "The same question gets slightly different answers each run.", "Generative models vary their wording.", "Testing Center results change between runs on unchanged metadata.", "Test intent: expected topic, action and key facts, not exact wording.", "Assert topics, actions and outcomes; run suites twice before a gate decision."], ["Agent version drift between orgs", "UAT runs a different agent version than QA or production.", "Activation is per org and done by hand.", "Smoke test answers differ; the version label differs.", "Activate the intended version; re-run the suite.", "Record the active version per org after every release (rule 8)."], ["Flex Credit overrun", "Credit use grows faster than planned.", "Chatty topics call many actions; tests run in production.", "Weekly credit report above the AD-20 budget.", "Merge actions; cache context; cut unneeded calls.", "Estimate credits per conversation in every story (Definition of Done)."], ["Grounding data missing in sandboxes", "Agent answers 'I don't have that information' in QA.", "Data 360 test data, data graph or knowledge not seeded.", "Suite failures cluster on grounding topics.", "Seed synthetic advisors, applications and KN articles.", "Seeding is a runbook step before every QA cycle."], ["Prompt template field drift", "Template references a field that is missing in the target org.", "Field created by hand in a sandbox.", "Validation error on the template.", "Commit the field; re-validate.", "PR checklist: every merge field exists in Git; weekly org compare."], ["Agent user permissions differ by org", "AG-02 works in QA and fails in UAT.", "Agent user created by hand with different permission sets.", "Action errors for the agent user only.", "Assign the same permission sets as in Git.", "Agent user setup is a numbered runbook step with a check."], ["Two developers edit the same topic", "Merge conflict in instructions.", "Topics are shared, high-impact text.", "PR shows conflict markers in topic metadata.", "Keep both valid instructions; re-run topic tests.", "One instruction per entry; announce instruction edits."], ["Guardrail regression", "A change lets the agent give advice or show another advisor's data.", "New instructions or actions widen scope.", "Adversarial cases fail in the suite.", "Revert or tighten; add a test for the case.", "100% guardrail pass is a hard gate; Compliance reviews wording."], ["Org drift from manual changes", "Someone edits an agent or Flow directly in QA or production.", "Builder edits under time pressure.", "Copado org compare shows differences from Git.", "Commit properly or remove the change.", "Never edit an active agent in production (rule 2)."], ["Hard-coded environment values", "Slack channel or site URL fixed in a Flow or instruction.", "Quick build in DEV.", "Works in one org only.", "Move to Named Credentials or environment values.", "Review rule; Copado environment variables."], ["Metadata support gaps", "Some agent parts do not deploy, or deploy differently by API version.", "Agent metadata is newer than core metadata.", "Deploy errors or missing parts after deploy.", "Add a runbook step; raise the API version.", "Phase 0 spike: deploy one full agent DEV → INT before Slice A1."], ["Skipped back-promotion", "Lower orgs fall behind production.", "Forgotten after release.", "New stories fail on missing components.", "Back-promote and re-validate.", "Back-promotion is step 19 of the lifecycle."]];
 $('#chal').innerHTML=CH.map((c,i)=>`<details class="qa"${i===0?' open':''}><summary>${i+1}. ${c[0]}</summary><div><dl class="gl"><dt>What</dt><dd>${c[1]}</dd><dt>Why</dt><dd>${c[2]}</dd><dt>Identify</dt><dd>${c[3]}</dd><dt>Resolve</dt><dd>${c[4]}</dd><dt>Prevent</dt><dd>${c[5]} <span class="t rec">Recommendation</span></dd></dl></div></details>`).join('');
 
 /* ---------- roadmap ---------- */
-const RM=[["Level 1 · Version control basics",["Explain commit, branch and merge in your own words","Clone the repository and create a feature branch","Make and push a commit named after a story"]],["Level 2 · Collaborate in GitHub",["Open a pull request with a clear description","Review a colleague's PR and leave a comment","Resolve a merge conflict locally"]],["Level 3 · Salesforce DX and the CLI",["Authenticate the CLI to your DEV sandbox","Retrieve a Flow and an LWC into source format","Run Apex tests from the CLI"]],["Level 4 · Continuous Integration",["Read the validate workflow and explain each step","Make a PR fail on purpose and fix it","Explain check-only validation and quick deploy"]],["Level 5 · Copado release flow",["Commit a user story from DEV","Promote a story from INT to QA through the quality gate","Write a runbook step for a data kit component"]],["Level 6 · Release owner for Data 360 and Agentforce",["Deploy a data kit in dependency order and activate it","Activate an agent and run its Testing Center suite","Run a production validation, approval and quick deploy"]]];
-let ck=store.get('aef-devops-roadmap',{});
+const RM=[["Level 1 · Version control basics", ["Explain commit, branch and merge in your own words", "Clone the repository and create a feature branch", "Make and push a commit named after an agent story"]], ["Level 2 · Collaborate in GitHub", ["Open a pull request with preview-conversation evidence", "Review a colleague's PR and leave a comment", "Resolve a conflict in topic instructions locally"]], ["Level 3 · Salesforce DX and Agentforce DX", ["Authenticate the CLI to your DEV sandbox", "Retrieve an agent's metadata into source format", "Preview an agent from the CLI"]], ["Level 4 · Testing agents", ["Write an Apex action test that asserts the ownership check", "Write three Testing Center cases: should use, should not use, adversarial", "Explain why tests check intent, not exact wording"]], ["Level 5 · Copado release flow", ["Commit an agent story from DEV", "Promote through the agent test gate", "Write a runbook step for agent activation"]], ["Level 6 · Release owner for agents", ["Deploy grounding data kits in order and activate them", "Activate an agent, assign the agent user and connect a channel", "Run a production validation, quick deploy and smoke cases"]]];
+let ck=store.get('aef-af-devops-roadmap',{});
 const drawRm=()=>{let tot=0,dn=0;$('#rm').innerHTML=RM.map((l,i)=>{const d=l[1].filter((_,j)=>ck[i+'-'+j]).length;tot+=l[1].length;dn+=d;return `<div class="lvl"><h3 style="margin-top:0">${l[0]} <span class="pill ${d===l[1].length?'ok':''}">${d}/${l[1].length}</span></h3>${l[1].map((c,j)=>`<label for="ck-${i}-${j}"><input type="checkbox" id="ck-${i}-${j}" data-k="${i}-${j}" ${ck[i+'-'+j]?'checked':''}> <span>${c}</span></label>`).join('')}</div>`}).join('');$('#rmTotal').textContent=`${dn} of ${tot} checkpoints complete`;$('#rmBar').style.width=(dn/tot*100)+'%'};
-$('#rm').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.checked)ck[k]=true;else delete ck[k];store.set('aef-devops-roadmap',ck);drawRm()});
-$('#rmClear').addEventListener('click',()=>{ck={};store.set('aef-devops-roadmap',ck);drawRm();toast('Ticks cleared')});
+$('#rm').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.checked)ck[k]=true;else delete ck[k];store.set('aef-af-devops-roadmap',ck);drawRm()});
+$('#rmClear').addEventListener('click',()=>{ck={};store.set('aef-af-devops-roadmap',ck);drawRm();toast('Ticks cleared')});
 drawRm();
 
 route();

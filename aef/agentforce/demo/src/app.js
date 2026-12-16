@@ -243,12 +243,13 @@ function vMeta(){const R=[['Home · RM work list','#home','SCR-03','UI-05, CI-05
 const TABMAP={contact:'advisors',account:'firms',application:'applications',fund:'advisors','case':'console'};
 function render(){const h=location.hash.slice(1)||'home';let v,tab=h;
  const mm=h.match(/^(contact|account|application|fund|case)-(.+)$/);
- if(mm){tab=TABMAP[mm[1]];v=mm[1]==='contact'?vContact(mm[2]):mm[1]==='account'?vAccount(mm[2]):mm[1]==='application'?vApp(mm[2]):mm[1]==='fund'?vFund(mm[2]):(S.cc=mm[2],vConsole())}
- else v=({home:vHome,advisors:vAdvisors,firms:vFirms,applications:vApps,reports:vReports,dashboard:vDash,data360:vD360,console:vConsole,slack:vSlack,marketing:vMkt,gateway:vGateway,metadata:vMeta}[h]||notFound)();
+ if(mm){tab=TABMAP[mm[1]];v=mm[1]==='contact'?vContact(mm[2]):mm[1]==='account'?vAccount(mm[2]):mm[1]==='application'?vApp(mm[2]):mm[1]==='fund'?vFund(mm[2]):(S.cc=mm[2],vConsole2())}
+ else v=({ops:vOps,approvals:vApprovals,coach:vCoach,builder:vBuilder,testing:vTesting,analytics:vAnalytics,home:vHome2,advisors:vAdvisors,firms:vFirms,applications:vApps,reports:vReports,dashboard:vDash,data360:vD3602,console:vConsole2,slack:vSlack2,marketing:vMkt,gateway:vGateway2,metadata:vMeta2}[h]||notFound)();
  const mainEl=$('#main');mainEl.innerHTML=v;
  $$('nav.tabs a').forEach(a=>a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(h==='advisors'){$('#f-owner').value=S.lf.owner;$('#f-seg').value=S.lf.seg}
  const f=$('#sk-feed');if(f)f.scrollTop=f.scrollHeight;
+ agRoute(h);
  if(WT.on)spot();
 }
 window.addEventListener('hashchange',()=>{render();if(!WT.on)window.scrollTo(0,0)});
@@ -257,7 +258,7 @@ window.addEventListener('hashchange',()=>{render();if(!WT.on)window.scrollTo(0,0
 const asst=$('#asst'),msgs=$('#msgs');
 function openA(){asst.hidden=false;$('#asst-btn').setAttribute('aria-expanded','true');drawChat()}
 function closeA(){asst.hidden=true;$('#asst-btn').setAttribute('aria-expanded','false')}
-function drawChat(){msgs.innerHTML=S.chat.length?S.chat.map(c=>`<div class="msg ${c.u?'u':'a'}">${c.u?esc(c.t):c.h}</div>`).join(''):`<div class="msg a">Hi Jordan. I can summarise advisors, explain priorities, check application status, draft follow-ups, and log calls or tasks after you confirm. I answer only from data you can access and I cite sources. ${src('Agentforce','Trust Layer on')}</div>`;msgs.scrollTop=msgs.scrollHeight}
+function drawChat(){agDraw()}
 const ctxAdv=()=>{const h=location.hash.slice(1),mm=h.match(/^contact-(.+)$/);if(mm&&ADV[mm[1]])return mm[1];const ma=h.match(/^application-(.+)$/);if(ma){const a=S.apps.find(x=>x.id===ma[1]);if(a)return a.adv}if(h==='console'||h.startsWith('case-')){const c=S.cases.find(x=>x.id===S.cc);if(c)return c.adv}return null};
 const cites=(...a)=>`<div class="cites">${a.join('')}</div>`;
 function reply(q){const t=q.toLowerCase();
@@ -285,44 +286,12 @@ function reply(q){const t=q.toLowerCase();
  return `I can help with: <b>Advisor Insights</b> (summaries, priorities), <b>Applications & Funds</b> (status, stalled), <b>Follow-up Actions</b> (draft email, log call, create task) and <b>Service Context</b> (open cases). Try "Prepare me for my meeting with Maya Brennan".`}
 const owned=k=>ADV[k].owner===ME;
 function confCard(id){const p=S.pend[id],a=ADV[p.adv];return `<div class="conf" id="conf-${id}"><dl><dt>Advisor</dt><dd>${esc(fullName(a))}</dd><dt>${p.type==='log'?'Subject':'Task'}</dt><dd>${esc(p.subj)}</dd>${p.notes?`<dt>Notes</dt><dd>${esc(p.notes)}</dd>`:''}${p.type==='task'?`<dt>Due</dt><dd>${fd(-p.due)}</dd>`:''}</dl><button class="btn sm ai" data-act="conf" data-k="${id}">Confirm</button> <button class="btn sm" data-act="cancel" data-k="${id}">Cancel</button></div>`}
-function ask(q,silentOpen){if(!q.trim())return;if(!silentOpen)openA();S.chat.push({u:1,t:q});S.chat.push({h:reply(q)});drawChat()}
+function ask(q,silentOpen){if(!q.trim())return;if(!silentOpen)openA();S.chat.push({u:1,t:q});S.chat.push(agReply(q));drawChat()}
 $('#asst-form').addEventListener('submit',e=>{e.preventDefault();const i=$('#asst-in');ask(i.value);i.value=''});
 
+/*AGENTS*/
 /* ---------- walkthrough ---------- */
-const WT={on:false,u:0,s:0,list:[
- {uc:'UC-01',t:'Advisor 360 Intelligence profile',steps:[
-  {go:'contact-maya-brennan',sel:'#ui01',txt:'Maya Brennan\'s record now opens with one Advisor 360 summary: funds, fund assets, contributions and grants next to pipeline and service.'},
-  {go:'contact-maya-brennan',sel:'#srcbadges',txt:'The profile is unified from three source records: Sales Cloud, Partner Gateway and the marketing system. Source records are never overwritten.'},
-  {go:'data360',pre:()=>S.d360='ir',sel:'#ir-maya',txt:'Behind the scenes, Data 360 identity resolution matched her gateway registration by phone and her marketing record by normalized email.'},
-  {go:'contact-maya-brennan',sel:'#rl-funds',txt:'Fund figures are queried from Snowflake through zero-copy federation, not copied into Salesforce. Each shows its source and as-of time.'},
-  {go:'contact-maya-brennan',sel:'#rl-cases',txt:'Open service cases sit in the same view, so the RM knows about the custodian paperwork issue before calling.'},
-  {go:'account-harborline',sel:'#ui06',txt:'The firm page rolls everything up to Harborline Wealth Partners: advisors, funds, assets and applications in flight.'}]},
- {uc:'UC-02',t:'Advisor prioritisation and Next Best Action',steps:[
-  {go:'home',sel:'#ui05',txt:'Jordan starts the day with a ranked list of next best actions for owned advisors only, at most ten a day.'},
-  {go:'contact-maya-brennan',sel:'#ui02',txt:'Every score shows its top three reasons and its three ingredients: business value, engagement and momentum.'},
-  {go:'data360',pre:()=>S.d360='ci',sel:'#ci-table',txt:'The score is a set of daily calculated insights in Data 360, with weights the Head of Sales approves.'},
-  {go:'dashboard',sel:'#dash-prio',txt:'Priya, the sales manager, sees the same scores across the team in a Tableau Next dashboard whose totals match the records.'},
-  {go:'slack',sel:'#sk-digest',txt:'Each morning the top five priorities arrive in Slack, so nobody has to go looking.'}]},
- {uc:'UC-03',t:'Application-to-fund funnel and stalled alerts',steps:[
-  {go:'applications',pre:()=>{S.af.stalled=true;S.af.stage='';S.af.owner='all'},sel:'#app-filter',txt:'Applications with no status change or upload for seven days are flagged as stalled. Here are all four.'},
-  {go:'application-app-1042',sel:'#stall-alert',txt:'The Okafor Family Giving Fund has been idle nine days, waiting on a corrected custodian agreement.'},
-  {go:'data360',pre:()=>S.d360='da',sel:'#da01',txt:'A Data 360 data action fired a platform event; a Flow created one task and one Slack alert, with no duplicates.'},
-  {go:'slack',sel:'#sk-alert',txt:'The alert lands in the team channel with buttons to open the record or ask the assistant.'},
-  {go:'case-00012871',sel:'#case-detail',txt:'Service sees the matching case with the advisor\'s relationship context alongside.'},
-  {go:'gateway',sel:'#gw-docs',txt:'On Partner Gateway, Maya sees "Action needed". Click "Upload corrected document" to watch the stall clear across every screen.'}]},
- {uc:'UC-04',t:'Agentforce relationship assistant',steps:[
-  {go:'contact-maya-brennan',sel:'#asst',post:()=>ask('Prepare me for my meeting with Maya Brennan'),txt:'Jordan asks the assistant for a meeting brief. It is grounded in the unified profile and cites every source.'},
-  {go:'contact-maya-brennan',sel:'#asst',post:()=>ask('Why is Maya my top priority?'),txt:'It explains the priority score in plain language, using the same reasons the record shows.'},
-  {go:'contact-maya-brennan',sel:'#asst',post:()=>ask('Draft a follow-up email to Maya'),txt:'It drafts a follow-up email. Jordan reviews and sends it; the agent never sends on its own.'},
-  {go:'contact-maya-brennan',sel:'#asst',post:()=>ask('Log a call with Maya'),txt:'Writes such as logging a call need confirmation. Click Confirm to see the activity appear on the timeline.'},
-  {go:'contact-maya-brennan',sel:'#asst',post:()=>ask('Which charity should the Okafor family support?'),txt:'Out-of-scope requests such as charity recommendations or investment advice are refused politely.'},
-  {go:'slack',sel:'#sk-feed',txt:'The same assistant works in Slack, so the team can ask questions where they already talk.'}]},
- {uc:'UC-05',t:'Segment-driven onboarding, nurture and re-engagement',steps:[
-  {go:'data360',pre:()=>S.d360='seg',sel:'#seg-table',txt:'Data 360 builds four advisor segments from behaviour: new registrants, high value but quiet, dormant, and stalled applications.'},
-  {go:'marketing',pre:()=>S.jr='Stalled application assist',sel:'#jr-canvas',txt:'Marketing Cloud Next turns the stalled-application segment into a helpful journey with a consent check first.'},
-  {go:'marketing',pre:()=>S.jr='Stalled application assist',sel:'#jr-members',txt:'Grace has opted out of email, so she is excluded. RMs can exclude any of their advisors.'},
-  {go:'contact-maya-brennan',sel:'#rl-journey',txt:'The RM sees the journey on the advisor record, and engagement flows back within a day.'},
-  {go:'data360',pre:()=>S.d360='act',sel:'#act-table',txt:'Activation counts show who was sent, who was excluded and why. That keeps marketing and RMs aligned.'}]}]};
+const WT={on:false,u:0,s:0,list:WTL};
 const pres=$('#pres');
 function wtShow(){const u=WT.list[WT.u],st=u.steps[WT.s];$('#p-t').innerHTML=`<b>${u.uc} · ${esc(u.t)} · step ${WT.s+1} of ${u.steps.length}</b>${esc(st.txt)}`;$('#p-prev').disabled=WT.u===0&&WT.s===0;$('#p-next').textContent=WT.s===u.steps.length-1&&WT.u===WT.list.length-1?'Finish':WT.s===u.steps.length-1?'Next use case':'Next';
  if(st.pre)st.pre();if(!st.post&&st.sel!=='#asst')closeA();go(st.go);if(st.post)setTimeout(()=>{S.chat=[];st.post()},30);setTimeout(spot,60)}
@@ -337,7 +306,7 @@ $('#p-exit').onclick=wtEnd;
 const modal=$('#modal');let lastFocus;
 function openModal(html){lastFocus=document.activeElement;$('#mbox').innerHTML=html+'<div style="text-align:right;margin-top:12px"><button class="btn" data-act="close-modal">Close</button></div>';modal.hidden=false;$('#mbox button').focus()}
 function closeModal(){if(!modal.hidden){modal.hidden=true;lastFocus&&lastFocus.focus&&lastFocus.focus()}}
-const APPSL=[['home','Advisor 360 (Sales)','Home, advisors, firms, applications'],['data360','Data 360','Streams, identity, insights, segments'],['console','Service Console','Cases with advisor context'],['marketing','Marketing Cloud Next','Segments and journeys'],['dashboard','Tableau Next','Manager analytics'],['slack','Slack','#aef-advisor-signals'],['gateway','Partner Gateway','Advisor portal (Experience Cloud)'],['metadata','Behind the scenes','Screens to design IDs']];
+const APPSL=[['home','Advisor 360 (Sales)','Home, advisors, firms, applications'],['builder','Agentforce Studio','Agents, topics, actions, instructions'],['testing','Testing Center','Agent test suites and results'],['analytics','Agent Analytics','Usage, handoffs, Flex Credits, audit'],['ops','Application Operations','AG-03 work queue'],['approvals','Outreach Approvals','AG-04 drafts awaiting RM approval'],['coach','Sales Coaching','AG-05 for managers'],['console','Service Console','Cases and messaging sessions'],['gateway','Partner Gateway','Advisor portal with AG-02 chat'],['slack','Slack','Channels and agent DMs'],['data360','Data 360','Grounding, identity, insights, segments'],['dashboard','Tableau Next','Manager analytics'],['marketing','Marketing Cloud Next','Segments and journeys'],['metadata','Behind the scenes','Screens to design IDs']];
 const wtPicker=()=>openModal(`<h2>Guided walkthrough</h2><p class="sm mute">Pick a use case. Use Next, Previous, or Escape to exit.</p><div class="wtgrid">${WT.list.map((u,i)=>`<button data-act="wt" data-k="${i}"><b>${u.uc}</b><br>${esc(u.t)}<br><small class="mute">${u.steps.length} steps</small></button>`).join('')}</div>`);
 
 /* ---------- events ---------- */
@@ -367,9 +336,9 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  copy:()=>{const t=$('#draft-text');navigator.clipboard?.writeText(t?t.textContent:'').then(()=>toast('Draft copied'),()=>toast('Copy is blocked here; select the text instead'))},
  wt:()=>wtStart(+k),
  'close-modal':closeModal,
- launcher:()=>openModal(`<h2>App launcher</h2><div class="lgrid">${APPSL.map(x=>`<button data-go="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`).join('')}<button data-act="wtp"><b>Guided walkthrough</b><small>5 use cases</small></button></div>`),
+ launcher:()=>openModal(`<h2>App launcher</h2><div class="lgrid">${APPSL.map(x=>`<button data-go="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>`).join('')}<button data-act="wtp"><b>Guided walkthrough</b><small>5 agents + behind the scenes</small></button></div>`),
  wtp:wtPicker,
- reset:()=>{init();S.chat=[];drawChat();wtEnd();toast('Demo data reset');render()},
+ reset:()=>{init();agInit();S.chat=[];drawChat();wtEnd();toast('Demo data reset');render()},
  'asst-close':closeA
  }[act]||(()=>{}))()});
 document.addEventListener('change',e=>{const t=e.target;
@@ -380,7 +349,7 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('input',e=>{if(e.target.id==='f-q'){S.lf.q=e.target.value;const p=e.target.selectionStart;render();const i=$('#f-q');i.focus();i.setSelectionRange(p,p)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.click')){go(e.target.dataset.go)}
  if(e.key==='Escape'){if(!$('#sres').hidden){$('#sres').hidden=true;return}if(!modal.hidden){closeModal();return}if(WT.on){wtEnd();return}if(!asst.hidden){closeA();$('#asst-btn').focus()}}});
-document.addEventListener('submit',e=>{if(e.target.id==='sk-form'){e.preventDefault();const i=$('#sk-in'),v=i.value.trim();if(!v)return;S.slack.push({who:'Jordan Ellis',t:0,body:v});if(/assistant|@/.test(v.toLowerCase()))S.slack.push({who:'Advisor Relationship Assistant',ai:1,t:0,html:reply(v.replace(/@\S+/g,'')).replace(/<div class="conf"[\s\S]*$/,'<p class="sm">Open the assistant in Salesforce to confirm this action.</p>'),tag:'agent in Slack'});i.value='';render()}});
+document.addEventListener('submit',e=>{if(e.target.id==='sk-form'){e.preventDefault();const i=$('#sk-in'),v=i.value.trim();if(!v)return;S.slack.push({who:'Jordan Ellis',t:0,body:v});if(/assistant|@/.test(v.toLowerCase()))S.slack.push({who:'Advisor Relationship Assistant',ai:1,t:0,html:agReplyFor('AG-01',v.replace(/@\S+/g,'')).h.replace(/<div class="conf"[\s\S]*$/,'<p class="sm">Open the assistant in Salesforce to confirm this action.</p>'),tag:'agent in Slack'});i.value='';render()}});
 modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
 /* search */
 const sIn=$('#gsearch'),sRes=$('#sres');

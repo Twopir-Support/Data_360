@@ -1,21 +1,21 @@
 <section class="mod" id="start" data-t="Start here" data-g="Start" data-n="">
 <div class="hero">
 <div>
-<p class="kick">AEF Advisor 360 Intelligence · Delivery guide · v1.0 · 16 Dec 2026</p>
-<h1>How AEF's Salesforce changes travel safely from a developer's sandbox to production</h1>
-<p class="lead">Every change for Advisor 360 (Data 360, Agentforce, Sales, Service and Experience Cloud, Marketing Cloud Next, Slack, Tableau Next) moves through one pipeline: DEV → INT → QA → UAT → PROD, tracked in Git, reviewed in GitHub and promoted with Copado. Some parts are not ordinary metadata and need their own steps.</p>
-<p><span class="t rec">Recommendation</span> AEF approves this pipeline, the three delivery roles and the release plan in Phase 0, before any Data 360 or Agentforce build starts.</p>
+<p class="kick">AEF Agentforce on Advisor 360 · Delivery guide · v1.0 · 16 Dec 2026</p>
+<h1>How AEF's five agents travel safely from a developer's sandbox to production</h1>
+<p class="lead">Every change to AEF's agents (AG-01 Advisor Relationship Assistant, AG-02 Partner Gateway Advisor Service Agent, AG-03 Application Operations Agent, AG-04 Advisor Engagement Agent, AG-05 Sales Manager Coach) moves through one pipeline: DEV → INT → QA → UAT → PROD. It is tracked in Git, reviewed in GitHub, tested in Testing Center and promoted with Copado. Agents are built on the Data 360 Advisor 360 foundation, and activation, agent users, channels and grounding need their own steps.</p>
+<p><span class="t rec">Recommendation</span> AEF approves this pipeline, the three delivery roles, the agent test gate (AD-19) and the release plan in Phase 0, before Slice A1 starts.</p>
 </div>
-<svg viewBox="0 0 420 300" role="img" aria-label="Pipeline diagram: developer sandboxes merge into INT, then QA, UAT and production, with GitHub and Copado alongside">
+<svg viewBox="0 0 420 300" role="img" aria-label="Pipeline diagram: developer sandboxes merge into INT, then QA with the agent test gate, UAT and production, with GitHub and Copado alongside">
 <rect x="0" y="0" width="420" height="300" rx="10" fill="var(--pan2)"/>
 <g font-size="13" font-weight="700">
 <rect x="18" y="26" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="48" text-anchor="middle" fill="var(--ink)">DEV · Data</text>
-<rect x="18" y="72" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="94" text-anchor="middle" fill="var(--ink)">DEV · Apex</text>
+<rect x="18" y="72" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="94" text-anchor="middle" fill="var(--ink)">DEV · Agent</text>
 <rect x="18" y="118" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="140" text-anchor="middle" fill="var(--ink)">DEV · Review</text>
 <path d="M106 43 C140 43 140 89 160 89 M106 89 L160 89 M106 135 C140 135 140 89 160 89" fill="none" stroke="var(--acc)" stroke-width="3"/>
 <rect x="160" y="72" width="60" height="34" rx="5" fill="var(--ink)"/><text x="190" y="94" text-anchor="middle" fill="var(--bg)">INT</text>
 <path d="M220 89 L246 89" stroke="var(--acc)" stroke-width="3"/>
-<rect x="246" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="272" y="94" text-anchor="middle" fill="var(--bg)">QA</text>
+<rect x="246" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="272" y="94" text-anchor="middle" fill="var(--bg)">QA</text><text x="272" y="124" text-anchor="middle" font-size="11" fill="var(--acc)">test gate</text>
 <path d="M298 89 L318 89" stroke="var(--acc)" stroke-width="3"/>
 <rect x="318" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="344" y="94" text-anchor="middle" fill="var(--bg)">UAT</text>
 <path d="M344 106 L344 140" stroke="var(--acc)" stroke-width="3"/>
@@ -25,7 +25,7 @@
 <rect x="18" y="200" width="384" height="34" rx="5" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>
 <text x="30" y="221" fill="var(--ink)"><tspan font-weight="700">GitHub</tspan> · branches, pull requests, reviews, GitHub Actions checks</text>
 <rect x="18" y="244" width="384" height="34" rx="5" fill="none" stroke="var(--acc)" stroke-dasharray="4 3"/>
-<text x="30" y="265" fill="var(--ink)"><tspan font-weight="700">Copado</tspan> · user stories, promotions, quality gates, releases</text>
+<text x="30" y="265" fill="var(--ink)"><tspan font-weight="700">Copado</tspan> · stories, promotions, agent test gate, releases</text>
 </g>
 </svg>
 </div>
@@ -45,7 +45,7 @@
 <div class="panel">
 <p><span class="t kc">Known Context</span> The <code>twopir-support/data_360</code> repository has <b>no Salesforce DX project</b> (no <code>sfdx-project.json</code>, no <code>force-app/</code>) and <b>no Copado configuration</b>. It holds a Data 360 study guide (<code>guide/</code>) and the AEF deliverables (<code>aef/</code>).</p>
 <p><span class="t rec">Recommendation</span> Create a separate AEF delivery repository (example name <code>aef-salesforce</code>) in Phase 0 with the structure in <a href="#m4-github">Module 4</a>. Keep documents and Salesforce source apart.</p>
-<p><span class="t tbv">To Be Validated</span> Does AEF already have a source repository, a DevOps tool (Copado, DevOps Center, Azure DevOps, Gearset) or a sandbox strategy for its existing Sales Cloud, Partner Gateway and Agentforce work? If it does, we adapt this guide to that setup instead of replacing it.</p>
+<p><span class="t kc">Known Context</span> AEF already uses Agentforce and prompt templates (client brief). <span class="t tbv">To Be Validated</span> Where do the existing agents and prompt templates live today, and were they built directly in production? Does AEF already have a source repository, a DevOps tool (Copado, DevOps Center, Azure DevOps, Gearset) or a sandbox strategy? If it does, we adapt this guide to that setup instead of replacing it, and bring the existing agent metadata into Git first.</p>
 </div>
 
 <h2>Find your answer</h2>
@@ -53,15 +53,16 @@
 <div class="faq" id="faq"></div>
 
 <h2>Modules</h2>
-<p><b>Part A</b> teaches DevOps from the basics. <b>Part B</b> is the AEF delivery blueprint: this is what we follow. <b>Part C</b> is reference.</p>
+<p><b>Part A</b> teaches DevOps from the basics, with agent examples. <b>Part B</b> is the AEF Agentforce delivery blueprint: this is what we follow. <b>Part C</b> is reference.</p>
 <div class="cards" id="modcards"></div>
 
 <h2>Related documents</h2>
 <div class="rel">
-<a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">A · Business Requirements</a>
-<a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">B · Solution Architecture</a>
-<a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">C · Salesforce Demo</a>
-<a href="https://claude.ai/artifact/FP6DrWPrsYBpSThEu3wEkF">C · Demo guide</a>
-<a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>
+<a href="https://claude.ai/artifact/3Jww41CEBuN5SNf4DgnAFk">A · Agentforce Requirements</a>
+<a href="https://claude.ai/artifact/Xfcj1uWhwbFTfXPV2Ab25B">B · Agentforce Architecture</a>
+<a href="https://claude.ai/artifact/9iL2UYPFcJH4tJLbaRVDnn">C · Agentforce Demo</a>
+<a href="https://claude.ai/artifact/S6eZ5zdr52M71nZNq7mcDr">C · Demo guide</a>
+<a href="https://claude.ai/artifact/Wh3vrraChTc9tQsxWoBLvV">D · Agentforce Potential Issues</a>
 </div>
+<p>Foundation, the Data 360 Advisor 360 set: <a href="https://claude.ai/artifact/PGYaTzisXyGaXKQjp9A2jL">Data 360 DevOps &amp; Copado guide</a> · <a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">Data 360 Architecture</a> · <a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">Data 360 Requirements</a></p>
 </section>
