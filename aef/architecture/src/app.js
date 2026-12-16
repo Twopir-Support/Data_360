@@ -33,8 +33,9 @@ function drawLayers(svg,layers,opt){
   const rows=Math.ceil(L.nodes.length/per);const top=side?0:24;
   const bh=top+rows*(nh+gap)+gap;
   mk('rect',{x:0,y,width:W,height:bh,fill:L.fill,stroke:'var(--line)'},svg);
-  const lab=mk('text',{x:10,y:y+(side?22:17),'font-size':13,'font-weight':700,fill:'var(--ink)'},svg);lab.textContent=L.name;
-  if(side&&L.note){wrapT(L.note,14).forEach((t,i)=>{const tt=mk('text',{x:10,y:y+42+i*16,'font-size':13,fill:'var(--mute)'},svg);tt.textContent=t})}
+  const nl=side?wrapT(L.name,13):[L.name];
+  nl.forEach((t,i)=>{const lab=mk('text',{x:10,y:y+(side?22:17)+i*16,'font-size':13,'font-weight':700,fill:'var(--ink)'},svg);lab.textContent=t});
+  if(side&&L.note){wrapT(L.note,13).forEach((t,i)=>{const tt=mk('text',{x:10,y:y+26+nl.length*16+i*16,'font-size':13,fill:'var(--mute)'},svg);tt.textContent=t})}
   L.nodes.forEach((d,i)=>{
    const r=Math.floor(i/per),c=i%per;const x=side+pad+c*(bw+gap),ny=y+top+gap+r*(nh+gap);
    const g=mk('g',{class:'nd',tabindex:0,role:'button','aria-label':d.t+(d.s?': '+d.s:'')},svg);g.dataset.go=d.go;
@@ -90,7 +91,8 @@ const A=[
 const arch=document.getElementById('arch');
 const drawA=()=>drawLayers(arch,A,{id:'arch',click:d=>go(d.go)});
 
-const IL=id=>{const i=INTS.find(x=>x.id===id);return {t:i.id+' '+i.name,s:i.pat.split(';')[0].split('. ')[0],go:id}};
+const SHORT={'INT-01':'CRM connector, ~10 min','INT-02':'CRM connector, Case','INT-03':'CRM connector or Ingestion API (AD-04)','INT-04':'Marketing connector (to be validated)','INT-05':'Zero-copy query federation','INT-06':'Enrichments + DA-01 platform event','INT-07':'Segments to journeys','INT-08':'Salesforce for Slack, Flow actions','INT-09':'AEF-owned pipeline, out of scope','INT-10':'Native engagement, copy field'};
+const IL=id=>{const i=INTS.find(x=>x.id===id);return {t:i.id+' '+i.name,s:SHORT[id],go:id}};
 const I=[
  {name:'Upstream of Salesforce',fill:'var(--n1)',link:'',nodes:[IL('INT-09')]},
  {name:'Into Data 360',fill:'var(--zone)',link:'Data 360 hub',nodes:['INT-01','INT-02','INT-03','INT-04','INT-05','INT-10'].map(IL)},
