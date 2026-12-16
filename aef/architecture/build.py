@@ -406,6 +406,7 @@ def build():
     body = body.replace('{{TBV_COUNT}}', str(tbv))
     body = sc(body)
     css = rd('style.css'); js = open(os.path.join(H, 'src', 'app.js'), encoding='utf-8').read()
+    js = js.replace('{{INT_JSON}}', tok['INT_JSON'])
     page = rd('shell.tpl').replace('/*CSS*/', css).replace('<!--BODY-->', body).replace('/*JS*/', js)
     open(os.path.join(H, 'index.html'), 'w', encoding='utf-8').write(page)
     print('bytes=%d  TBV=%d  labels=%d' % (len(page.encode()), tbv, page.count('class="lb ')))

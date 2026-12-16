@@ -1,0 +1,78 @@
+<section class="sec" id="a8"><div class="wrap">
+<h2><span class="num">a8</span>UI architecture</h2>
+<p class="concl">Eleven screens, six components, one of them custom. Data reaches the page as fields on the record wherever possible, so pages stay fast and need little code.</p>
+{{SCRS}}
+{{UIS}}
+<p><b>Data path for UI-01.</b> LWC → Apex controller (user mode; checks Contact read access) → Data 360 data graph for the unified advisor → render with source and as-of labels. On error, the page still shows the CRM fields and copy-field values. [[PR]] The demo shows these screens with sample data: <a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#contact-maya-brennan">Advisor 360 for Maya Brennan (demo)</a>.</p>
+</div></section>
+
+<section class="sec" id="a9"><div class="wrap">
+<h2><span class="num">a9</span>Security</h2>
+<p class="concl">Access is controlled at four points: CRM sharing and FLS, Data 360 permission sets and data space, explicit checks inside every agent action, and what is mapped at all. Record sharing alone does not protect Data 360 data or agent answers.</p>
+<div class="zone"><h4 style="margin-top:0">Access-check pattern for Data 360 and agent actions</h4>
+<ol class="steps"><li>The user asks, or a page loads (UI-01, AF-01).</li><li>A Flow or Apex in user context reads the Contact. No access means stop and say so.</li><li>Only then read the data graph for that advisor’s unified id.</li><li>Return only mapped, minimised attributes (no donor names, SEC-07).</li><li>The Trust Layer masks, checks toxicity and logs the exchange.</li></ol>
+<p class="small">Data 360 Apex access runs without CRM record sharing, so step 2 is mandatory. [[REC]]</p></div>
+{{SECS}}
+<h4>Permission matrix</h4>
+{{PERMS}}
+<p><b>Compliance context.</b> AEF describes itself as a non-profit donor-advised fund sponsor [[KC]]; IRS sponsoring-organisation rules apply to AEF [[AS]], and FINRA/SEC books-and-records obligations sit with the advisors’ firms [[AS]]. Which rules govern Salesforce records, agent audit and donor anonymity must be confirmed with AEF Compliance. [[TBV]]</p>
+</div></section>
+
+<section class="sec" id="a10"><div class="wrap">
+<h2><span class="num">a10</span>Licences and consumption</h2>
+<p class="concl">No licence is confirmed beyond Sales Cloud. Names, editions and sizing are To Be Validated with the Salesforce account team before Phase 0 ends.</p>
+{{LICS}}
+<p class="small">Data 360 and Agentforce are consumption-priced; credits depend on rows processed, federated queries, insight runs, segment publishes and agent actions. We will produce a consumption estimate after data profiling. [[REC]]</p>
+</div></section>
+
+<section class="sec" id="a11"><div class="wrap">
+<h2><span class="num">a11</span>Feasibility, limits, risks and alternatives</h2>
+<p class="concl">The design is feasible on standard platform features. The biggest risks are unknown data (Snowflake, gateway, CRD) and licences, not technology.</p>
+{{RISKS}}
+<h4>Platform limits we design around</h4>
+{{LIMITS}}
+<p class="small">Limits change by release; check the current <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sf.c360_a_limits_and_guidelines.htm">Data 360 limits and guidelines</a>. [[TBV]]</p>
+</div></section>
+
+<section class="sec" id="a12"><div class="wrap">
+<h2><span class="num">a12</span>Build phases, environments and deployment</h2>
+<p class="concl">Phase 0 lays the foundation, then five thin slices each deliver one use case. Not everything deploys as metadata: data kits, activation and manual setup steps are planned per release.</p>
+<div class="phase"><b>Phase 0 · Foundation</b><div class="bar" style="width:100%">Licences, Data 360 provisioning, data space, permission sets, CRM connector, DevOps pipeline, discovery answers</div></div>
+<div class="phase"><b>Slice 1 · UC-01</b><div class="bar" style="width:90%">Advisor 360 for one RM team, CRM + gateway (recommended first)</div></div>
+<div class="phase"><b>Slice 2 · UC-02</b><div class="bar" style="width:80%">Scoring + Snowflake federation</div></div>
+<div class="phase"><b>Slice 3 · UC-04</b><div class="bar" style="width:70%">Advisor Relationship Assistant</div></div>
+<div class="phase"><b>Slice 4 · UC-03</b><div class="bar" style="width:60%">Funnel alerts + Slack</div></div>
+<div class="phase"><b>Slice 5 · UC-05</b><div class="bar" style="width:50%">Marketing Cloud Next journeys</div></div>
+<p class="small">Bars show order, not duration. Durations are set in planning. [[TBV]]</p>
+<div class="grid2">
+<div class="card"><h4>Environments</h4><p>DEV per developer → INT → QA → UAT → PROD, matching the <a href="https://claude.ai/artifact/PGYaTzisXyGaXKQjp9A2jL">DevOps guide</a>. Data 360 must be enabled in the sandboxes used for Data 360 work; which sandbox types support it for AEF’s licence is [[TBV]]. Snowflake federation in lower environments points at a non-production Snowflake schema. [[REC]]</p></div>
+<div class="card"><h4>Deploys as metadata</h4><p>Custom fields, custom metadata, Flows, Apex and tests, LWC, Lightning pages, permission sets, paths, list views, reports, prompt templates. Agent metadata support depends on API version. [[TBV]] Production deploys need 75% Apex coverage. <a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Code coverage</a></p></div>
+<div class="card"><h4>Moves in data kits, then activates</h4><p>Data streams, mappings, custom DMOs, rulesets, calculated and streaming insights, segments, data graph, data actions: packaged in a data kit, deployed in dependency order, then streams activated and runs triggered in the target org. [[KC]] of the platform</p></div>
+<div class="card"><h4>Manual configuration per environment</h4><p>Connector credentials (Snowflake key-pair, Ingestion API connected app), Slack workspace connection, Marketing Cloud Next sender and channel setup, agent activation, Tableau Next workspace sharing, Experience Cloud site publish. [[CFG]]</p></div>
+</div>
+<h4>Post-deployment steps (every release)</h4>
+<ol class="steps"><li>Deploy metadata (validate first, then quick deploy).</li><li>Deploy data kit components in order: streams → mappings → rulesets → insights → segments → data actions.</li><li>Re-enter environment credentials; activate streams; run IR and insights once.</li><li>Activate the agent version and run the Testing Center suite.</li><li>Publish segments; check journeys; send a Slack test alert.</li><li>Smoke-test SCR-01, SCR-03 and SCR-06 with a pilot user.</li></ol>
+</div></section>
+
+<section class="sec" id="a13"><div class="wrap">
+<h2><span class="num">a13</span>Non-functional requirements</h2>
+<p class="concl">Daily freshness for scores, minutes for CRM data and gateway spikes, and pages that load in under three seconds.</p>
+{{NFRS}}
+</div></section>
+
+<section class="sec" id="a14"><div class="wrap">
+<h2><span class="num">a14</span>Traceability</h2>
+<p class="concl">Every business rule maps to at least one design element. Five gaps need a client decision, not more design.</p>
+{{TRACE}}
+</div></section>
+
+<section class="sec" id="a15"><div class="wrap">
+<h2><span class="num">a15</span>Open questions and readiness</h2>
+<p class="concl">Verdict: ready for discovery validation; ready to build Slice 1 once the first six questions below are answered (gateway platform, object names, Service Cloud status, existing scoring, CRD, sandboxes). This page holds {{TBV_COUNT}} To Be Validated items.</p>
+{{QUESTIONS}}
+<div class="zone"><p><b>Summary for review.</b> The architecture is configuration-led, reuses AEF’s Sales Cloud model and Agentforce investment, and isolates the unknowns behind explicit decisions (AD-03, AD-04, AD-08). We recommend a 90-minute validation workshop with AEF IT, the data team and Compliance, then Phase 0. [[REC]]</p></div>
+</div></section>
+</main>
+<footer><div class="wrap">
+<p>AEF – Solution Architecture · version 1.0 · 16 Dec 2026 · Twopir Consulting. Draft for review; not a commitment to scope, timeline or licences. All Salesforce product names belong to Salesforce; no Salesforce or AEF logos are used.</p>
+</div></footer>
