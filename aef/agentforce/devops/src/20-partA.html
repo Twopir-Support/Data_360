@@ -1,0 +1,245 @@
+<section class="mod" id="m1-devops" data-t="What is DevOps" data-g="Part A · Learn" data-n="1">
+<p class="kick">Part A · Module 1</p>
+<h1>DevOps means every change is planned, tracked, tested and released the same way</h1>
+<p class="lead">DevOps is a way of working, not a product. It joins the people who build changes with the people who release and run them, so changes reach users quickly without breaking production.</p>
+
+<h2>Without DevOps, AEF's org drifts; with it, every change has a trail</h2>
+<div class="cols">
+<div class="panel bad"><h3 style="margin-top:0">Without DevOps</h3><ul>
+<li>An admin edits the Advisor page layout directly in production. Nobody knows who changed it or why.</li>
+<li>A developer copies a Flow between sandboxes by hand, and the two versions slowly differ.</li>
+<li>The release is a long checklist run late at night. A missed step breaks the Partner Gateway.</li>
+<li>When something fails, there is no older version to return to.</li></ul>
+<p><span class="t as">Assumption</span> These are common symptoms in Salesforce orgs without a pipeline; AEF's current state is To Be Validated.</p></div>
+<div class="panel good"><h3 style="margin-top:0">With DevOps</h3><ul>
+<li>Each change starts as a user story, such as <code>US-103</code> Advisor 360 summary header.</li>
+<li>The change is saved in Git, reviewed in a GitHub pull request and tested automatically.</li>
+<li>Copado promotes the same tested package through INT, QA and UAT to production.</li>
+<li>Every release has notes, an approver and a rollback plan.</li></ul>
+<p><span class="t rec">Recommendation</span> This is the model we propose for AEF.</p></div>
+</div>
+
+<h2>The DevOps loop never stops</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 230" role="img" aria-label="DevOps loop: plan, code, build, test, release, deploy, operate, monitor, back to plan">
+<path d="M180 115 C180 40 330 40 360 115 C390 190 540 190 540 115 C540 40 390 40 360 115 C330 190 180 190 180 115 Z" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linejoin="round"/>
+<g font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">
+<text x="190" y="40">Plan</text><text x="100" y="120">Code</text><text x="190" y="205">Build</text><text x="300" y="205">Test</text>
+<text x="420" y="30">Release</text><text x="535" y="30">Deploy</text><text x="625" y="120">Operate</text><text x="530" y="210">Monitor</text>
+</g>
+<g font-size="12" fill="var(--mut)" text-anchor="middle"><text x="270" y="118">Build side</text><text x="450" y="118">Run side</text></g>
+</svg></div>
+<ol class="steps">
+<li><b>Plan.</b> The release owner turns an AEF requirement (for example UC2-BR-02, "show the top three reasons for a score") into user stories with acceptance criteria.</li>
+<li><b>Code.</b> Developers build in their own DEV sandbox and save to a Git feature branch.</li>
+<li><b>Build and test.</b> GitHub Actions validates the branch against a sandbox and runs Apex tests and code scans.</li>
+<li><b>Release and deploy.</b> Copado promotes the change through INT, QA and UAT, then deploys to production after approval.</li>
+<li><b>Operate and monitor.</b> We watch Flow errors, data stream runs and agent conversations, and feed what we learn back into planning.</li>
+</ol>
+
+<h2>Questions people ask</h2>
+<details class="qa"><summary>Is DevOps a tool we buy?</summary><div><p>No. DevOps is a practice. Tools such as GitHub, GitHub Actions and Copado support it. <span class="t rec">Recommendation</span></p></div></details>
+<details class="qa"><summary>Does DevOps slow down small admin changes?</summary><div><p>A small change goes through the same path in minutes once the pipeline is set up. The time saved on failed releases and manual fixes is larger. <span class="t as">Assumption</span></p></div></details>
+<details class="qa"><summary>Why does AEF need this now?</summary><div><p>Advisor 360 adds Data 360, Agentforce and Marketing Cloud Next to an org that already runs Sales Cloud, the Partner Gateway and Agentforce prompt templates <span class="t kc">Known Context</span>. Several teams will change the same org at once; without a pipeline, their changes collide. <span class="t rec">Recommendation</span></p></div></details>
+</section>
+
+<section class="mod" id="m2-version" data-t="Version control" data-g="Part A · Learn" data-n="2">
+<p class="kick">Part A · Module 2</p>
+<h1>Version control keeps every saved state of your work, so nothing is lost</h1>
+<p class="lead">If you have used version history in Google Docs, you already understand the idea. Click a version on the right to see the document as it was.</p>
+<div class="gd" id="gdoc">
+<div class="doc" id="gdocBody" aria-live="polite"></div>
+<div class="vh" id="gdocList" role="group" aria-label="Version history"></div>
+</div>
+<p><span class="t ex">Example</span> The document and editors are fictional.</p>
+<h2>Google Docs history versus Git</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Idea</th><th>Google Docs</th><th>Git</th></tr></thead><tbody>
+<tr><td>Saved state</td><td>Automatic version every few edits</td><td>A <b>commit</b> you make on purpose, with a message</td></tr>
+<tr><td>Who changed what</td><td>Coloured edits per person</td><td>Author, date and line-by-line <b>diff</b></td></tr>
+<tr><td>Parallel work</td><td>Everyone edits one copy live</td><td>Each person works on a <b>branch</b>, then merges</td></tr>
+<tr><td>Go back</td><td>"Restore this version"</td><td><code>git revert</code> creates a new commit that undoes one</td></tr>
+<tr><td>Scope</td><td>One document</td><td>A whole project: Flows, Apex, page layouts, permission sets</td></tr>
+</tbody></table></div>
+<p><span class="t rec">Recommendation</span> For AEF, the Salesforce metadata (Flows, Apex, Lightning pages, permission sets, prompt templates and Data 360 data kit definitions) lives in Git. The org is then a copy of what Git says, not the other way round.</p>
+</section>
+
+<section class="mod" id="m3-git" data-t="Git" data-g="Part A · Learn" data-n="3">
+<p class="kick">Part A · Module 3</p>
+<h1>Git records changes as commits on branches and merges them back together</h1>
+<p class="lead">Git runs on each developer's computer. GitHub is a website that hosts Git repositories; they are different things.</p>
+<div class="cards">
+<div class="card"><h4>Repository</h4><p>The project folder plus its full history. For AEF: all Salesforce metadata for Advisor 360.</p></div>
+<div class="card"><h4>Commit</h4><p>A saved snapshot with a message, such as "US-102 add ADV1 match rule MR-2".</p></div>
+<div class="card"><h4>Branch</h4><p>A separate line of work. <code>feature/US-103-advisor-header</code> does not affect <code>main</code> until merged.</p></div>
+<div class="card"><h4>Merge</h4><p>Combines one branch into another, joining both histories.</p></div>
+<div class="card"><h4>Remote</h4><p>The shared copy on GitHub that everyone pushes to and pulls from.</p></div>
+<div class="card"><h4>Clone, pull, push</h4><p>Copy the remote once, get others' commits, send yours.</p></div>
+<div class="card"><h4>Diff</h4><p>Exactly which lines changed between two versions.</p></div>
+<div class="card"><h4>Conflict</h4><p>Two branches changed the same lines; a person decides the result. See <a href="#m10-team">Module 10</a>.</p></div>
+</div>
+<h2>A feature branch leaves main and comes back</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 170" role="img" aria-label="Branch diagram: main line with commits, a feature branch for US-103 with three commits merged back into main">
+<line x1="30" y1="120" x2="690" y2="120" stroke="var(--ink)" stroke-width="4"/>
+<path d="M150 120 C190 120 190 50 240 50 L470 50 C520 50 520 120 560 120" fill="none" stroke="var(--acc)" stroke-width="4"/>
+<g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="60" cy="120" r="9"/><circle cx="150" cy="120" r="9"/><circle cx="380" cy="120" r="9"/><circle cx="560" cy="120" r="11"/><circle cx="660" cy="120" r="9"/></g>
+<g fill="var(--pan)" stroke="var(--acc)" stroke-width="3"><circle cx="260" cy="50" r="9"/><circle cx="350" cy="50" r="9"/><circle cx="440" cy="50" r="9"/></g>
+<g font-size="13" fill="var(--ink)"><text x="30" y="150">main</text><text x="250" y="25" fill="var(--acc)" font-weight="700">feature/US-103-advisor-header</text>
+<text x="235" y="80" font-size="12">LWC skeleton</text><text x="330" y="80" font-size="12">Jest tests</text><text x="420" y="80" font-size="12">review fixes</text>
+<text x="530" y="150" font-weight="700">merge (PR)</text><text x="355" y="150" font-size="12">other merge</text></g>
+</svg></div>
+<h2>Commands you will use every day</h2>
+<div class="copyrow"><span>bash · illustrative</span><button class="btn sm copy" data-for="gitcmd">Copy</button></div>
+<pre id="gitcmd"><code>git clone https://github.com/&lt;org&gt;/aef-salesforce.git   # once
+git switch main &amp;&amp; git pull                               # start from the latest
+git switch -c feature/US-103-advisor-header               # new branch for the story
+sf project retrieve start --metadata LightningComponentBundle:advisor360Header
+git add force-app/ &amp;&amp; git commit -m "US-103 advisor 360 header skeleton"
+git push -u origin feature/US-103-advisor-header          # then open a pull request</code></pre>
+<p><span class="t ex">Example</span> Repository and component names are proposals. <span class="t rec">Recommendation</span> Name every branch and commit after its user story so Copado and GitHub can link them.</p>
+</section>
+
+<section class="mod" id="m4-github" data-t="GitHub" data-g="Part A · Learn" data-n="4">
+<p class="kick">Part A · Module 4</p>
+<h1>GitHub is where AEF's code is stored, reviewed and protected</h1>
+<p class="lead">GitHub hosts the Git repository and adds pull requests, reviews, branch protection and GitHub Actions.</p>
+<div class="cards">
+<div class="card"><h4>Branches</h4><p>One per user story, plus long-lived environment branches.</p></div>
+<div class="card"><h4>Pull request (PR)</h4><p>A request to merge a branch, with the diff, checks and discussion in one place.</p></div>
+<div class="card"><h4>Review</h4><p>The developer/reviewer/release owner approves or requests changes. No one approves their own PR.</p></div>
+<div class="card"><h4>Branch protection</h4><p>Rules on <code>main</code>, <code>uat</code>, <code>qa</code> and <code>int</code>: PR required, one approval, checks must pass, no force-push.</p></div>
+</div>
+<h2>Proposed AEF repository layout</h2>
+<p><span class="t pr">Proposed Requirement</span> A Salesforce DX project in source format.</p>
+<div class="copyrow"><span>text · proposed structure</span><button class="btn sm copy" data-for="repotree">Copy</button></div>
+<pre id="repotree"><code>aef-salesforce/
+├─ sfdx-project.json
+├─ .github/workflows/validate.yml        # CI on every pull request
+├─ force-app/main/default/
+│  ├─ objects/                            # Contact, Account, application/fund objects (names TBV)
+│  ├─ flows/                              # AF-03, AF-05, AF-06, AF-07, DA-01 handler
+│  ├─ classes/                            # Apex with tests, WITH USER_MODE
+│  ├─ lwc/advisor360Header/               # UI-01
+│  ├─ flexipages/                         # SCR-01, SCR-02, SCR-03
+│  ├─ permissionsets/                     # SEC-01 roles
+│  ├─ genAiPromptTemplates/               # AF-01, AF-04, AF-08 (type names vary by API version)
+│  └─ ...                                 # agent metadata, data kit definitions
+├─ config/project-scratch-def.json
+├─ docs/runbooks/                         # post-deployment steps per release
+└─ data/                                  # reference data plans (never production data)</code></pre>
+<h2>Branch strategy: feature branches into environment branches</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Branch</th><th>Purpose</th><th>Who merges</th><th>Deploys to</th></tr></thead><tbody>
+<tr><td><code>feature/US-nnn-*</code></td><td>One user story</td><td>Developer opens PR</td><td>Own DEV sandbox</td></tr>
+<tr><td><code>int</code></td><td>Integrated work of all developers</td><td>Release owner after review</td><td>INT</td></tr>
+<tr><td><code>qa</code></td><td>Stories ready for testing</td><td>Copado promotion</td><td>QA</td></tr>
+<tr><td><code>uat</code></td><td>Release candidate for AEF business testing</td><td>Copado promotion</td><td>UAT</td></tr>
+<tr><td><code>main</code></td><td>What is in production</td><td>Copado release, approved</td><td>PROD</td></tr>
+</tbody></table></div>
+<p><span class="t rec">Recommendation</span> This mirrors Copado's environment-branch model; Copado creates and merges promotion branches for you.</p>
+<h2>Three developers, one integration branch</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 260" role="img" aria-label="Multi-developer branch graph: data, Apex and review developers each branch from int and merge back; int promotes to qa">
+<g stroke-width="4" fill="none">
+<line x1="30" y1="140" x2="690" y2="140" stroke="var(--ink)"/>
+<path d="M80 140 C110 140 110 40 150 40 L300 40 C340 40 340 140 370 140" stroke="var(--acc)"/>
+<path d="M130 140 C160 140 160 90 200 90 L430 90 C470 90 470 140 500 140" stroke="var(--blu)"/>
+<path d="M260 140 C290 140 290 200 320 200 L560 200 C590 200 590 140 610 140" stroke="var(--ok)"/>
+<path d="M640 140 C660 140 660 230 690 230" stroke="var(--mut)" stroke-dasharray="6 4"/>
+</g>
+<g font-size="13" font-weight="700"><text x="160" y="28" fill="var(--acc)">Data 360 developer · US-102 ADV1 ruleset</text>
+<text x="205" y="80" fill="var(--blu)">Apex/Flow developer · US-302 stalled-app Flow</text>
+<text x="330" y="222" fill="var(--ok)">Reviewer · US-103 LWC</text>
+<text x="30" y="165" fill="var(--ink)">int</text><text x="600" y="250" fill="var(--mut)">promote to qa</text></g>
+<g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="370" cy="140" r="9"/><circle cx="500" cy="140" r="9"/><circle cx="610" cy="140" r="9"/></g>
+</svg></div>
+</section>
+
+<section class="mod" id="m5-cicd" data-t="CI/CD" data-g="Part A · Learn" data-n="5">
+<p class="kick">Part A · Module 5</p>
+<h1>CI/CD is a practice: test every change automatically, then release it the same way every time</h1>
+<p class="lead">CI/CD is not an application. GitHub Actions and Copado are tools that carry it out.</p>
+<div class="cards">
+<div class="card"><h4>Continuous Integration</h4><p>Every pull request is validated against a sandbox, Apex tests run and code is scanned, automatically.</p></div>
+<div class="card"><h4>Continuous Delivery</h4><p>Every merged change is always ready to release; a person approves the production deployment.</p></div>
+<div class="card"><h4>Continuous Deployment</h4><p>Every passing change goes to production with no human step.</p></div>
+</div>
+<p><span class="t rec">Recommendation</span> AEF uses Continuous Integration and Continuous Delivery, not Continuous Deployment. A regulated, advisor-facing org needs a human approval before production, and Data 360 and agent changes need post-deployment steps.</p>
+
+<h2>Watch one Apex change go through the pipeline</h2>
+<p>The change: <code>AdvisorPriorityService.cls</code> adds the third "reason" to the priority score (UC2-BR-02). Choose an outcome, then run it.</p>
+<div class="filters" role="group" aria-label="Choose outcome">
+<button class="btn" id="ciOk" aria-pressed="true">Success path</button>
+<button class="btn" id="ciKo" aria-pressed="false">Failure path</button>
+<button class="btn pri" id="ciRun">Run pipeline</button>
+</div>
+<div class="pipe" id="ciPipe"></div>
+<div class="log" id="ciLog" aria-live="polite">Press "Run pipeline".</div>
+<p><span class="t ex">Example</span> Class name, numbers and log lines are illustrative.</p>
+
+<h2>Sample GitHub Actions workflow</h2>
+<p><span class="t pr">Proposed Requirement</span> Every pull request into <code>int</code> runs this check-only validation. Secrets hold the sandbox authentication URL, never in the file.</p>
+<div class="copyrow"><span>yaml · illustrative, validate commands against current Salesforce CLI</span><button class="btn sm copy" data-for="ghwf">Copy</button></div>
+<pre id="ghwf"><code>name: validate
+on:
+  pull_request:
+    branches: [int, qa, uat, main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --global @salesforce/cli
+      - name: Authenticate to the INT sandbox
+        run: |
+          echo "${{ secrets.SF_INT_AUTH_URL }}" &gt; auth.txt
+          sf org login sfdx-url --sfdx-url-file auth.txt --alias int
+      - name: Static analysis
+        run: sf code-analyzer run --target force-app
+      - name: Check-only deploy with local tests
+        run: sf project deploy validate --source-dir force-app --target-org int --test-level RunLocalTests</code></pre>
+<p>Official facts: production deployments need at least <b>75% Apex code coverage</b> across the org, and every trigger needs some coverage (<a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex Developer Guide: code coverage</a>). A successful check-only validation with tests can be released later by <b>quick deploy</b> without re-running tests, within the allowed window (<a href="https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deployRecentValidation.htm">Metadata API: deployRecentValidation</a>). <span class="t kc">Known Context</span> (Salesforce documentation).</p>
+</section>
+
+<section class="mod" id="m6-copado" data-t="Copado" data-g="Part A · Learn" data-n="6">
+<p class="kick">Part A · Module 6</p>
+<h1>Copado manages Salesforce releases; GitHub stores the code. They work together</h1>
+<p class="lead">Copado is a Salesforce-native DevOps platform. It tracks user stories, commits metadata from an org to Git, promotes changes between environments and enforces quality gates. Features depend on the Copado edition AEF licenses <span class="t tbv">To Be Validated</span>.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Question</th><th>GitHub</th><th>Copado</th></tr></thead><tbody>
+<tr><td>What is it?</td><td>Hosting for Git repositories</td><td>Release management for Salesforce</td></tr>
+<tr><td>Main unit of work</td><td>Branch and pull request</td><td>User story and promotion</td></tr>
+<tr><td>Knows Salesforce metadata?</td><td>No, it stores files</td><td>Yes: retrieves, compares and deploys metadata</td></tr>
+<tr><td>Testing</td><td>GitHub Actions runs our scripts</td><td>Quality gates, Apex test runs, optional test tools</td></tr>
+<tr><td>Who uses it most</td><td>Developers and reviewers</td><td>Developers, admins, release owner, AEF approvers</td></tr>
+</tbody></table></div>
+<h2>How they work together for AEF</h2>
+<div class="flow"><span class="nd">Copado user story US-203</span><span class="ar">→</span><span class="nd">Commit from DEV org</span><span class="ar">→</span><span class="nd">feature branch in GitHub</span><span class="ar">→</span><span class="nd">PR + GitHub Actions checks</span><span class="ar">→</span><span class="nd">Copado promotion to INT</span><span class="ar">→</span><span class="nd">QA → UAT → PROD</span></div>
+<p><span class="t rec">Recommendation</span> GitHub is the single source of truth for code; Copado is the single place for release status and approvals.</p>
+<h2>13 Copado terms, with AEF examples</h2>
+<div class="cards" id="copterms"></div>
+</section>
+
+<section class="mod" id="m7-tools" data-t="Tools" data-g="Part A · Learn" data-n="7">
+<p class="kick">Part A · Module 7</p>
+<h1>A tool, a process and a platform are different things</h1>
+<div class="cards">
+<div class="card"><h4>Process</h4><p>How we work: user story → branch → review → promote → release. It stays the same if tools change.</p></div>
+<div class="card"><h4>Tool</h4><p>Software that does one job in the process, such as Git or the Salesforce CLI.</p></div>
+<div class="card"><h4>Platform</h4><p>A system many tools run on: Salesforce itself, GitHub, Copado.</p></div>
+</div>
+<h2>The 11 tools in the AEF toolchain</h2>
+<div class="filters" role="group" aria-label="Filter tools">
+<button class="btn sm tf" data-f="all" aria-pressed="true">All</button>
+<button class="btn sm tf" data-f="Used" aria-pressed="false">Used</button>
+<button class="btn sm tf" data-f="Required" aria-pressed="false">Required</button>
+<button class="btn sm tf" data-f="Alternative" aria-pressed="false">Alternative</button>
+</div>
+<div class="cards" id="tools"></div>
+</section>
+
+<section class="mod" id="m8-arch" data-t="DevOps architecture" data-g="Part A · Learn" data-n="8">
+<p class="kick">Part A · Module 8</p>
+<h1>Five environments, one path: every change follows the same 13 steps</h1>
+<h2>Environments</h2>
+<div class="cards" id="envcards"></div>
+<p><span class="t tbv">To Be Validated</span> Sandbox licences AEF holds; whether Data 360, Agentforce and Marketing Cloud Next are available in each sandbox type for AEF's editions; Tableau Next and Slack test workspaces.</p>
+<h2>The path of a change (click a step)</h2>
+<div class="pathnodes" id="pathnodes" role="group" aria-label="Path steps"></div>
+<div class="panel" id="pathdetail" aria-live="polite"></div>
+</section>
