@@ -12,9 +12,9 @@ function openTab(id,focus){const t=tabs.find(b=>b.getAttribute('aria-controls')=
 for(const b of tabs){b.addEventListener('click',()=>openTab(b.getAttribute('aria-controls')));
  b.addEventListener('keydown',e=>{const i=tabs.indexOf(b);let j=null;if(e.key==='ArrowRight')j=(i+1)%tabs.length;if(e.key==='ArrowLeft')j=(i-1+tabs.length)%tabs.length;if(e.key==='Home')j=0;if(e.key==='End')j=tabs.length-1;if(j!==null){e.preventDefault();openTab(tabs[j].getAttribute('aria-controls'),true)}});}
 
-function go(id){if(openTab(id)){document.getElementById('a7').scrollIntoView();return}
+function go(id){if(openTab(id)){document.getElementById('a7').scrollIntoView({behavior:'instant'});return}
  const el=document.getElementById(id);if(el){el.scrollIntoView();el.setAttribute('tabindex','-1');el.focus({preventScroll:true})}}
-function onHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;if(openTab(h)){document.getElementById(h).scrollIntoView()}}
+function onHash(){const h=decodeURIComponent(location.hash.slice(1));if(!h)return;if(openTab(h)){document.getElementById('a7').scrollIntoView({behavior:'instant'})}}
 addEventListener('hashchange',onHash);onHash();
 
 /* layered diagram renderer */
