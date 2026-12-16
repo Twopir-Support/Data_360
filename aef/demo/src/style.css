@@ -197,3 +197,5 @@ ul.rs{margin:0;padding-left:18px}ul.rs li{margin:2px 0}
 .empty{padding:20px;text-align:center;color:var(--mute)}
 code{overflow-wrap:anywhere}
 body.wt #asst{bottom:var(--pb,64px)}
+body.wt .toast{bottom:calc(var(--pb,64px) + 16px)}
+@media(max-width:600px){.appname small,.aibtn span,.banner .xt{display:none}.gh{gap:6px;padding:8px 10px}.banner{padding:4px 10px}.banner button{padding:2px 8px}}

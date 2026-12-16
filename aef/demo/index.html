@@ -202,10 +202,12 @@ ul.rs{margin:0;padding-left:18px}ul.rs li{margin:2px 0}
 .empty{padding:20px;text-align:center;color:var(--mute)}
 code{overflow-wrap:anywhere}
 body.wt #asst{bottom:var(--pb,64px)}
+body.wt .toast{bottom:calc(var(--pb,64px) + 16px)}
+@media(max-width:600px){.appname small,.aibtn span,.banner .xt{display:none}.gh{gap:6px;padding:8px 10px}.banner{padding:4px 10px}.banner button{padding:2px 8px}}
 
 </style></head><body>
 <header class="top">
- <div class="banner"><span><b>Demo · sample data, not AEF's live Salesforce.</b> Fictional people and firms. Prepared by Twopir Consulting.</span><span style="display:flex;gap:8px"><button data-act="wtp">Guided walkthrough</button><button data-act="reset">Reset demo</button></span></div>
+ <div class="banner"><span><b>Demo · sample data, not AEF's live Salesforce.</b><span class="xt"> Fictional people and firms. Prepared by Twopir Consulting.</span></span><span style="display:flex;gap:8px"><button data-act="wtp">Guided walkthrough</button><button data-act="reset">Reset demo</button></span></div>
  <div class="gh">
   <button class="ib" data-act="launcher" aria-label="App launcher" title="App launcher"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="16" cy="4" r="2"/><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/><circle cx="4" cy="16" r="2"/><circle cx="10" cy="16" r="2"/><circle cx="16" cy="16" r="2"/></svg></button>
   <div class="appname">Advisor 360<small>AEF sample org</small></div>
