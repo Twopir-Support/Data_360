@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEF demo · learning and presentation guide</title>
+<meta name="claude:search" content="Presenter guide for a clickable Salesforce sample org built for an advisor-led donor-advised fund sponsor. It explains what the demo is and is not, tours every screen, gives a talk track for five use cases, answers likely client questions, and maps screens to requirements and architecture IDs. Document layout with blue headings, tables and expandable questions.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111316);--alt:light-dark(#f3f2f2,#1a1d21);--ink:light-dark(#181818,#eceef0);--mute:light-dark(#5c5c5c,#a6abb2);--line:light-dark(#e2e2e2,#30353c);--brand:light-dark(#0176d3,#5aafff);--deep:light-dark(#014486,#9ccdff);--ai:light-dark(#5a3fd1,#a996ff);--ok:light-dark(#2e844a,#5fcf86);--warn:light-dark(#a96404,#f2b453)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+.hero{background:light-dark(#014486,#0b1d33);color:#fff}
+.hero .note{display:inline-block;background:#ffffff1f;border:1px solid #ffffff44;border-radius:6px;padding:3px 10px;font-size:14px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:14px 0 10px;font-weight:700}
+h2{font-size:28px;line-height:1.15;margin:0 0 6px;color:var(--deep)}
+h3{font-size:19px;margin:22px 0 6px}
+p{max-width:72ch}
+.lead{font-size:19px;max-width:66ch;color:#e6f0ff}
+.hero a{color:#bfe0ff}
+.route{display:flex;flex-wrap:wrap;gap:0;margin-top:24px;align-items:stretch}
+.route div{flex:1 1 170px;padding:12px 14px;border-top:6px solid #5aafff;background:#ffffff14;position:relative}
+.route div:nth-child(2){border-color:#ffb75d}.route div:nth-child(3){border-color:#5fcf86}.route div:nth-child(4){border-color:#b9a8ff}.route div:nth-child(5){border-color:#ff9db0}
+.route b{display:block;font-size:14px;color:#9ccdff}
+.route span{font-size:15px}
+.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.scroll a{flex:none;text-decoration:none;color:var(--brand);border:1px solid var(--line);border-radius:16px;padding:6px 12px;font-size:14px}
+@media(min-width:900px){.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+section.band:nth-of-type(even){background:var(--alt)}
+a{color:var(--brand)}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.tag{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.kc{background:light-dark(#e3f3e8,#173322);color:var(--ok)}.as{background:light-dark(#fff1dc,#35290f);color:var(--warn)}.pr{background:light-dark(#e6f0ff,#14263b);color:var(--brand)}.tbv{background:light-dark(#fde8ea,#3a1719);color:light-dark(#ba0517,#ff8a8a)}.rec{background:light-dark(#efeaff,#241c3f);color:var(--ai)}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:800px){.g2{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--bg)}
+.box h3{margin-top:0}
+ul.x li::marker{content:"✕  ";color:light-dark(#ba0517,#ff8a8a)}ul.v li::marker{content:"✓  ";color:var(--ok)}
+ol.steps{padding-left:22px}ol.steps li{margin:6px 0}
+.say{border-left:4px solid var(--brand);padding:6px 12px;background:light-dark(#f3f8ff,#132233);margin:10px 0;border-radius:0 6px 6px 0}
+details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;background:var(--bg)}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+dl.gl{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:6px 16px}
+dl.gl dt{font-weight:600}dl.gl dd{margin:0}
+@media(max-width:600px){dl.gl{grid-template-columns:minmax(0,1fr)}dl.gl dd{margin-bottom:8px}}
+code{font-size:13px;overflow-wrap:anywhere;background:var(--alt);padding:0 4px;border-radius:4px}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="band hero"><div class="in">
+<span class="note">Presenter guide · the demo uses fictional sample data, not AEF's live Salesforce</span>
+<h1>AEF demo · learning and presentation guide</h1>
+<p class="lead">Run the guided walkthrough in about 20 minutes to show how one advisor, Maya Brennan, looks when Data 360, Agentforce, Slack and Marketing Cloud Next work together. Say early that every person, firm and number is fictional, and that platform details still need validation with AEF.</p>
+<p><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">Open the AEF – Salesforce Demo</a> · <a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">Requirements</a> · <a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">Architecture</a></p>
+<div class="route" aria-label="Walkthrough route">
+<div><b>UC-01 · 6 steps</b><span>One Advisor 360 profile</span></div>
+<div><b>UC-02 · 5 steps</b><span>Who to call today, and why</span></div>
+<div><b>UC-03 · 6 steps</b><span>Stalled application, caught and cleared</span></div>
+<div><b>UC-04 · 6 steps</b><span>Assistant that briefs, drafts and logs</span></div>
+<div><b>UC-05 · 5 steps</b><span>Journeys driven by behaviour</span></div>
+</div></div></header>
+<nav class="scroll" aria-label="Sections"><a href="#info">Document information</a><a href="#is">What it is</a><a href="#run">Running it</a><a href="#tour">Screen tour</a><a href="#talk">Talk tracks</a><a href="#qa">Client questions</a><a href="#map">Traceability</a><a href="#gloss">Glossary</a><a href="#review">Summary for review</a></nav>
+
+<section class="band" id="info"><div class="in">
+<h2>Document information</h2>
+<p>This guide prepares a Twopir presenter to show the AEF demo and answer questions accurately.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Item</th><th>Detail</th></tr></thead><tbody>
+<tr><td>Purpose</td><td>Explain, rehearse and present the clickable Advisor 360 sample org; map each screen to requirements and architecture.</td></tr>
+<tr><td>Audience</td><td>Twopir presenters; AEF business leaders and technical team (mixed).</td></tr>
+<tr><td>Version</td><td>1.0 · 16 Dec 2026 · Twopir Consulting</td></tr>
+<tr><td>Client</td><td>American Endowment Foundation (AEF) <span class="tag tbv">To Be Validated</span>: identification taken from the client brief, which asks to verify it against the project record.</td></tr>
+<tr><td>Modes</td><td>Client-specific (aefonline.org and the client brief), feature-specific (Sales, Service, Experience Cloud, Agentforce, Slack, Data 360, Marketing Cloud Next, Tableau Next), Financial Services playbook for gaps.</td></tr>
+<tr><td>Sources</td><td>Client brief (16 Dec 2026); <a href="https://www.aefonline.org/advisors/">aefonline.org/advisors</a>, <a href="https://www.aefonline.org/partner-gateway-welcome/">Partner Gateway page</a>, <a href="https://www.aefonline.org/news/">news</a>; shared foundation <code>aef/FOUNDATION.md</code>; Salesforce documentation linked in the glossary.</td></tr>
+<tr><td>Labels</td><td><span class="tag kc">Known Context</span> stated by AEF or its website · <span class="tag as">Assumption</span> unconfirmed · <span class="tag pr">Proposed Requirement</span> what we recommend AEF require · <span class="tag tbv">To Be Validated</span> confirm before relying on it · <span class="tag rec">Recommendation</span> Twopir's judgement</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="is"><div class="in">
+<h2>The demo shows the target experience, not a configured org</h2>
+<p>It is a single web page that behaves like a Lightning app. Use it to help AEF picture the solution before anything is built.</p>
+<div class="g2">
+<div class="box"><h3>What it is</h3><ul class="v">
+<li>A clickable picture of the solution in the AEF Requirements Document and Solution Architecture, with the same IDs.</li>
+<li>Consistent fictional data: 6 firms, 12 advisors, 10 applications, 17 donor funds and 4 cases. Totals on the dashboard match the records.</li>
+<li>Actions that change state: accept a next best action, log a call through the assistant, upload a document in Partner Gateway, close a case, exclude an advisor from a journey.</li>
+<li>Dates computed from the day it is opened, so "9 days idle" always reads as recent.</li></ul></div>
+<div class="box"><h3>What it is not</h3><ul class="x">
+<li>Not AEF's Salesforce, data, Partner Gateway or Ren-based DAF platform. No AEF figures appear.</li>
+<li>Not real Salesforce, Slack or Tableau screens. Layouts are Lightning-inspired; labels in real products differ by release.</li>
+<li>Not a working AI model. Assistant answers are scripted from the sample data to show grounding, citations, confirmation and refusals.</li>
+<li>Not a commitment on licences, data volumes or timing. Those are <span class="tag tbv">To Be Validated</span>.</li></ul></div></div>
+</div></section>
+
+<section class="band" id="run"><div class="in">
+<h2>Before the call: reset, pick the use cases AEF cares about, and keep the walkthrough bar visible</h2>
+<ol class="steps">
+<li><b>Reset the demo</b> with the banner button so every stall, task and journey is back to its starting state.</li>
+<li><b>Open the walkthrough</b> from the banner or app launcher. Choose a use case; it continues into the next one. Use Previous, Next or Escape to exit.</li>
+<li><b>Order for a business audience:</b> UC-01, UC-02, UC-04, then UC-03 and UC-05 if time allows. <b>For a technical audience:</b> add the Data 360 tab and <a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#metadata">Metadata view</a> after each use case.</li>
+<li><b>Timing:</b> about 3–4 minutes a use case; 20 minutes for all five, plus questions.</li>
+<li><b>Let them drive:</b> invite a sales leader to click Accept on a recommendation, or to ask the assistant a question of their own.</li>
+<li><b>Say the caveat once, early:</b> "Everything you see is fictional sample data. Where we show Snowflake, Partner Gateway or the marketing product, the exact integration still needs confirming with your team."</li></ol>
+</div></section>
+
+<section class="band" id="tour"><div class="in">
+<h2>Screen tour: twelve tabs, one hero record</h2>
+<p>Each link opens the demo at that screen.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Screen</th><th>Open</th><th>Point at</th><th>IDs</th></tr></thead><tbody>
+<tr><td>Home: RM work list</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#home">#home</a></td><td>Next best actions with Accept / Dismiss; stalled applications; tasks created by the data action</td><td>SCR-03, UI-05, CI-05</td></tr>
+<tr><td>Advisors list</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#advisors">#advisors</a></td><td>Owner and segment filters, search, sortable priority and fund assets</td><td>CI-05, SEG-01..04</td></tr>
+<tr><td>Advisor record: Maya Brennan</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#contact-maya-brennan">#contact-maya-brennan</a></td><td>360 summary, unified-source badges, priority reasons, funnel, timeline, federated funds, cases, journey</td><td>SCR-01, UI-01..04</td></tr>
+<tr><td>Firm record: Harborline</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#account-harborline">#account-harborline</a></td><td>Firm roll-up of advisors, funds and applications</td><td>SCR-02, UI-06, CI-04</td></tr>
+<tr><td>Applications list and record</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#application-app-1042">#application-app-1042</a></td><td>Stalled banner, required documents, progression to fund and investment account</td><td>SCR-04, DA-01</td></tr>
+<tr><td>Reports and dashboard</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#dashboard">#dashboard</a></td><td>RM filter; totals reconcile with the "Fund assets by firm" report ($17.26M)</td><td>SCR-05, AD-10</td></tr>
+<tr><td>Data 360 app</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#data360">#data360</a></td><td>Streams, mapping, identity resolution (Maya 3 → 1), insights, segments, activations, data action</td><td>SCR-11, INT-01..05, MR-1..4</td></tr>
+<tr><td>Service console</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#console">#console</a></td><td>Case with advisor context; close a case; summarise with the assistant</td><td>SCR-09, AF-08, AD-11</td></tr>
+<tr><td>Slack channel</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#slack">#slack</a></td><td>Stalled alert, morning digest, assistant thread; type "@assistant" to ask</td><td>SCR-07, AD-09</td></tr>
+<tr><td>Marketing Cloud Next</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#marketing">#marketing</a></td><td>Four segments, journey canvas, consent and RM exclusions</td><td>SCR-10, AD-08</td></tr>
+<tr><td>Partner Gateway</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#gateway">#gateway</a></td><td>Maya's view; upload the corrected document to clear the stall everywhere</td><td>SCR-08, AD-04</td></tr>
+<tr><td>Assistant panel</td><td>Header button</td><td>Topics, suggested prompts, citations, confirmation cards, refusals</td><td>SCR-06, AF-01..08</td></tr>
+<tr><td>Metadata</td><td><a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs#metadata">#metadata</a></td><td>Screen-to-ID map with build types</td><td>All</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="talk"><div class="in">
+<h2>Talk tracks: lead with the RM's day, then show what makes it possible</h2>
+<p>Each track follows the walkthrough steps. "Say" lines are suggestions; keep them in your own words.</p>
+
+<h3>UC-01 · Advisor 360 Intelligence profile</h3>
+<p><b>Problem:</b> relationship, application, fund and engagement data sit in different systems (CH-01) <span class="tag as">Assumption</span>, and fund performance lives outside Salesforce (CH-06) <span class="tag tbv">To Be Validated</span>.</p>
+<ol class="steps"><li>Open Maya's record; point at the Advisor 360 summary.</li><li>Show the three source badges.</li><li>Data 360 › Identity resolution: three records, one person.</li><li>Donor funds related list: federated from Snowflake, with as-of time.</li><li>Cases related list.</li><li>Harborline firm roll-up.</li></ol>
+<div class="say">Say: "Before Jordan calls Maya, everything AEF knows about her is on one page: her funds, her applications, her open service issue and how she has engaged with you. Nothing was copied out of your DAF platform; Salesforce reads it in place."</div>
+<p><b>Caveat:</b> whether fund data is in Snowflake and how the Partner Gateway is built are still to be confirmed (R-01, R-03).</p>
+
+<h3>UC-02 · Advisor prioritisation and Next Best Action</h3>
+<p><b>Problem:</b> scoring and next best action exist today <span class="tag kc">Known Context</span> but see only CRM signals (CH-02) <span class="tag as">Assumption</span>.</p>
+<ol class="steps"><li>Home: ranked recommendations; click Accept on one.</li><li>Maya's priority score with reasons and three ingredients.</li><li>Data 360 › Calculated insights.</li><li>Dashboard priority distribution for the manager.</li><li>Slack morning digest.</li></ol>
+<div class="say">Say: "The score is only useful if Jordan trusts it, so every score shows its three reasons. The weights are yours to set; we have proposed 40/35/25 as a starting point."</div>
+<p><b>Caveat:</b> weights are a <span class="tag pr">Proposed Requirement</span> pending the Head of Sales; existing scoring logic must be reconciled (R-12).</p>
+
+<h3>UC-03 · Application-to-fund funnel and stalled alerts</h3>
+<p><b>Problem:</b> stalled applications and pending paperwork surface too late (CH-04) <span class="tag as">Assumption</span>. Partner Gateway already gives advisors status and notifications <span class="tag kc">Known Context</span>.</p>
+<ol class="steps"><li>Applications list, "Stalled only".</li><li>Okafor application: 9 days idle.</li><li>Data 360 › Data actions: DA-01.</li><li>Slack alert.</li><li>Service console case.</li><li>Partner Gateway: click "Upload corrected document", then revisit Home, the application and Slack to show the stall cleared.</li></ol>
+<div class="say">Say: "Seven days without movement is our proposed trigger. One task, one alert, no duplicates. And the moment Maya uploads the corrected agreement, the alert clears for everyone."</div>
+<p><b>Caveat:</b> the 7-day and 14-day thresholds are <span class="tag pr">Proposed Requirements</span>; the gateway event feed depends on AD-04.</p>
+
+<h3>UC-04 · Agentforce relationship assistant</h3>
+<p><b>Problem:</b> existing prompt templates are not grounded in unified data and lack governed actions (CH-08) <span class="tag as">Assumption</span>.</p>
+<ol class="steps"><li>"Prepare me for my meeting with Maya Brennan": brief with citations.</li><li>"Why is Maya my top priority?"</li><li>"Draft a follow-up email": draft only.</li><li>"Log a call": click Confirm; the call appears on the timeline.</li><li>"Which charity should the Okafor family support?": refused.</li><li>Slack: the same assistant in the channel.</li></ol>
+<div class="say">Say: "The assistant only uses data Jordan can already see, cites where each fact came from, asks before it writes anything, and never sends an email itself. It also stays out of investment, tax and charity advice, consistent with AEF's independence."</div>
+<p><b>Caveat:</b> the real agent needs Testing Center runs and access checks per action (SEC-04, SEC-05); answers here are scripted.</p>
+
+<h3>UC-05 · Segment-driven onboarding, nurture and re-engagement</h3>
+<p><b>Problem:</b> advisor marketing is not driven by business behaviour (CH-05) <span class="tag as">Assumption</span>.</p>
+<ol class="steps"><li>Data 360 › Segments: four behavioural segments.</li><li>Marketing: "Stalled application assist" journey.</li><li>Members: Grace excluded for consent; try Exclude on Sofia.</li><li>Maya's record: journey related list.</li><li>Data 360 › Activations: sent vs excluded, and why.</li></ol>
+<div class="say">Say: "Each advisor is in one journey at a time, and a stalled application wins over everything else. RMs see it on the record and can take an advisor out."</div>
+<p><b>Caveat:</b> which marketing product AEF owns (Account Engagement, Marketing Cloud Engagement or Next) is <span class="tag tbv">To Be Validated</span> (R-06).</p>
+</div></section>
+
+<section class="band" id="qa"><div class="in">
+<h2>Likely client questions, with honest answers</h2>
+<details><summary>Is this our data?</summary><p>No. Every person, firm, fund and number is fictional. No AEF system was connected. <span class="tag kc">Known Context</span></p></details>
+<details><summary>Do we need to copy our Snowflake data into Salesforce?</summary><p>Not for this design. Data 360's Snowflake connector is zero-copy: it queries tables in place, and frequently used results can be accelerated. It has no batch ingestion connector. Which tables exist and who owns them still needs confirming (R-01). <span class="tag rec">Recommendation</span></p></details>
+<details><summary>How does it know the gateway registration and the CRM contact are the same advisor?</summary><p>Identity resolution rules match on normalized email, phone and names (MR-2, MR-3). A FINRA CRD number would be the strongest key (MR-1) if AEF captures it. <span class="tag tbv">To Be Validated</span></p></details>
+<details><summary>Can an RM see another RM's advisors through the assistant or the 360 panel?</summary><p>Record sharing alone does not protect Data 360 data or agent answers. The design restricts access with Data 360 permission sets, field-level security on enrichment fields, and agent actions that run in the user's context and filter to owned advisors (SEC-02, SEC-03, SEC-04). <span class="tag pr">Proposed Requirement</span></p></details>
+<details><summary>Will the assistant give advice to donors or advisors?</summary><p>No. It is an employee agent for AEF staff and refuses investment, tax and legal advice and charity recommendations (UC4-BR-02). <span class="tag pr">Proposed Requirement</span></p></details>
+<details><summary>Does the assistant send emails?</summary><p>No. It drafts; the RM reviews and sends. Logging calls and creating tasks need a confirmation click (UC4-BR-03). <span class="tag pr">Proposed Requirement</span></p></details>
+<details><summary>Where do donor names appear?</summary><p>The 360 view shows advisor-level fund totals. Fund names in the demo are fictional; whether RMs may see donor-level details is a Compliance decision (UC1-BR-03, SEC-07). <span class="tag tbv">To Be Validated</span></p></details>
+<details><summary>How is this different from our existing scoring and Next Best Action?</summary><p>The new score adds fund performance and gateway behaviour to CRM signals and explains itself. We will review the existing logic first and enhance it rather than run two competing scores (R-12). <span class="tag rec">Recommendation</span></p></details>
+<details><summary>Is Partner Gateway built on Experience Cloud?</summary><p>We do not know yet. If it is on the same org, its data flows through the CRM connector; if it is a separate application, through the Ingestion API (AD-04). <span class="tag tbv">To Be Validated</span></p></details>
+<details><summary>What licences does this need?</summary><p>Data 360, Agentforce, Marketing Cloud Next, Tableau Next and Slack each have their own licensing and consumption models. Names, editions and credit sizing must be confirmed with Salesforce (R-08, R-04). <span class="tag tbv">To Be Validated</span></p></details>
+<details><summary>How fast is "real time"?</summary><p>CRM data reaches Data 360 about every 10 minutes in batch mode (streaming is optional); scores refresh daily; gateway events can trigger a data action in minutes. Exact timings depend on configuration. <span class="tag as">Assumption</span></p></details>
+<details><summary>What would we build first?</summary><p>A thin first slice: UC-01 Advisor 360 for one RM team using CRM and gateway data, then scoring with Snowflake, then the assistant. <span class="tag rec">Recommendation</span></p></details>
+<details><summary>Can this be reused for other firms?</summary><p>Yes. The design separates the reusable Advisor 360 reference pattern (data model, rules, insights, agent topics) from AEF-specific configuration, per the client brief's goal. <span class="tag kc">Known Context</span> for the goal; <span class="tag rec">Recommendation</span> for the approach.</p></details>
+<details><summary>Does all of this deploy like normal Salesforce metadata?</summary><p>No. Data 360 configuration moves in data kits and needs activation and runs in each org; agents need activation and testing; Slack and marketing setup are partly outside metadata. The DevOps guide covers this, with links to Salesforce documentation. <span class="tag rec">Recommendation</span></p></details>
+</div></section>
+
+<section class="band" id="map"><div class="in">
+<h2>Traceability: every screen ties to a use case, a rule and a design decision</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Screen</th><th>Use case and rules</th><th>Architecture</th><th>Build type</th></tr></thead><tbody>
+<tr><td>SCR-03 Home work list</td><td>UC-02 · UC2-BR-01..04</td><td>AD-05, CI-05, UI-05, DA-01 tasks</td><td>Configuration</td></tr>
+<tr><td>SCR-01 Advisor record</td><td>UC-01 · UC1-BR-01..04; UC-05 · UC5-BR-03</td><td>AD-01, AD-02, AD-06, INT-01..05, UI-01..04, MR-1..3</td><td>UI-01 Custom development (LWC); others Configuration</td></tr>
+<tr><td>SCR-02 Firm record</td><td>UC-01</td><td>AD-02 (FRM1), CI-04, UI-06, MR-4</td><td>Configuration</td></tr>
+<tr><td>SCR-04 Donor application</td><td>UC-03 · UC3-BR-01..04</td><td>AD-05, SI-01, DA-01, INT-03, INT-06</td><td>Configuration</td></tr>
+<tr><td>SCR-05 Manager dashboard</td><td>UC-02, UC-03</td><td>AD-10</td><td>Configuration</td></tr>
+<tr><td>SCR-06 Assistant panel</td><td>UC-04 · UC4-BR-01..04</td><td>AD-07, AF-01..AF-08, SEC-04, SEC-05</td><td>Configuration with Flows and prompt templates</td></tr>
+<tr><td>SCR-07 Slack channel</td><td>UC-02, UC-03, UC-04</td><td>AD-09, INT-08, SEC-10</td><td>Configuration</td></tr>
+<tr><td>SCR-08 Partner Gateway</td><td>UC-03 · UC3-BR-04</td><td>AD-04, INT-03, SEC-09</td><td>Configuration if Experience Cloud <span class="tag tbv">To Be Validated</span></td></tr>
+<tr><td>SCR-09 Service console</td><td>UC-01 (CH-07)</td><td>AD-11, INT-02, AF-08</td><td>Out of the box + Configuration</td></tr>
+<tr><td>SCR-10 Marketing</td><td>UC-05 · UC5-BR-01..04</td><td>AD-08, INT-07, INT-10, SEG-01..04, SEC-06</td><td>Configuration</td></tr>
+<tr><td>SCR-11 Data 360 app</td><td>UC-01..UC-05</td><td>AD-01..AD-05, AD-12, CI-01..05, SI-01</td><td>Configuration (moves in data kits)</td></tr>
+</tbody></table></div>
+<p>Full detail: <a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">Requirements Document</a>, <a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">Solution Architecture</a>, <a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">Potential Implementation Issues</a>, <a href="https://claude.ai/artifact/PGYaTzisXyGaXKQjp9A2jL">DevOps &amp; Copado guide</a>.</p>
+</div></section>
+
+<section class="band" id="gloss"><div class="in">
+<h2>Glossary in plain words</h2>
+<dl class="gl">
+<dt>Donor-advised fund (DAF)</dt><dd>A charitable account at a sponsor such as AEF; donors recommend grants, and at AEF the donor's advisor manages the investments. <a href="https://www.aefonline.org/advisors/">AEF advisors page</a></dd>
+<dt>Partner Gateway</dt><dd>AEF's advisor portal for applications, status, notifications and paperwork. <a href="https://www.aefonline.org/partner-gateway-welcome/">AEF</a></dd>
+<dt>RM</dt><dd>Relationship manager: AEF's internal salesperson for firms and advisors.</dd>
+<dt>Data 360</dt><dd>Salesforce's data platform, formerly Data Cloud. It brings data together, unifies identities and computes insights. <a href="https://www.salesforce.com/data/guide/">Salesforce</a></dd>
+<dt>Data stream</dt><dd>A feed of data from one source into Data 360.</dd>
+<dt>DLO / DMO</dt><dd>Data lake object (raw copy as it arrives) and data model object (the harmonized shape everything maps to). <a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Object model</a></dd>
+<dt>Identity resolution</dt><dd>Rules that decide which source records are the same person and build one unified profile. <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_match_rules_criteria_fuzzy_normalized.htm&amp;type=5">Match methods</a></dd>
+<dt>Zero copy / query federation</dt><dd>Reading data where it lives, for example in Snowflake, instead of copying it. <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-snowflake-connector.html">Snowflake connector</a></dd>
+<dt>Calculated insight</dt><dd>A scheduled calculation in Data 360, such as an engagement score.</dd>
+<dt>Streaming insight</dt><dd>A near-real-time count over a time window; used to trigger actions, not segments.</dd>
+<dt>Segment</dt><dd>A group of advisors who meet criteria, published to activation targets. <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US">Publish a segment</a></dd>
+<dt>Activation</dt><dd>Sending a segment to a channel such as Marketing Cloud Next.</dd>
+<dt>Data action</dt><dd>An event Data 360 sends when data meets a condition; a Flow then acts in Salesforce. <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5">Data action targets</a></dd>
+<dt>Enrichment</dt><dd>Showing Data 360 values on Salesforce records, as related lists or copied fields. <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5">Enrichments</a></dd>
+<dt>Agentforce</dt><dd>Salesforce's AI agents, built from topics (what they handle) and actions (what they can do). <a href="https://trailhead.salesforce.com/content/learn/modules/data-cloud-powered-agentforce/enable-trusted-agents-with-data-cloud">Trailhead</a></dd>
+<dt>Grounding</dt><dd>Giving the AI the specific records it should answer from, so it does not guess.</dd>
+<dt>Einstein Trust Layer</dt><dd>Controls around AI use such as zero data retention with model providers, toxicity detection and audit.</dd>
+<dt>Testing Center</dt><dd>Where agents are tested against expected answers before activation.</dd>
+<dt>Marketing Cloud Next</dt><dd>Salesforce marketing built on the platform with Data 360 as its data layer; different from Marketing Cloud Engagement. <a href="https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-next-for-marketing-cloud-engagement-foundations/get-to-know-marketing-cloud-next-with-marketing-cloud-engagement">Trailhead</a></dd>
+<dt>Tableau Next</dt><dd>Salesforce analytics on Data 360 for dashboards and metrics.</dd>
+<dt>Experience Cloud</dt><dd>Salesforce's portal product for partners and customers.</dd>
+<dt>Platform event</dt><dd>A message inside Salesforce that Flows can react to. <a href="https://developer.salesforce.com/docs/atlas.en-us.platform_events.meta/platform_events/platform_events_intro.htm">Developer guide</a></dd>
+<dt>CRD number</dt><dd>FINRA's identifier for registered professionals; a strong matching key if AEF records it.</dd>
+</dl>
+</div></section>
+
+<section class="band" id="review"><div class="in">
+<h2>Summary for review: ready for internal rehearsal, then a client showing</h2>
+<p><b>Readiness:</b> ready for Twopir rehearsal now. Before showing AEF, confirm the client identification and decide whether to mention Snowflake and Partner Gateway specifics or keep them generic. <span class="tag rec">Recommendation</span></p>
+<p><b>Reviewers:</b> Twopir solution architect (accuracy of platform claims), Twopir engagement lead (talk tracks and tone). AEF reviewers are not named yet. <span class="tag tbv">To Be Validated</span></p>
+<p><b>Open items the demo assumes:</b> Snowflake holds fund data (R-01); Partner Gateway platform (R-03); marketing product (R-06); CRD capture (R-02); licences (R-08). See <a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">Potential Implementation Issues</a>.</p>
+<footer><p>Twopir Consulting · AEF demo guide v1.0 · 16 Dec 2026. No Salesforce, Slack, Tableau or AEF logos are used. Product names are used to describe the proposed solution.</p></footer>
+</div></section>
+</body></html>
