@@ -1,0 +1,81 @@
+<header>
+<div class="strip"><div class="wrap"><b>AEF – Solution Architecture</b><span>Advisor 360 Intelligence</span><span>Version 1.0 · draft for review</span><span>16 Dec 2026</span><span>Prepared by Twopir Consulting</span></div></div>
+<div class="wrap hero">
+<h1>Data 360 unifies the advisor; Sales Cloud, Agentforce and Slack act on it</h1>
+<p class="lead">The design puts Data 360 between AEF’s sources and the tools RMs already use. It unifies each advisor into one profile, scores them every day and feeds that profile to the Advisor 360 page, the Advisor Relationship Assistant, Slack alerts, Tableau Next and Marketing Cloud Next journeys. Most of it is configuration. The custom build is one LWC, optional Apex for one agent action, and the gateway sender if Partner Gateway is not on Experience Cloud. [[REC]]</p>
+<div class="verdict">
+<div><b>Readiness</b>Ready for discovery validation, not yet for build. Six answers gate Phase 0 (a15).</div>
+<div><b>Decision needed</b>Confirm the gateway platform (AD-04), the Snowflake fund views (AD-03) and the marketing product (AD-08).</div>
+<div><b>First slice</b>UC-01 Advisor 360 for one RM team, on CRM and gateway data. Scoring and Snowflake follow in Slice 2.</div>
+</div>
+<div class="dgm" id="hero-dgm">
+<p class="cap">Overall architecture (a3). Select any box to jump to its design.</p>
+<svg id="arch" role="group" aria-label="Layered architecture: sources, data and integration, Salesforce system of action, experience, users"></svg>
+</div>
+</div>
+</header>
+<nav class="rail" aria-label="Sections"><div class="scroll" id="rail">
+<a href="#a1"><span>a1</span>Document info</a><a href="#a2"><span>a2</span>Decisions</a><a href="#a3"><span>a3</span>Overall</a><a href="#a4"><span>a4</span>Features</a><a href="#a5"><span>a5</span>Integration</a><a href="#a6"><span>a6</span>Data model</a><a href="#a7"><span>a7</span>By use case</a><a href="#a8"><span>a8</span>UI</a><a href="#a9"><span>a9</span>Security</a><a href="#a10"><span>a10</span>Licences</a><a href="#a11"><span>a11</span>Risks</a><a href="#a12"><span>a12</span>Build &amp; deploy</a><a href="#a13"><span>a13</span>NFRs</a><a href="#a14"><span>a14</span>Traceability</a><a href="#a15"><span>a15</span>Readiness</a>
+</div></nav>
+<main>
+<section class="sec" id="a1"><div class="wrap">
+<h2><span class="num">a1</span>Document information</h2>
+<p class="concl">This is the buildable design for AEF’s five use cases; it is a draft that rests on {{TBV_COUNT}} To Be Validated items.</p>
+<div class="grid2">
+<div class="card"><h4>About this document</h4>
+<dl class="kv">
+<dt>Purpose</dt><dd>Turn the requirements (UC-01 to UC-05) into a design the delivery team can build and AEF can approve.</dd>
+<dt>Audience</dt><dd>AEF business leaders and technical team; Twopir delivery team. Detail is on demand in tabs and tables.</dd>
+<dt>Version</dt><dd>1.0, 16 Dec 2026, draft for review.</dd>
+<dt>Client</dt><dd>American Endowment Foundation (AEF). Identification supplied by Twopir as “likely”; confirm against the project record. [[TBV]]</dd>
+<dt>Reviewers</dt><dd>AEF Head of Sales, RM lead, Marketing lead, Salesforce admin/IT, Compliance; Twopir solution architect. Names to be added.</dd>
+<dt>Modes</dt><dd><b>Client-specific</b> (client brief + aefonline.org), <b>Feature-specific</b> (named products), <b>Industry playbook: Financial Services</b> for gaps (labelled Assumption).</dd>
+</dl></div>
+<div class="card"><h4>Inputs and sources</h4>
+<ul>
+<li>Client brief supplied to Twopir, 16 Dec 2026 [[KC]]</li>
+<li>aefonline.org pages read 16 Dec 2026: <a href="https://www.aefonline.org/about-aef/">About</a>, <a href="https://www.aefonline.org/advisors/">Advisors</a>, <a href="https://www.aefonline.org/donors/">Donors</a>, <a href="https://www.aefonline.org/partner-gateway-welcome/">Partner Gateway</a>, <a href="https://www.aefonline.org/granting-guidelines/">Granting guidelines</a>, <a href="https://www.aefonline.org/news/">News</a> [[KC]]</li>
+<li><a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">AEF – Business Requirements Document</a> (use cases and business rules)</li>
+<li>Official Salesforce documentation, linked where a platform claim is made</li>
+</ul>
+<p class="small">Product names: Data 360 (formerly Data Cloud; many screens and docs still say Data Cloud), Agentforce, Marketing Cloud Next (not the same product as Marketing Cloud Engagement), Tableau Next, Experience Cloud, Salesforce for Slack.</p>
+</div>
+</div>
+<div class="zone">
+<p><b>Evidence labels.</b> Each substantive statement carries one: [[KC]] stated by AEF or its website · [[AS]] unconfirmed, including industry-typical facts · [[PR]] what Twopir recommends AEF require · [[TBV]] confirm before relying on it · [[REC]] Twopir’s judgement.</p>
+<p><b>Build types.</b> [[OOB]] standard feature, switched on · [[CFG]] declarative setup (Flows, mappings, insights, pages) · [[CUS]] code (Apex, LWC, an external sender).</p>
+<p class="small">Names in quotes such as “Donor Fund” DMO are descriptive and Proposed; no API names are invented. Illustrative SQL uses placeholder names and must be validated in the org.</p>
+</div>
+<h4>What AEF told us, and what the website says</h4>
+<div class="grid2">
+<div class="card"><p>RMs and sales reps are the Salesforce users; financial advisors are the distribution partners, and firms are Accounts, advisors Contacts. The internal flow runs Won Opportunity → Donor Application → Donor Fund → Investment Account. Partner Gateway handles registration, applications, status, notifications and documents. Existing capabilities include advisor scoring, Contact and Opportunity Next Best Action, and Agentforce prompt templates. [[KC]]</p></div>
+<div class="card"><p>AEF does not manage donor assets; it hires the advisor to manage an investment account on various custodial platforms, and AEF owns the account. Minimum initial gift $25,000. AEF granted $1.79 billion in 2025. AEF selected Ren as a strategic partner in July 2025 and moved fully onto Ren’s technology platform in April 2026. [[KC]] (<a href="https://www.aefonline.org/advisors/">Advisors</a>, <a href="https://www.aefonline.org/">Home</a>, <a href="https://www.aefonline.org/news/">News</a>). We therefore assume fund, contribution and grant data originates on that platform, outside Salesforce. [[AS]]</p></div>
+</div>
+<h4>Related documents</h4>
+<div class="rel">
+<a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi"><b>A · Business Requirements</b>Use cases, rules, data needs</a>
+<a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs"><b>C · Salesforce Demo</b>Clickable sample org</a>
+<a href="https://claude.ai/artifact/FP6DrWPrsYBpSThEu3wEkF"><b>C · Demo guide</b>Talk tracks and screen map</a>
+<a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV"><b>D · Potential Problems</b>Implementation issues register</a>
+<a href="https://claude.ai/artifact/PGYaTzisXyGaXKQjp9A2jL"><b>E · DevOps &amp; Copado</b>How we deliver</a>
+</div>
+</div></section>
+
+<section class="sec" id="a2"><div class="wrap">
+<h2><span class="num">a2</span>Architecture decisions</h2>
+<p class="concl">Twelve decisions shape the build; three wait on discovery (AD-04 gateway path, AD-08 marketing product, and the Snowflake detail inside AD-03).</p>
+{{AD_TABLE}}
+</div></section>
+
+<section class="sec" id="a3"><div class="wrap">
+<h2><span class="num">a3</span>Overall architecture</h2>
+<p class="concl">Five layers, one direction of flow: sources feed Data 360, Data 360 feeds the system of action, and users act in the tools they already use. The diagram at the top of the page is clickable.</p>
+<div class="grid3">
+<div class="card"><h4>1 · Sources</h4><p>Sales Cloud, Service Cloud, Partner Gateway, Pardot / Marketing Cloud, Snowflake. Snowflake carries DAF-platform fund data [[AS]]. No source is changed by Data 360 (UC1-BR-01).</p></div>
+<div class="card"><h4>2 · Data and integration</h4><p>Data 360 ingests by connector or Ingestion API, federates Snowflake (zero copy), harmonises into DMOs, resolves identity, computes insights, publishes segments and fires data actions. [[CFG]]</p></div>
+<div class="card"><h4>3 · System of action</h4><p>Sales Cloud and Service Cloud records, Flows and the Agentforce agent. Data 360 results arrive as enrichment fields, related lists and platform events. [[CFG]]</p></div>
+<div class="card"><h4>4 · Experience</h4><p>Advisor 360 page, RM Home, assistant panel, Slack channel, Tableau Next dashboards, Partner Gateway status page, Marketing Cloud Next journeys. [[CFG]] plus one LWC [[CUS]]</p></div>
+<div class="card"><h4>5 · Users</h4><p>RMs and sales reps, sales managers, marketing, operations and service agents inside AEF; financial advisors outside, through Partner Gateway and email. [[KC]]</p></div>
+<div class="card"><h4>Reference pattern</h4><p>AEF-specific values (weights, thresholds, names) live in custom metadata and data-kit parameters, so the same pattern can be reused for other financial-services clients. [[REC]]</p></div>
+</div>
+</div></section>

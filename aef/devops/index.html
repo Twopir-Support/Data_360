@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEF – Salesforce DevOps &amp; Copado Implementation</title>
+<meta name="claude:search" content="A learning guide and delivery blueprint for releasing Salesforce changes for an advisor 360 programme. Readers move through modules on DevOps, Git, GitHub, CI/CD and Copado, then a team plan with a sprint timeline, merge conflict and failed deployment walkthroughs, and a clickable Copado-style release simulation. Stone and brick colours with a sidebar of modules; also called a DevOps handbook or release management playbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--pan:light-dark(#fff,#211e1b);--pan2:light-dark(#f4f2ee,#2a2622);--ink:light-dark(#111,#ece8e2);--mut:light-dark(#4d4943,#b3ada4);--line:light-dark(#cfcac2,#3b3631);--acc:light-dark(#c8371e,#ef6a4f);--accbg:light-dark(#fbe9e5,#3a1f19);--ok:light-dark(#1d6b3a,#6fcf8f);--okbg:light-dark(#e5f2ea,#1b3124);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#3d1b18);--warn:light-dark(#8a5a00,#f2c66b);--warnbg:light-dark(#fbf1dc,#3a2e14);--blu:light-dark(#1f4fbf,#8fb0ff);--blubg:light-dark(#e8eefc,#1c2540)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-weight:700;line-height:1.1;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05}
+h2{font-size:clamp(24px,2.6vw,32px);margin-top:1.6em}
+h3{font-size:20px;margin-top:1.3em}
+h4{font-size:17px;margin-top:1em}
+p,li{max-width:72ch}
+a{color:var(--acc)}
+a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font:14px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--pan2);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:light-dark(#1c1a17,#0f0e0c);color:#efe9df;padding:14px 16px;border-radius:6px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:0}
+pre code{background:none;padding:0;color:inherit}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--pan)}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--pan2);font-weight:700;border-bottom:2px solid var(--ink)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;margin:12px 0}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:var(--pan);color:var(--ink);border-radius:6px;font-weight:600}
+.btn:hover{background:var(--pan2)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:36px;padding:4px 10px;font-size:14px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* layout */
+.top{position:sticky;top:0;z-index:20;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px;padding:10px max(16px,2vw);min-height:56px}
+.top b{font-size:16px}
+.top .sub{color:light-dark(#cfcac2,#4d4943);font-size:14px}
+.top .grow{flex:1}
+#menuBtn{display:none;min-height:44px;padding:6px 14px;background:var(--acc);color:#fff;border:0;border-radius:6px;font-weight:700}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 56px)}
+nav.side{background:var(--pan);border-right:1px solid var(--line);padding:14px 10px 40px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto}
+nav.side .grp{font-size:13px;font-weight:700;color:var(--mut);margin:16px 10px 4px}
+nav.side a{display:flex;gap:8px;align-items:baseline;padding:8px 10px;border-radius:5px;text-decoration:none;color:var(--ink);font-size:15px;min-height:40px}
+nav.side a .n{color:var(--mut);font-size:13px;width:1.6em;flex:none;text-align:right}
+nav.side a:hover{background:var(--pan2)}
+nav.side a[aria-current=page]{background:var(--acc);color:#fff}
+nav.side a[aria-current=page] .n{color:#fff}
+main{padding:28px max(16px,4vw) 80px;max-width:1080px}
+section.mod{display:none}
+section.mod.on{display:block}
+.kick{font-size:14px;font-weight:700;color:var(--acc);margin-bottom:6px}
+.lead{font-size:18px;color:var(--mut);max-width:68ch}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:48px;border-top:2px solid var(--ink);padding-top:16px;flex-wrap:wrap}
+.pager a{min-height:44px;display:inline-flex;align-items:center;font-weight:700;text-decoration:none}
+@media(max-width:900px){
+ #menuBtn{display:inline-block}
+ .wrap{grid-template-columns:minmax(0,1fr)}
+ nav.side{display:none;position:fixed;top:56px;left:0;right:0;height:auto;max-height:calc(100vh - 56px);z-index:30;border-bottom:2px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+ nav.side.open{display:block}
+ .top .sub{display:none}
+}
+/* tags */
+.t{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 7px;border-radius:999px;border:1.5px solid;white-space:nowrap;vertical-align:1px;margin-right:4px;line-height:1.5}
+.t.kc{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
+.t.as{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
+.t.pr{color:var(--blu);border-color:var(--blu);background:var(--blubg)}
+.t.tbv{color:var(--acc);border-color:var(--acc);background:var(--accbg)}
+.t.rec{color:var(--bg);border-color:var(--ink);background:var(--ink)}
+.t.ex{color:var(--mut);border-color:var(--mut);background:transparent;border-style:dashed}
+/* blocks */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h4{margin-top:0}
+.card p{margin:.4em 0;font-size:15px}
+a.card{display:block;text-decoration:none;color:var(--ink)}
+a.card:hover{border-color:var(--acc)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:16px;margin:14px 0}
+.panel.bad{border-color:var(--bad);background:var(--badbg)}
+.panel.good{border-color:var(--ok);background:var(--okbg)}
+.note{border-left:4px solid var(--acc);background:var(--pan);padding:12px 16px;margin:14px 0;border-radius:0 6px 6px 0}
+.note.ok{border-color:var(--ok)}
+details.qa{background:var(--pan);border:1px solid var(--line);border-radius:6px;margin:8px 0}
+details.qa summary{padding:12px 14px;cursor:pointer;font-weight:600;min-height:44px}
+details.qa>div{padding:0 14px 12px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.legend span{font-size:14px;color:var(--mut)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:clamp(18px,3vw,32px);margin-bottom:20px}
+@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero svg{width:100%;height:auto}
+.faq{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:12px 0}
+.faq a{display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:10px 12px;text-decoration:none;color:var(--ink);min-height:72px;font-weight:600;font-size:15px}
+.faq a small{color:var(--acc);font-weight:700;font-size:13px}
+.faq a:hover{border-color:var(--acc)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.copyrow{display:flex;justify-content:space-between;align-items:center;background:var(--pan2);border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:4px 6px 4px 12px;font-size:13px;color:var(--mut);margin-top:12px}
+.copyrow+pre{border-radius:0 0 6px 6px}
+/* steps & flows */
+.steps{counter-reset:s;list-style:none;padding:0;margin:12px 0}
+.steps li{counter-increment:s;position:relative;padding:10px 12px 10px 52px;background:var(--pan);border:1px solid var(--line);border-radius:6px;margin:6px 0;max-width:none}
+.steps li::before{content:counter(s);position:absolute;left:10px;top:9px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
+.flow .nd{background:var(--pan);border:1.5px solid var(--ink);border-radius:6px;padding:8px 12px;font-weight:600;font-size:14px}
+.flow .ar{color:var(--acc);font-weight:700}
+.pathnodes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+.pathnodes button{min-height:64px;text-align:left;background:var(--pan);border:1.5px solid var(--line);border-radius:6px;padding:8px 10px;color:var(--ink);font-size:14px}
+.pathnodes button b{display:block;color:var(--acc);font-size:12.5px}
+.pathnodes button[aria-pressed=true]{border-color:var(--acc);background:var(--accbg)}
+/* timeline */
+.tl{display:grid;grid-template-columns:150px repeat(11,minmax(0,1fr));gap:3px;font-size:13px;min-width:820px}
+.tl .h{font-weight:700;text-align:center;padding:6px 0;background:var(--pan2);border-radius:4px}
+.tl .ln{font-weight:700;padding:8px 6px;background:var(--pan);border-radius:4px}
+.tl .c{background:var(--pan);border-radius:4px;min-height:44px}
+.tl .bar{background:var(--ink);color:var(--bg);border-radius:4px;padding:6px 8px;font-size:12.5px;line-height:1.3}
+.tl .bar.a{background:var(--acc);color:#fff}
+.tl .bar.b{background:var(--blu);color:light-dark(#fff,#111)}
+.tl .bar.g{background:var(--ok);color:light-dark(#fff,#111)}
+/* svg */
+svg text{font-family:"Schibsted Grotesk",system-ui,sans-serif}
+.svgwrap{overflow-x:auto;background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:12px;margin:12px 0}
+.svgwrap svg{display:block;min-width:640px;width:100%;height:auto}
+/* cicd animation */
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}
+@media(max-width:600px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pipe div{border:1.5px solid var(--line);background:var(--pan);border-radius:6px;padding:10px;font-size:14px;min-height:82px;transition:background .3s,border-color .3s}
+.pipe div b{display:block}
+.pipe div small{color:var(--mut)}
+.pipe div.run{border-color:var(--blu);background:var(--blubg)}
+.pipe div.ok{border-color:var(--ok);background:var(--okbg)}
+.pipe div.ko{border-color:var(--bad);background:var(--badbg)}
+.pipe div.skip{opacity:.45}
+@media(prefers-reduced-motion:reduce){.pipe div{transition:none}}
+.log{background:light-dark(#1c1a17,#0f0e0c);color:#efe9df;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border-radius:6px;padding:12px;min-height:90px;white-space:pre-wrap;overflow-x:auto}
+/* version history analogy */
+.gd{display:grid;grid-template-columns:minmax(0,1fr) 260px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--pan)}
+@media(max-width:700px){.gd{grid-template-columns:minmax(0,1fr)}}
+.gd .doc{padding:20px;font-size:15px}
+.gd .doc ins{background:var(--okbg);color:var(--ok);text-decoration:none;padding:0 2px}
+.gd .doc del{background:var(--badbg);color:var(--bad)}
+.gd .vh{border-left:1px solid var(--line);background:var(--pan2)}
+.gd .vh button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;color:var(--ink);min-height:56px;font-size:14px}
+.gd .vh button[aria-pressed=true]{background:var(--accbg);border-left:4px solid var(--acc)}
+.gd .vh button small{display:block;color:var(--mut)}
+/* conflict */
+.diff{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--pan);border:1px solid var(--line);border-radius:6px;overflow-x:auto;padding:10px 0}
+.diff div{padding:0 14px;white-space:pre}
+.diff .m{background:var(--warnbg);color:var(--warn);font-weight:700}
+.diff .o{background:var(--blubg)}
+.diff .th{background:var(--okbg)}
+.diff .rs{background:var(--okbg)}
+/* workspace */
+.ws{background:var(--pan);border:2px solid var(--ink);border-radius:10px;overflow:hidden;margin:16px 0}
+.ws .wsh{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--ink);color:var(--bg);padding:10px 14px}
+.ws .wsh b{font-size:15px}
+.ws .wsh small{color:light-dark(#cfcac2,#4d4943)}
+.ws .tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--pan2)}
+.ws .tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:46px;color:var(--ink);font-weight:600;font-size:14px}
+.ws .tabs button[aria-selected=true]{border-bottom-color:var(--acc);color:var(--acc)}
+.ws .body{padding:16px;min-height:320px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpis div{background:var(--pan2);border-radius:6px;padding:10px 12px}
+.kpis b{display:block;font-size:28px;line-height:1.1}
+.kpis span{font-size:13px;color:var(--mut)}
+.pill{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--pan2);border:1px solid var(--line);white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.pill.ko{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.pill.run{background:var(--blubg);color:var(--blu);border-color:var(--blu)}
+.pill.wait{background:var(--warnbg);color:var(--warn);border-color:var(--warn)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;z-index:50;font-weight:600;max-width:90vw;display:none}
+.toast.on{display:block}
+.bars div{display:grid;grid-template-columns:120px minmax(0,1fr) 40px;gap:8px;align-items:center;margin:4px 0;font-size:14px}
+.bars i{display:block;height:14px;background:var(--acc);border-radius:3px}
+/* roadmap */
+.lvl{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:10px 0}
+.lvl label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;min-height:40px;cursor:pointer}
+.lvl input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--acc)}
+.prog{height:10px;background:var(--pan2);border-radius:5px;overflow:hidden;margin:6px 0 2px}
+.prog i{display:block;height:100%;background:var(--acc)}
+.search{width:100%;max-width:420px;font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:1.5px solid var(--ink);border-radius:6px;background:var(--pan);color:var(--ink)}
+dl.gl{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:0;background:var(--pan);border:1px solid var(--line);border-radius:6px;margin:10px 0}
+dl.gl dt,dl.gl dd{padding:9px 12px;border-bottom:1px solid var(--line);margin:0}
+dl.gl dt{font-weight:700}
+@media(max-width:600px){dl.gl{grid-template-columns:minmax(0,1fr)}dl.gl dt{border-bottom:0;padding-bottom:0}}
+.rel{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.rel a{background:var(--pan);border:1px solid var(--line);border-radius:6px;padding:8px 12px;text-decoration:none;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700;color:var(--mut)}.stack td:empty{display:none}}
+
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="top"><button id="menuBtn" aria-expanded="false" aria-controls="side">Modules</button><b>AEF · Salesforce DevOps &amp; Copado</b><span class="sub">Twopir Consulting · v1.0</span><span class="grow"></span><span class="sub" id="curMod" aria-live="polite"></span></header>
+<div class="wrap">
+<nav class="side" id="side" aria-label="Modules"></nav>
+<main id="main">
+<section class="mod" id="start" data-t="Start here" data-g="Start" data-n="">
+<div class="hero">
+<div>
+<p class="kick">AEF Advisor 360 Intelligence · Delivery guide · v1.0 · 16 Dec 2026</p>
+<h1>How AEF's Salesforce changes travel safely from a developer's sandbox to production</h1>
+<p class="lead">Every change for Advisor 360 (Data 360, Agentforce, Sales, Service and Experience Cloud, Marketing Cloud Next, Slack, Tableau Next) moves through one pipeline: DEV → INT → QA → UAT → PROD, tracked in Git, reviewed in GitHub and promoted with Copado. Some parts are not ordinary metadata and need their own steps.</p>
+<p><span class="t rec">Recommendation</span> AEF approves this pipeline, the three delivery roles and the release plan in Phase 0, before any Data 360 or Agentforce build starts.</p>
+</div>
+<svg viewBox="0 0 420 300" role="img" aria-label="Pipeline diagram: developer sandboxes merge into INT, then QA, UAT and production, with GitHub and Copado alongside">
+<rect x="0" y="0" width="420" height="300" rx="10" fill="var(--pan2)"/>
+<g font-size="13" font-weight="700">
+<rect x="18" y="26" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="48" text-anchor="middle" fill="var(--ink)">DEV · Data</text>
+<rect x="18" y="72" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="94" text-anchor="middle" fill="var(--ink)">DEV · Apex</text>
+<rect x="18" y="118" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="140" text-anchor="middle" fill="var(--ink)">DEV · Review</text>
+<path d="M106 43 C140 43 140 89 160 89 M106 89 L160 89 M106 135 C140 135 140 89 160 89" fill="none" stroke="var(--acc)" stroke-width="3"/>
+<rect x="160" y="72" width="60" height="34" rx="5" fill="var(--ink)"/><text x="190" y="94" text-anchor="middle" fill="var(--bg)">INT</text>
+<path d="M220 89 L246 89" stroke="var(--acc)" stroke-width="3"/>
+<rect x="246" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="272" y="94" text-anchor="middle" fill="var(--bg)">QA</text>
+<path d="M298 89 L318 89" stroke="var(--acc)" stroke-width="3"/>
+<rect x="318" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="344" y="94" text-anchor="middle" fill="var(--bg)">UAT</text>
+<path d="M344 106 L344 140" stroke="var(--acc)" stroke-width="3"/>
+<rect x="300" y="140" width="96" height="40" rx="6" fill="var(--acc)"/><text x="348" y="165" text-anchor="middle" fill="#fff">PROD</text>
+</g>
+<g font-size="12">
+<rect x="18" y="200" width="384" height="34" rx="5" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>
+<text x="30" y="221" fill="var(--ink)"><tspan font-weight="700">GitHub</tspan> · branches, pull requests, reviews, GitHub Actions checks</text>
+<rect x="18" y="244" width="384" height="34" rx="5" fill="none" stroke="var(--acc)" stroke-dasharray="4 3"/>
+<text x="30" y="265" fill="var(--ink)"><tspan font-weight="700">Copado</tspan> · user stories, promotions, quality gates, releases</text>
+</g>
+</svg>
+</div>
+
+<h2>Read the labels first</h2>
+<p>Every substantive statement carries exactly one label.</p>
+<div class="legend">
+<span><i class="t kc">Known Context</i>stated by AEF, its brief or aefonline.org</span>
+<span><i class="t as">Assumption</i>unconfirmed, including industry-typical practice</span>
+<span><i class="t pr">Proposed Requirement</i>what we recommend AEF require</span>
+<span><i class="t tbv">To Be Validated</i>confirm before relying on it</span>
+<span><i class="t rec">Recommendation</i>Twopir's judgement</span>
+<span><i class="t ex">Example</i>illustrative records and names, not real</span>
+</div>
+
+<h2>What we found in the repository</h2>
+<div class="panel">
+<p><span class="t kc">Known Context</span> The <code>twopir-support/data_360</code> repository has <b>no Salesforce DX project</b> (no <code>sfdx-project.json</code>, no <code>force-app/</code>) and <b>no Copado configuration</b>. It holds a Data 360 study guide (<code>guide/</code>) and the AEF deliverables (<code>aef/</code>).</p>
+<p><span class="t rec">Recommendation</span> Create a separate AEF delivery repository (example name <code>aef-salesforce</code>) in Phase 0 with the structure in <a href="#m4-github">Module 4</a>. Keep documents and Salesforce source apart.</p>
+<p><span class="t tbv">To Be Validated</span> Does AEF already have a source repository, a DevOps tool (Copado, DevOps Center, Azure DevOps, Gearset) or a sandbox strategy for its existing Sales Cloud, Partner Gateway and Agentforce work? If it does, we adapt this guide to that setup instead of replacing it.</p>
+</div>
+
+<h2>Find your answer</h2>
+<p>Pick a question to open the module that answers it.</p>
+<div class="faq" id="faq"></div>
+
+<h2>Modules</h2>
+<p><b>Part A</b> teaches DevOps from the basics. <b>Part B</b> is the AEF delivery blueprint: this is what we follow. <b>Part C</b> is reference.</p>
+<div class="cards" id="modcards"></div>
+
+<h2>Related documents</h2>
+<div class="rel">
+<a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">A · Business Requirements</a>
+<a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">B · Solution Architecture</a>
+<a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">C · Salesforce Demo</a>
+<a href="https://claude.ai/artifact/FP6DrWPrsYBpSThEu3wEkF">C · Demo guide</a>
+<a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>
+</div>
+</section>
+
+<section class="mod" id="m1-devops" data-t="What is DevOps" data-g="Part A · Learn" data-n="1">
+<p class="kick">Part A · Module 1</p>
+<h1>DevOps means every change is planned, tracked, tested and released the same way</h1>
+<p class="lead">DevOps is a way of working, not a product. It joins the people who build changes with the people who release and run them, so changes reach users quickly without breaking production.</p>
+
+<h2>Without DevOps, AEF's org drifts; with it, every change has a trail</h2>
+<div class="cols">
+<div class="panel bad"><h3 style="margin-top:0">Without DevOps</h3><ul>
+<li>An admin edits the Advisor page layout directly in production. Nobody knows who changed it or why.</li>
+<li>A developer copies a Flow between sandboxes by hand, and the two versions slowly differ.</li>
+<li>The release is a long checklist run late at night. A missed step breaks the Partner Gateway.</li>
+<li>When something fails, there is no older version to return to.</li></ul>
+<p><span class="t as">Assumption</span> These are common symptoms in Salesforce orgs without a pipeline; AEF's current state is To Be Validated.</p></div>
+<div class="panel good"><h3 style="margin-top:0">With DevOps</h3><ul>
+<li>Each change starts as a user story, such as <code>US-103</code> Advisor 360 summary header.</li>
+<li>The change is saved in Git, reviewed in a GitHub pull request and tested automatically.</li>
+<li>Copado promotes the same tested package through INT, QA and UAT to production.</li>
+<li>Every release has notes, an approver and a rollback plan.</li></ul>
+<p><span class="t rec">Recommendation</span> This is the model we propose for AEF.</p></div>
+</div>
+
+<h2>The DevOps loop never stops</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 230" role="img" aria-label="DevOps loop: plan, code, build, test, release, deploy, operate, monitor, back to plan">
+<path d="M180 115 C180 40 330 40 360 115 C390 190 540 190 540 115 C540 40 390 40 360 115 C330 190 180 190 180 115 Z" fill="none" stroke="var(--acc)" stroke-width="10" stroke-linejoin="round"/>
+<g font-size="14" font-weight="700" fill="var(--ink)" text-anchor="middle">
+<text x="190" y="40">Plan</text><text x="100" y="120">Code</text><text x="190" y="205">Build</text><text x="300" y="205">Test</text>
+<text x="420" y="30">Release</text><text x="535" y="30">Deploy</text><text x="625" y="120">Operate</text><text x="530" y="210">Monitor</text>
+</g>
+<g font-size="12" fill="var(--mut)" text-anchor="middle"><text x="270" y="118">Build side</text><text x="450" y="118">Run side</text></g>
+</svg></div>
+<ol class="steps">
+<li><b>Plan.</b> The release owner turns an AEF requirement (for example UC2-BR-02, "show the top three reasons for a score") into user stories with acceptance criteria.</li>
+<li><b>Code.</b> Developers build in their own DEV sandbox and save to a Git feature branch.</li>
+<li><b>Build and test.</b> GitHub Actions validates the branch against a sandbox and runs Apex tests and code scans.</li>
+<li><b>Release and deploy.</b> Copado promotes the change through INT, QA and UAT, then deploys to production after approval.</li>
+<li><b>Operate and monitor.</b> We watch Flow errors, data stream runs and agent conversations, and feed what we learn back into planning.</li>
+</ol>
+
+<h2>Questions people ask</h2>
+<details class="qa"><summary>Is DevOps a tool we buy?</summary><div><p>No. DevOps is a practice. Tools such as GitHub, GitHub Actions and Copado support it. <span class="t rec">Recommendation</span></p></div></details>
+<details class="qa"><summary>Does DevOps slow down small admin changes?</summary><div><p>A small change goes through the same path in minutes once the pipeline is set up. The time saved on failed releases and manual fixes is larger. <span class="t as">Assumption</span></p></div></details>
+<details class="qa"><summary>Why does AEF need this now?</summary><div><p>Advisor 360 adds Data 360, Agentforce and Marketing Cloud Next to an org that already runs Sales Cloud, the Partner Gateway and Agentforce prompt templates <span class="t kc">Known Context</span>. Several teams will change the same org at once; without a pipeline, their changes collide. <span class="t rec">Recommendation</span></p></div></details>
+</section>
+
+<section class="mod" id="m2-version" data-t="Version control" data-g="Part A · Learn" data-n="2">
+<p class="kick">Part A · Module 2</p>
+<h1>Version control keeps every saved state of your work, so nothing is lost</h1>
+<p class="lead">If you have used version history in Google Docs, you already understand the idea. Click a version on the right to see the document as it was.</p>
+<div class="gd" id="gdoc">
+<div class="doc" id="gdocBody" aria-live="polite"></div>
+<div class="vh" id="gdocList" role="group" aria-label="Version history"></div>
+</div>
+<p><span class="t ex">Example</span> The document and editors are fictional.</p>
+<h2>Google Docs history versus Git</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Idea</th><th>Google Docs</th><th>Git</th></tr></thead><tbody>
+<tr><td>Saved state</td><td>Automatic version every few edits</td><td>A <b>commit</b> you make on purpose, with a message</td></tr>
+<tr><td>Who changed what</td><td>Coloured edits per person</td><td>Author, date and line-by-line <b>diff</b></td></tr>
+<tr><td>Parallel work</td><td>Everyone edits one copy live</td><td>Each person works on a <b>branch</b>, then merges</td></tr>
+<tr><td>Go back</td><td>"Restore this version"</td><td><code>git revert</code> creates a new commit that undoes one</td></tr>
+<tr><td>Scope</td><td>One document</td><td>A whole project: Flows, Apex, page layouts, permission sets</td></tr>
+</tbody></table></div>
+<p><span class="t rec">Recommendation</span> For AEF, the Salesforce metadata (Flows, Apex, Lightning pages, permission sets, prompt templates and Data 360 data kit definitions) lives in Git. The org is then a copy of what Git says, not the other way round.</p>
+</section>
+
+<section class="mod" id="m3-git" data-t="Git" data-g="Part A · Learn" data-n="3">
+<p class="kick">Part A · Module 3</p>
+<h1>Git records changes as commits on branches and merges them back together</h1>
+<p class="lead">Git runs on each developer's computer. GitHub is a website that hosts Git repositories; they are different things.</p>
+<div class="cards">
+<div class="card"><h4>Repository</h4><p>The project folder plus its full history. For AEF: all Salesforce metadata for Advisor 360.</p></div>
+<div class="card"><h4>Commit</h4><p>A saved snapshot with a message, such as "US-102 add ADV1 match rule MR-2".</p></div>
+<div class="card"><h4>Branch</h4><p>A separate line of work. <code>feature/US-103-advisor-header</code> does not affect <code>main</code> until merged.</p></div>
+<div class="card"><h4>Merge</h4><p>Combines one branch into another, joining both histories.</p></div>
+<div class="card"><h4>Remote</h4><p>The shared copy on GitHub that everyone pushes to and pulls from.</p></div>
+<div class="card"><h4>Clone, pull, push</h4><p>Copy the remote once, get others' commits, send yours.</p></div>
+<div class="card"><h4>Diff</h4><p>Exactly which lines changed between two versions.</p></div>
+<div class="card"><h4>Conflict</h4><p>Two branches changed the same lines; a person decides the result. See <a href="#m10-team">Module 10</a>.</p></div>
+</div>
+<h2>A feature branch leaves main and comes back</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 170" role="img" aria-label="Branch diagram: main line with commits, a feature branch for US-103 with three commits merged back into main">
+<line x1="30" y1="120" x2="690" y2="120" stroke="var(--ink)" stroke-width="4"/>
+<path d="M150 120 C190 120 190 50 240 50 L470 50 C520 50 520 120 560 120" fill="none" stroke="var(--acc)" stroke-width="4"/>
+<g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="60" cy="120" r="9"/><circle cx="150" cy="120" r="9"/><circle cx="380" cy="120" r="9"/><circle cx="560" cy="120" r="11"/><circle cx="660" cy="120" r="9"/></g>
+<g fill="var(--pan)" stroke="var(--acc)" stroke-width="3"><circle cx="260" cy="50" r="9"/><circle cx="350" cy="50" r="9"/><circle cx="440" cy="50" r="9"/></g>
+<g font-size="13" fill="var(--ink)"><text x="30" y="150">main</text><text x="250" y="25" fill="var(--acc)" font-weight="700">feature/US-103-advisor-header</text>
+<text x="235" y="80" font-size="12">LWC skeleton</text><text x="330" y="80" font-size="12">Jest tests</text><text x="420" y="80" font-size="12">review fixes</text>
+<text x="530" y="150" font-weight="700">merge (PR)</text><text x="355" y="150" font-size="12">other merge</text></g>
+</svg></div>
+<h2>Commands you will use every day</h2>
+<div class="copyrow"><span>bash · illustrative</span><button class="btn sm copy" data-for="gitcmd">Copy</button></div>
+<pre id="gitcmd"><code>git clone https://github.com/&lt;org&gt;/aef-salesforce.git   # once
+git switch main &amp;&amp; git pull                               # start from the latest
+git switch -c feature/US-103-advisor-header               # new branch for the story
+sf project retrieve start --metadata LightningComponentBundle:advisor360Header
+git add force-app/ &amp;&amp; git commit -m "US-103 advisor 360 header skeleton"
+git push -u origin feature/US-103-advisor-header          # then open a pull request</code></pre>
+<p><span class="t ex">Example</span> Repository and component names are proposals. <span class="t rec">Recommendation</span> Name every branch and commit after its user story so Copado and GitHub can link them.</p>
+</section>
+
+<section class="mod" id="m4-github" data-t="GitHub" data-g="Part A · Learn" data-n="4">
+<p class="kick">Part A · Module 4</p>
+<h1>GitHub is where AEF's code is stored, reviewed and protected</h1>
+<p class="lead">GitHub hosts the Git repository and adds pull requests, reviews, branch protection and GitHub Actions.</p>
+<div class="cards">
+<div class="card"><h4>Branches</h4><p>One per user story, plus long-lived environment branches.</p></div>
+<div class="card"><h4>Pull request (PR)</h4><p>A request to merge a branch, with the diff, checks and discussion in one place.</p></div>
+<div class="card"><h4>Review</h4><p>The developer/reviewer/release owner approves or requests changes. No one approves their own PR.</p></div>
+<div class="card"><h4>Branch protection</h4><p>Rules on <code>main</code>, <code>uat</code>, <code>qa</code> and <code>int</code>: PR required, one approval, checks must pass, no force-push.</p></div>
+</div>
+<h2>Proposed AEF repository layout</h2>
+<p><span class="t pr">Proposed Requirement</span> A Salesforce DX project in source format.</p>
+<div class="copyrow"><span>text · proposed structure</span><button class="btn sm copy" data-for="repotree">Copy</button></div>
+<pre id="repotree"><code>aef-salesforce/
+├─ sfdx-project.json
+├─ .github/workflows/validate.yml        # CI on every pull request
+├─ force-app/main/default/
+│  ├─ objects/                            # Contact, Account, application/fund objects (names TBV)
+│  ├─ flows/                              # AF-03, AF-05, AF-06, AF-07, DA-01 handler
+│  ├─ classes/                            # Apex with tests, WITH USER_MODE
+│  ├─ lwc/advisor360Header/               # UI-01
+│  ├─ flexipages/                         # SCR-01, SCR-02, SCR-03
+│  ├─ permissionsets/                     # SEC-01 roles
+│  ├─ genAiPromptTemplates/               # AF-01, AF-04, AF-08 (type names vary by API version)
+│  └─ ...                                 # agent metadata, data kit definitions
+├─ config/project-scratch-def.json
+├─ docs/runbooks/                         # post-deployment steps per release
+└─ data/                                  # reference data plans (never production data)</code></pre>
+<h2>Branch strategy: feature branches into environment branches</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Branch</th><th>Purpose</th><th>Who merges</th><th>Deploys to</th></tr></thead><tbody>
+<tr><td><code>feature/US-nnn-*</code></td><td>One user story</td><td>Developer opens PR</td><td>Own DEV sandbox</td></tr>
+<tr><td><code>int</code></td><td>Integrated work of all developers</td><td>Release owner after review</td><td>INT</td></tr>
+<tr><td><code>qa</code></td><td>Stories ready for testing</td><td>Copado promotion</td><td>QA</td></tr>
+<tr><td><code>uat</code></td><td>Release candidate for AEF business testing</td><td>Copado promotion</td><td>UAT</td></tr>
+<tr><td><code>main</code></td><td>What is in production</td><td>Copado release, approved</td><td>PROD</td></tr>
+</tbody></table></div>
+<p><span class="t rec">Recommendation</span> This mirrors Copado's environment-branch model; Copado creates and merges promotion branches for you.</p>
+<h2>Three developers, one integration branch</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 260" role="img" aria-label="Multi-developer branch graph: data, Apex and review developers each branch from int and merge back; int promotes to qa">
+<g stroke-width="4" fill="none">
+<line x1="30" y1="140" x2="690" y2="140" stroke="var(--ink)"/>
+<path d="M80 140 C110 140 110 40 150 40 L300 40 C340 40 340 140 370 140" stroke="var(--acc)"/>
+<path d="M130 140 C160 140 160 90 200 90 L430 90 C470 90 470 140 500 140" stroke="var(--blu)"/>
+<path d="M260 140 C290 140 290 200 320 200 L560 200 C590 200 590 140 610 140" stroke="var(--ok)"/>
+<path d="M640 140 C660 140 660 230 690 230" stroke="var(--mut)" stroke-dasharray="6 4"/>
+</g>
+<g font-size="13" font-weight="700"><text x="160" y="28" fill="var(--acc)">Data 360 developer · US-102 ADV1 ruleset</text>
+<text x="205" y="80" fill="var(--blu)">Apex/Flow developer · US-302 stalled-app Flow</text>
+<text x="330" y="222" fill="var(--ok)">Reviewer · US-103 LWC</text>
+<text x="30" y="165" fill="var(--ink)">int</text><text x="600" y="250" fill="var(--mut)">promote to qa</text></g>
+<g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="370" cy="140" r="9"/><circle cx="500" cy="140" r="9"/><circle cx="610" cy="140" r="9"/></g>
+</svg></div>
+</section>
+
+<section class="mod" id="m5-cicd" data-t="CI/CD" data-g="Part A · Learn" data-n="5">
+<p class="kick">Part A · Module 5</p>
+<h1>CI/CD is a practice: test every change automatically, then release it the same way every time</h1>
+<p class="lead">CI/CD is not an application. GitHub Actions and Copado are tools that carry it out.</p>
+<div class="cards">
+<div class="card"><h4>Continuous Integration</h4><p>Every pull request is validated against a sandbox, Apex tests run and code is scanned, automatically.</p></div>
+<div class="card"><h4>Continuous Delivery</h4><p>Every merged change is always ready to release; a person approves the production deployment.</p></div>
+<div class="card"><h4>Continuous Deployment</h4><p>Every passing change goes to production with no human step.</p></div>
+</div>
+<p><span class="t rec">Recommendation</span> AEF uses Continuous Integration and Continuous Delivery, not Continuous Deployment. A regulated, advisor-facing org needs a human approval before production, and Data 360 and agent changes need post-deployment steps.</p>
+
+<h2>Watch one Apex change go through the pipeline</h2>
+<p>The change: <code>AdvisorPriorityService.cls</code> adds the third "reason" to the priority score (UC2-BR-02). Choose an outcome, then run it.</p>
+<div class="filters" role="group" aria-label="Choose outcome">
+<button class="btn" id="ciOk" aria-pressed="true">Success path</button>
+<button class="btn" id="ciKo" aria-pressed="false">Failure path</button>
+<button class="btn pri" id="ciRun">Run pipeline</button>
+</div>
+<div class="pipe" id="ciPipe"></div>
+<div class="log" id="ciLog" aria-live="polite">Press "Run pipeline".</div>
+<p><span class="t ex">Example</span> Class name, numbers and log lines are illustrative.</p>
+
+<h2>Sample GitHub Actions workflow</h2>
+<p><span class="t pr">Proposed Requirement</span> Every pull request into <code>int</code> runs this check-only validation. Secrets hold the sandbox authentication URL, never in the file.</p>
+<div class="copyrow"><span>yaml · illustrative, validate commands against current Salesforce CLI</span><button class="btn sm copy" data-for="ghwf">Copy</button></div>
+<pre id="ghwf"><code>name: validate
+on:
+  pull_request:
+    branches: [int, qa, uat, main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --global @salesforce/cli
+      - name: Authenticate to the INT sandbox
+        run: |
+          echo "${{ secrets.SF_INT_AUTH_URL }}" &gt; auth.txt
+          sf org login sfdx-url --sfdx-url-file auth.txt --alias int
+      - name: Static analysis
+        run: sf code-analyzer run --target force-app
+      - name: Check-only deploy with local tests
+        run: sf project deploy validate --source-dir force-app --target-org int --test-level RunLocalTests</code></pre>
+<p>Official facts: production deployments need at least <b>75% Apex code coverage</b> across the org, and every trigger needs some coverage (<a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex Developer Guide: code coverage</a>). A successful check-only validation with tests can be released later by <b>quick deploy</b> without re-running tests, within the allowed window (<a href="https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deployRecentValidation.htm">Metadata API: deployRecentValidation</a>). <span class="t kc">Known Context</span> (Salesforce documentation).</p>
+</section>
+
+<section class="mod" id="m6-copado" data-t="Copado" data-g="Part A · Learn" data-n="6">
+<p class="kick">Part A · Module 6</p>
+<h1>Copado manages Salesforce releases; GitHub stores the code. They work together</h1>
+<p class="lead">Copado is a Salesforce-native DevOps platform. It tracks user stories, commits metadata from an org to Git, promotes changes between environments and enforces quality gates. Features depend on the Copado edition AEF licenses <span class="t tbv">To Be Validated</span>.</p>
+<div class="tbl"><table class="stack"><thead><tr><th>Question</th><th>GitHub</th><th>Copado</th></tr></thead><tbody>
+<tr><td>What is it?</td><td>Hosting for Git repositories</td><td>Release management for Salesforce</td></tr>
+<tr><td>Main unit of work</td><td>Branch and pull request</td><td>User story and promotion</td></tr>
+<tr><td>Knows Salesforce metadata?</td><td>No, it stores files</td><td>Yes: retrieves, compares and deploys metadata</td></tr>
+<tr><td>Testing</td><td>GitHub Actions runs our scripts</td><td>Quality gates, Apex test runs, optional test tools</td></tr>
+<tr><td>Who uses it most</td><td>Developers and reviewers</td><td>Developers, admins, release owner, AEF approvers</td></tr>
+</tbody></table></div>
+<h2>How they work together for AEF</h2>
+<div class="flow"><span class="nd">Copado user story US-203</span><span class="ar">→</span><span class="nd">Commit from DEV org</span><span class="ar">→</span><span class="nd">feature branch in GitHub</span><span class="ar">→</span><span class="nd">PR + GitHub Actions checks</span><span class="ar">→</span><span class="nd">Copado promotion to INT</span><span class="ar">→</span><span class="nd">QA → UAT → PROD</span></div>
+<p><span class="t rec">Recommendation</span> GitHub is the single source of truth for code; Copado is the single place for release status and approvals.</p>
+<h2>13 Copado terms, with AEF examples</h2>
+<div class="cards" id="copterms"></div>
+</section>
+
+<section class="mod" id="m7-tools" data-t="Tools" data-g="Part A · Learn" data-n="7">
+<p class="kick">Part A · Module 7</p>
+<h1>A tool, a process and a platform are different things</h1>
+<div class="cards">
+<div class="card"><h4>Process</h4><p>How we work: user story → branch → review → promote → release. It stays the same if tools change.</p></div>
+<div class="card"><h4>Tool</h4><p>Software that does one job in the process, such as Git or the Salesforce CLI.</p></div>
+<div class="card"><h4>Platform</h4><p>A system many tools run on: Salesforce itself, GitHub, Copado.</p></div>
+</div>
+<h2>The 11 tools in the AEF toolchain</h2>
+<div class="filters" role="group" aria-label="Filter tools">
+<button class="btn sm tf" data-f="all" aria-pressed="true">All</button>
+<button class="btn sm tf" data-f="Used" aria-pressed="false">Used</button>
+<button class="btn sm tf" data-f="Required" aria-pressed="false">Required</button>
+<button class="btn sm tf" data-f="Alternative" aria-pressed="false">Alternative</button>
+</div>
+<div class="cards" id="tools"></div>
+</section>
+
+<section class="mod" id="m8-arch" data-t="DevOps architecture" data-g="Part A · Learn" data-n="8">
+<p class="kick">Part A · Module 8</p>
+<h1>Five environments, one path: every change follows the same 13 steps</h1>
+<h2>Environments</h2>
+<div class="cards" id="envcards"></div>
+<p><span class="t tbv">To Be Validated</span> Sandbox licences AEF holds; whether Data 360, Agentforce and Marketing Cloud Next are available in each sandbox type for AEF's editions; Tableau Next and Slack test workspaces.</p>
+<h2>The path of a change (click a step)</h2>
+<div class="pathnodes" id="pathnodes" role="group" aria-label="Path steps"></div>
+<div class="panel" id="pathdetail" aria-live="polite"></div>
+</section>
+
+<section class="mod" id="m9-deliver" data-t="How we deliver AEF" data-g="Part B · How we deliver AEF" data-n="9">
+<p class="kick">Part B · Module 9 · This is what we follow</p>
+<h1>We deliver Advisor 360 in six releases through one pipeline, with three roles and eight rules</h1>
+<p class="lead">Phase 0 builds the foundation and the pipeline. Slices 1 to 5 each deliver one use case end to end, starting with UC-01 Advisor 360 for one RM team.</p>
+
+<h2>Team and roles</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Role</th><th>Owns</th><th>Typical stories</th></tr></thead><tbody>
+<tr><td><b>Data 360 / data developer</b> (Twopir)</td><td>Data streams, mappings, identity resolution, calculated and streaming insights, segments, activations, data actions, data kits, Snowflake federation</td><td>US-101, US-102, US-201, US-202, US-301, US-501</td></tr>
+<tr><td><b>Salesforce Apex/Flow developer</b> (Twopir)</td><td>Flows, Apex, LWC, Lightning pages, agent actions and topics, prompt templates, Slack actions, permission sets</td><td>US-103, US-104, US-203, US-302, US-401, US-402</td></tr>
+<tr><td><b>Developer / reviewer / release owner</b> (Twopir)</td><td>Pull request reviews, pipeline, Copado promotions, release notes, post-deployment runbooks, Testing Center suites</td><td>US-403, every release</td></tr>
+<tr><td>AEF Salesforce admin / IT</td><td>Production approval, sandbox refreshes, connected systems access (Snowflake, Partner Gateway)</td><td>Approver</td></tr>
+<tr><td>AEF RM lead and Head of Sales</td><td>UAT sign-off, score weights (UC2-BR-01)</td><td>UAT</td></tr>
+<tr><td>AEF Compliance</td><td>Agent guardrails, donor data exposure, consent rules</td><td>UAT for UC-04, UC-05</td></tr>
+</tbody></table></div>
+<p><span class="t kc">Known Context</span> No named team was supplied; roles only. <span class="t rec">Recommendation</span> AEF names one approver per role in Phase 0.</p>
+
+<h2>Toolchain and environments</h2>
+<div class="flow"><span class="nd">DEV · Data 360 dev</span><span class="nd">DEV · Apex/Flow dev</span><span class="nd">DEV · reviewer</span><span class="ar">→</span><span class="nd">INT</span><span class="ar">→</span><span class="nd">QA</span><span class="ar">→</span><span class="nd">UAT</span><span class="ar">→</span><span class="nd">PROD</span></div>
+<p>GitHub (code and reviews) · GitHub Actions (CI checks) · Copado (user stories, promotions, releases) · Salesforce CLI and VS Code (build) · Agentforce Testing Center (agent tests) · Data 360 data kits (Data 360 configuration). <span class="t rec">Recommendation</span></p>
+
+<h2>Eight working rules</h2>
+<ol class="steps">
+<li><b>No story, no change.</b> Every change has a Copado user story linked to a use case and business rule.</li>
+<li><b>Never build in production.</b> Production changes only through a Copado release. Emergency fixes still use a hotfix branch.</li>
+<li><b>One branch per story.</b> Named <code>feature/US-nnn-short-name</code>; commits start with the story ID.</li>
+<li><b>Four eyes.</b> Every pull request has one reviewer who did not write it; checks must be green.</li>
+<li><b>Tests with code.</b> Apex ships with tests that assert behaviour; we aim for 85% coverage per class, above the 75% org minimum.</li>
+<li><b>Runbook for the rest.</b> Anything that is not ordinary metadata gets a written, numbered post-deployment step in <code>docs/runbooks/</code>.</li>
+<li><b>No real donor data outside production.</b> Sandboxes use masked or synthetic data; Data 360 sandboxes use test files.</li>
+<li><b>Back-promote after every release.</b> Lower environments are brought back in line with production.</li>
+</ol>
+<p><span class="t pr">Proposed Requirement</span> AEF adopts these eight rules in the Phase 0 working agreement.</p>
+
+<h2>Every use case through the pipeline</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Use case</th><th>Metadata in Git</th><th>Extra steps after deploy</th><th>Tested in</th></tr></thead><tbody>
+<tr><td><b>UC-01</b> Advisor 360 profile</td><td>UI-01 LWC, SCR-01/02 Lightning pages, copy-field target fields, permission sets</td><td>Data kit: INT-01/02/03 streams, mappings, ADV1/FRM1 rulesets, then run identity resolution; related list and copy field enrichments</td><td>QA (unification counts), UAT (RM review of 20 advisors)</td></tr>
+<tr><td><b>UC-02</b> Prioritisation and NBA</td><td>UI-05 work list, Flows, score fields</td><td>Data kit: CI-01..CI-05 in order; Snowflake federation connection (INT-05) per org; Tableau Next dashboard SCR-05</td><td>QA (score maths), UAT (Head of Sales approves weights)</td></tr>
+<tr><td><b>UC-03</b> Stalled-application alerts</td><td>Platform-event Flow, task logic, Slack Flow actions</td><td>SI-01 and DA-01 data action target in each org; Slack workspace connection; Partner Gateway (Experience Cloud) publish</td><td>QA (simulated 7-day stall), UAT</td></tr>
+<tr><td><b>UC-04</b> Agentforce assistant</td><td>Agent, topics, actions AF-01..AF-08, prompt templates, Flows, Apex</td><td>Activate agent, assign agent user and permission sets, run Testing Center suite, enable in Slack</td><td>QA (Testing Center), UAT (Compliance review of refusals)</td></tr>
+<tr><td><b>UC-05</b> Onboarding and nurture</td><td>RM notification Flow, exclusion field</td><td>SEG-01..SEG-04 publish, Marketing Cloud Next journeys and consent configuration per org</td><td>QA (seed list), UAT (Marketing lead)</td></tr>
+</tbody></table></div>
+
+<h2>Release plan</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Release</th><th>Scope</th><th>Gate to start</th></tr></thead><tbody>
+<tr><td>R0 · Phase 0 foundation</td><td>Licences, Data 360 provisioning, data space, SEC-01 permission sets, CRM connector, repository, Copado pipeline, discovery answers</td><td>Licences confirmed (R-08)</td></tr>
+<tr><td>R1 · Slice 1</td><td>UC-01 Advisor 360 for one RM team (CRM + gateway data)</td><td>Gateway platform decided (AD-04)</td></tr>
+<tr><td>R2 · Slice 2</td><td>UC-02 scoring + Snowflake federation</td><td>Snowflake tables confirmed (R-01)</td></tr>
+<tr><td>R3 · Slice 3</td><td>UC-04 Agentforce assistant</td><td>Compliance guardrails approved</td></tr>
+<tr><td>R4 · Slice 4</td><td>UC-03 alerts + Slack</td><td>Slack workspace approval (AD-09)</td></tr>
+<tr><td>R5 · Slice 5</td><td>UC-05 Marketing Cloud Next</td><td>Marketing product decision (R-06)</td></tr>
+</tbody></table></div>
+<p><span class="t rec">Recommendation</span> Order follows the architecture's build phases. Durations are set after Phase 0 discovery <span class="t tbv">To Be Validated</span>.</p>
+
+<h2>Four categories of components</h2>
+<p>Not everything deploys as ordinary metadata. We sort every component into one of four categories.</p>
+<div class="cols">
+<div class="panel"><h3 style="margin-top:0">1 · Metadata</h3><p>Deploys through Git, GitHub Actions and Copado like any Salesforce change.</p><ul><li>Custom fields and objects, Flows, Apex and tests, LWC, Lightning pages</li><li>Permission sets, custom permissions</li><li>Prompt templates and agent definitions (supported metadata types depend on API version <span class="t tbv">To Be Validated</span>)</li></ul></div>
+<div class="panel"><h3 style="margin-top:0">2 · Configuration that needs extra steps</h3><ul>
+<li><b>Data 360 data kits.</b> Package streams, mappings, rulesets, insights and segments into a data kit; deploy the kit, then deploy its components in the target org in dependency order: connections and data streams → mappings to DMOs → identity resolution rulesets (then run) → calculated insights → segments → activations and data actions. Verify the order in the <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits documentation</a>.</li>
+<li><b>Agentforce.</b> Activate the agent, assign the agent user, run the Testing Center suite in each org (<a href="https://help.salesforce.com/s/articleView?id=ai.testing_center_overview.htm&amp;language=en_US&amp;type=5">Testing Center</a>).</li>
+<li><b>Marketing Cloud Next and Slack.</b> Journeys, sender and consent settings, Slack workspace connection and channels set up per org.</li></ul></div>
+<div class="panel"><h3 style="margin-top:0">3 · Environment-specific configuration</h3><ul><li>Named Credentials and external credentials (Snowflake, Partner Gateway if external)</li><li>Data 360 connections, activation targets, data action targets</li><li>Slack channel IDs, email senders, site URLs</li></ul><p>Stored as Copado environment variables or set by runbook; never hard-coded.</p></div>
+<div class="panel"><h3 style="margin-top:0">4 · Runtime data</h3><ul><li>Advisor, firm, application and fund records</li><li>Ingested Data 360 data, unified profiles, insight results, segment members</li><li>Agent conversation logs</li></ul><p>Never deployed. Lower environments get masked or synthetic data.</p></div>
+</div>
+<p><span class="t kc">Known Context</span> Data 360 configuration moves in data kits and must be deployed and activated in the target org (Salesforce documentation). <span class="t rec">Recommendation</span> Each release's runbook lists every category 2 and 3 step with an owner.</p>
+
+<h2>The 19-stage lifecycle of a story</h2>
+<ol class="steps" id="life"></ol>
+
+<h2>Definition of Done</h2>
+<ul class="check" id="dod"></ul>
+<p><span class="t pr">Proposed Requirement</span> A story is Done only when every line is true.</p>
+</section>
+
+<section class="mod" id="m10-team" data-t="Team in action" data-g="Part B · How we deliver AEF" data-n="10">
+<p class="kick">Part B · Module 10</p>
+<h1>One sprint, three developers, one conflict and one failed deployment, and how we handle each</h1>
+<p><span class="t ex">Example</span> A Slice 1 sprint for UC-01. Days and stories are illustrative.</p>
+<h2>11-day sprint timeline</h2>
+<div class="scroll"><div class="tl" id="tl"></div></div>
+
+<h2>Branch graph for the sprint</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 240" role="img" aria-label="Sprint branch graph: three feature branches merge into int, int promotes to qa on day 8 and uat on day 10">
+<g stroke-width="4" fill="none">
+<line x1="20" y1="120" x2="700" y2="120" stroke="var(--ink)"/>
+<line x1="20" y1="205" x2="700" y2="205" stroke="var(--mut)"/>
+<path d="M60 120 C90 120 90 40 130 40 L280 40 C320 40 320 120 350 120" stroke="var(--acc)"/>
+<path d="M90 120 C120 120 120 80 160 80 L400 80 C440 80 440 120 470 120" stroke="var(--blu)"/>
+<path d="M200 120 C230 120 230 165 260 165 L330 165 C360 165 360 120 390 120" stroke="var(--ok)"/>
+<path d="M520 120 C550 120 550 205 580 205" stroke="var(--ink)" stroke-dasharray="6 4"/>
+</g>
+<g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="350" cy="120" r="9"/><circle cx="390" cy="120" r="9"/><circle cx="470" cy="120" r="11" stroke="var(--bad)"/><circle cx="580" cy="205" r="9"/></g>
+<g font-size="12.5" font-weight="700"><text x="135" y="30" fill="var(--acc)">US-102 ADV1 ruleset (data)</text><text x="165" y="72" fill="var(--blu)">US-104 permission set + enrichments (Apex/Flow)</text><text x="230" y="185" fill="var(--ok)">US-103 LWC (reviewer)</text>
+<text x="20" y="140" fill="var(--ink)">int</text><text x="20" y="228" fill="var(--mut)">qa</text><text x="440" y="150" fill="var(--bad)">conflict on day 6</text><text x="590" y="228" fill="var(--mut)">promoted day 8</text></g>
+</svg></div>
+
+<h2>Merge conflict walkthrough</h2>
+<p>On day 6 two stories both edited the RM permission set: US-104 added access to the copy-field enrichment fields; US-103 added access to the Apex controller of the LWC. Git cannot choose, so the PR shows a conflict.</p>
+<div class="filters"><button class="btn" id="cfBtn" aria-pressed="false">Show resolved version</button></div>
+<div class="diff" id="cfView" aria-live="polite"></div>
+<ol class="steps">
+<li>The reviewer pulls <code>int</code> into the US-104 branch locally.</li>
+<li>They open the conflicted file and keep both access entries, because both stories need them.</li>
+<li>They run the check-only validation again and push; the PR turns green.</li>
+<li>The rule we learn: permission sets are frequent conflict points, so keep entries sorted and stories small.</li>
+</ol>
+<p><span class="t ex">Example</span> Field and class names are illustrative; real names are set in the architecture.</p>
+
+<h2>Failed deployment walkthrough</h2>
+<p>Day 9: promoting the release candidate to UAT fails.</p>
+<ol class="steps" id="fail"></ol>
+<p><span class="t rec">Recommendation</span> Validation errors are found in INT and QA, never first in production; that is why we validate on every PR.</p>
+</section>
+
+<section class="mod" id="m11-workspace" data-t="Copado-style workspace" data-g="Part B · How we deliver AEF" data-n="11">
+<p class="kick">Part B · Module 11</p>
+<h1>Practise the release flow in a Copado-style workspace</h1>
+<p class="lead">This is a simulation to learn the steps. It is not Copado and does not connect to any org. Click through the tabs: commit a story, promote it, run the pipeline with success or failure, and release.</p>
+<div class="ws">
+<div class="wsh"><div><b>Copado-style · simulation</b> <small>Example records for AEF Advisor 360, not live data</small></div><button class="btn sm" id="wsReset">Reset</button></div>
+<div class="tabs" role="tablist" id="wsTabs" aria-label="Workspace tabs"></div>
+<div class="body" id="wsBody" role="tabpanel" tabindex="0"></div>
+</div>
+<p><span class="t ex">Example</span> User stories follow the architecture IDs; owners are roles, not people.</p>
+</section>
+
+<section class="mod" id="m12-glossary" data-t="Glossary" data-g="Part C · Reference" data-n="12">
+<p class="kick">Part C · Module 12</p>
+<h1>Glossary: the words we use, in plain language</h1>
+<label for="glq" class="kick" style="display:block">Search terms</label>
+<input id="glq" class="search" type="search" placeholder="Type a word, for example data kit" autocomplete="off">
+<p id="glc" class="lead" aria-live="polite"></p>
+<dl class="gl" id="gl"></dl>
+</section>
+
+<section class="mod" id="m13-challenges" data-t="12 challenges" data-g="Part C · Reference" data-n="13">
+<p class="kick">Part C · Module 13</p>
+<h1>Twelve delivery challenges we expect, and how we handle each</h1>
+<p><span class="t as">Assumption</span> These are common in Salesforce programmes of this shape; the AEF-specific implementation issues are in <a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>.</p>
+<div id="chal"></div>
+</section>
+
+<section class="mod" id="m14-roadmap" data-t="Learning roadmap" data-g="Part C · Reference" data-n="14">
+<p class="kick">Part C · Module 14</p>
+<h1>Six levels from first commit to release owner</h1>
+<p class="lead">Tick each checkpoint as you complete it. Your ticks are saved in this browser only.</p>
+<div class="panel"><b id="rmTotal"></b><div class="prog"><i id="rmBar" style="width:0"></i></div><button class="btn sm" id="rmClear">Clear my ticks</button></div>
+<div id="rm"></div>
+</section>
+
+<section class="mod" id="m15-about" data-t="About" data-g="Part C · Reference" data-n="15">
+<p class="kick">Part C · Module 15</p>
+<h1>About this guide</h1>
+<dl class="gl">
+<dt>Title</dt><dd>AEF – Salesforce DevOps &amp; Copado Implementation</dd>
+<dt>Version</dt><dd>1.0 · 16 Dec 2026 · prepared by Twopir Consulting</dd>
+<dt>Client</dt><dd>American Endowment Foundation (AEF). <span class="t tbv">To Be Validated</span> The brief identifies AEF as the likely client; confirm against the project record.</dd>
+<dt>Modes</dt><dd>Client-specific (brief and aefonline.org) · Feature-specific (Sales, Service and Experience Cloud, Agentforce, Data 360, Marketing Cloud Next, Slack, Tableau Next) · Financial Services industry playbook for gaps, labelled Assumption.</dd>
+<dt>Inputs</dt><dd>Client brief (16 Dec 2026); <a href="https://www.aefonline.org/">aefonline.org</a>; the shared AEF foundation (use cases UC-01..UC-05, IDs, phases); repository inspection.</dd>
+<dt>Default tools</dt><dd>GitHub, GitHub Actions, Copado. If AEF uses DevOps Center, Azure DevOps or another tool, Part A stays valid and Part B is adapted. <span class="t rec">Recommendation</span></dd>
+<dt>Team</dt><dd>Roles only: Data 360 / data developer, Salesforce Apex/Flow developer, developer / reviewer / release owner. No names were supplied.</dd>
+<dt>Simulations</dt><dd>The workspace in Module 11 is a Copado-style simulation with example records. It is not Copado, has no Copado branding and connects to nothing. Copado features vary by edition.</dd>
+<dt>What this is not</dt><dd>Not a statement of work, estimate or licence quote. Licence names and sizing are To Be Validated with Salesforce and Copado.</dd>
+</dl>
+<h2>Official references</h2>
+<ul>
+<li><a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex code coverage (75% for production)</a></li>
+<li><a href="https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deployRecentValidation.htm">Quick deploy of a recent validation</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=ai.testing_center_overview.htm&amp;language=en_US&amp;type=5">Agentforce Testing Center</a></li>
+<li><a href="https://developer.salesforce.com/tools/salesforcecli">Salesforce CLI</a></li>
+<li><a href="https://docs.github.com/en/actions">GitHub Actions documentation</a></li>
+<li><a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches">GitHub protected branches</a></li>
+<li><a href="https://docs.copado.com/">Copado documentation</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=sf.devops_center_overview.htm&amp;type=5">Salesforce DevOps Center (alternative)</a></li>
+</ul>
+<h2>Related documents</h2>
+<div class="rel">
+<a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">A · Business Requirements</a>
+<a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">B · Solution Architecture</a>
+<a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">C · Salesforce Demo</a>
+<a href="https://claude.ai/artifact/FP6DrWPrsYBpSThEu3wEkF">C · Demo guide</a>
+<a href="https://claude.ai/artifact/Pkk65Q8zUCE1doC9QUSnSV">D · Potential Issues</a>
+</div>
+</section>
+
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const toastEl=$('#toast');let tt;
+const toast=m=>{toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- navigation ---------- */
+const mods=$$('section.mod');
+const nav=$('#side');
+let g='';nav.innerHTML=mods.map(s=>{let h='';if(s.dataset.g!==g){g=s.dataset.g;h=`<div class="grp">${g}</div>`}return h+`<a href="#${s.id}" data-id="${s.id}"><span class="n">${s.dataset.n}</span><span>${s.dataset.t}</span></a>`}).join('');
+mods.forEach((s,i)=>{const p=mods[i-1],n=mods[i+1];const d=document.createElement('div');d.className='pager';d.innerHTML=(p?`<a href="#${p.id}">← ${p.dataset.t}</a>`:'<span></span>')+(n?`<a href="#${n.id}">${n.dataset.t} →</a>`:'<span></span>');s.appendChild(d)});
+const menuBtn=$('#menuBtn');
+const closeMenu=()=>{nav.classList.remove('open');menuBtn.setAttribute('aria-expanded','false')};
+menuBtn.addEventListener('click',()=>{const o=nav.classList.toggle('open');menuBtn.setAttribute('aria-expanded',String(o));if(o){const a=nav.querySelector('[aria-current=page]')||nav.querySelector('a');a&&a.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open')){closeMenu();menuBtn.focus()}});
+const route=()=>{const id=location.hash.slice(1);const s=mods.find(m=>m.id===id)||mods[0];mods.forEach(m=>m.classList.toggle('on',m===s));$$('#side a').forEach(a=>{if(a.dataset.id===s.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});$('#curMod').textContent=s.dataset.n?`Module ${s.dataset.n} · ${s.dataset.t}`:s.dataset.t;closeMenu();window.scrollTo(0,0)};
+window.addEventListener('hashchange',route);
+
+/* ---------- start ---------- */
+const faq=[["What is DevOps, in one minute?","m1-devops"],["How is Git different from GitHub?","m3-git"],["Is Copado the same as GitHub?","m6-copado"],["Is CI/CD an app we install?","m5-cicd"],["What does a pull request look like?","m4-github"],["How do branches work for three developers?","m4-github"],["Which environments will AEF have?","m8-arch"],["What happens to a change, step by step?","m8-arch"],["Who does what on the team?","m9-deliver"],["Does Data 360 deploy like normal metadata?","m9-deliver"],["How do we deploy and activate the agent?","m9-deliver"],["What is the release plan for Slices 1 to 5?","m9-deliver"],["When is a story really done?","m9-deliver"],["What does a sprint look like?","m10-team"],["How do we resolve a merge conflict?","m10-team"],["What if a deployment fails?","m10-team"],["Can I practise the release flow?","m11-workspace"],["Which tools are required?","m7-tools"],["What does 'quick deploy' mean?","m12-glossary"],["What usually goes wrong?","m13-challenges"]];
+$('#faq').innerHTML=faq.map(([q,r])=>{const m=mods.find(x=>x.id===r);return `<a href="#${r}">${q}<small>${m.dataset.n?'Module '+m.dataset.n+' · ':''}${m.dataset.t}</small></a>`}).join('');
+const blurb={"m1-devops":"Without vs with DevOps, the loop, common questions","m2-version":"Version history explained with a document you can click","m3-git":"Commits, branches, merges and daily commands","m4-github":"Pull requests, reviews, protection, AEF repo and branch strategy","m5-cicd":"CI vs delivery vs deployment; run an Apex change","m6-copado":"What Copado does, how it pairs with GitHub, 13 terms","m7-tools":"The 11 tools, filtered by used, required, alternative","m8-arch":"Five environments and the 13-step path","m9-deliver":"Roles, rules, use cases, releases, components, lifecycle, Done","m10-team":"Sprint timeline, branch graph, conflict and failure","m11-workspace":"Copado-style simulation with nine tabs","m12-glossary":"About 55 terms in plain language","m13-challenges":"What goes wrong and how we prevent it","m14-roadmap":"Six levels with saved checkpoints","m15-about":"Version, modes, inputs and references"};
+$('#modcards').innerHTML=mods.filter(m=>m.dataset.n).map(m=>`<a class="card" href="#${m.id}"><h4>${m.dataset.n} · ${m.dataset.t}</h4><p>${blurb[m.id]||''}</p><p style="color:var(--mut);font-size:13px">${m.dataset.g}</p></a>`).join('');
+
+/* ---------- copy ---------- */
+$$('.copy').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.for).innerText;try{navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Copy was blocked; select the text instead'))}catch(e){toast('Copy was blocked; select the text instead')}}));
+
+/* ---------- version history analogy ---------- */
+const vers=[
+{n:"Version 1",w:"Today 09:10 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application.</p>"},
+{n:"Version 2",w:"Today 09:42 · Sales manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. <ins>Custodian paperwork still missing.</ins></p>"},
+{n:"Version 3",w:"Today 10:05 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. Custodian paperwork still missing.</p><p><ins>Next step: send the account form again by Friday.</ins></p>"},
+{n:"Version 4",w:"Today 11:20 · Operations (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. Custodian paperwork <del>still missing</del> <ins>received 11:15</ins>.</p><p><del>Next step: send the account form again by Friday.</del></p>"}];
+let vSel=3;
+const drawV=()=>{$('#gdocBody').innerHTML=vers[vSel].h+`<p style="color:var(--mut);font-size:13px">Showing ${vers[vSel].n}. Green is added, red is removed since the version before.</p>`;$('#gdocList').innerHTML=vers.map((v,i)=>`<button data-i="${i}" aria-pressed="${i===vSel}">${v.n}<small>${v.w}</small></button>`).reverse().join('')};
+$('#gdocList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vSel=+b.dataset.i;drawV()});drawV();
+
+/* ---------- CI/CD animation ---------- */
+const st=[["Pull request","US-201 into int"],["Checkout + CLI","GitHub Actions runner"],["Static analysis","Code Analyzer"],["Check-only deploy","against INT sandbox"],["Apex tests","RunLocalTests"],["Ready to promote","Copado picks it up"]];
+let ciMode='ok',ciBusy=false;
+const drawPipe=(cls)=>{$('#ciPipe').innerHTML=st.map((s,i)=>`<div class="${cls[i]||''}"><b>${s[0]}</b><small>${s[1]}</small></div>`).join('')};drawPipe([]);
+const setMode=m=>{ciMode=m;$('#ciOk').setAttribute('aria-pressed',m==='ok');$('#ciKo').setAttribute('aria-pressed',m==='ko')};
+$('#ciOk').addEventListener('click',()=>setMode('ok'));$('#ciKo').addEventListener('click',()=>setMode('ko'));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const logs={ok:["PR #48 opened: US-201 add third score reason","✓ sf CLI installed, authenticated to INT","✓ Code Analyzer: 0 high-severity violations","✓ Check-only deploy: 4 components validated","✓ Apex tests: 38 passed · AdvisorPriorityService 92% covered","✓ All checks passed. Reviewer approves; Copado promotes to INT."],ko:["PR #48 opened: US-201 add third score reason","✓ sf CLI installed, authenticated to INT","✓ Code Analyzer: 0 high-severity violations","✓ Check-only deploy: 4 components validated","✗ Apex tests: 1 failed · AdvisorPriorityServiceTest.reasonsOrderedByWeight\n  Expected 'Fund assets up 18%' first, got 'Gateway logins'\n  AdvisorPriorityService coverage 64%","Merge blocked. The developer fixes the sort and pushes; the checks run again."]};
+$('#ciRun').addEventListener('click',()=>{if(ciBusy)return;ciBusy=true;const cls=[];const L=logs[ciMode];let i=0;$('#ciLog').textContent='';
+const step=()=>{if(i>0){cls[i-1]=(ciMode==='ko'&&i-1===4)?'ko':'ok'}if(ciMode==='ko'&&i===5){cls[5]='skip';drawPipe(cls);$('#ciLog').textContent+=L[5];ciBusy=false;return}if(i<st.length){cls[i]='run';drawPipe(cls);$('#ciLog').textContent+=L[i]+'\n';i++;setTimeout(step,reduce?0:650)}else{drawPipe(cls);ciBusy=false}};step()});
+
+/* ---------- Copado terms ---------- */
+const terms=[["User story","The unit of work Copado tracks, with acceptance criteria and its metadata.","US-103 Advisor 360 summary header (UI-01)."],["Epic","A large goal made of many stories.","UC-01 Advisor 360 Intelligence profile."],["Sprint","A fixed period, here 11 working days, with planned stories.","Slice 1, sprint 2."],["Release","A named set of stories that go to production together.","R1 · Slice 1."],["Pipeline","The ordered connections between environments.","DEV → INT → QA → UAT → PROD."],["Environment","One Salesforce org in the pipeline.","UAT sandbox where the RM lead signs off."],["Credential","Copado's authenticated connection to an org.","The integration user's login to the QA sandbox."],["Commit","Selecting changed metadata in an org and saving it to the story's Git branch.","US-104 permission set and enrichment target fields."],["Promotion","Moving one or more stories from one environment to the next.","US-101 to US-104 from INT to QA."],["Back-promotion","Bringing a change made higher up back into lower environments.","A production hotfix back to INT and QA."],["Deployment","The job that actually deploys, with its results.","Deployment to UAT that failed on a missing field."],["Quality gate","An automatic check that must pass before promotion.","Apex tests pass and 75% coverage before UAT."],["Data deployment","Moving reference or test records with templates (edition-dependent).","Synthetic advisors and firms for QA; never donor data."]];
+$('#copterms').innerHTML=terms.map(t=>`<div class="card"><h4>${t[0]}</h4><p>${t[1]}</p><p><span class="t ex">Example</span> ${t[2]}</p></div>`).join('');
+
+/* ---------- tools ---------- */
+const tools=[["Git","Required","Version control on every developer's computer.","Records every change to AEF metadata."],["GitHub","Used","Hosts the repository; pull requests, reviews, branch protection.","Single source of truth for code."],["GitHub Actions","Used","Runs CI checks on every pull request.","Check-only validation, tests, scans."],["Copado","Used","Salesforce release management: stories, promotions, quality gates, releases.","Edition and features To Be Validated."],["Salesforce CLI (sf)","Required","Command line for retrieving, deploying and testing metadata.","Used locally and in GitHub Actions."],["VS Code + Salesforce Extensions","Used","Editor for Apex, LWC, Flows metadata.","Developer workstation."],["Salesforce Code Analyzer","Used","Static analysis for Apex, LWC and Flows.","Blocks high-severity issues."],["Agentforce Testing Center","Required","Batch tests of agent topics and actions.","Run in QA and UAT before activation."],["Data 360 data kits","Required","Package and move Data 360 configuration.","Deployed then activated in each org."],["Salesforce DevOps Center","Alternative","Salesforce's free DevOps tool with GitHub.","Option if AEF does not license Copado."],["Azure DevOps","Alternative","Repos and pipelines from Microsoft.","Option if AEF IT standardises on it."]];
+let tf='all';
+const drawTools=()=>{$('#tools').innerHTML=tools.filter(t=>tf==='all'||t[1]===tf).map(t=>`<div class="card"><h4>${t[0]}</h4><p><span class="pill ${t[1]==='Alternative'?'wait':t[1]==='Required'?'ko':'ok'}">${t[1]}</span></p><p>${t[2]}</p><p style="color:var(--mut)">${t[3]}</p></div>`).join('');$$('.tf').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===tf))};
+$$('.tf').forEach(b=>b.addEventListener('click',()=>{tf=b.dataset.f;drawTools()}));drawTools();
+
+/* ---------- environments + path ---------- */
+const envs=[["DEV × 3","Developer Pro sandbox per developer","Build and unit test one story. Synthetic data."],["INT","Developer Pro sandbox","All developers' work together; CI validates here."],["QA","Partial Copy sandbox","Functional tests, data checks, Testing Center suites."],["UAT","Full Copy (or Partial) sandbox","AEF business sign-off with masked data. Type To Be Validated."],["PROD","AEF production org","Releases only through Copado with approval."]];
+$('#envcards').innerHTML=envs.map(e=>`<div class="card"><h4>${e[0]}</h4><p><b>${e[1]}</b></p><p>${e[2]}</p></div>`).join('')+'';
+const path=[["User story","Release owner writes US-nnn in Copado with acceptance criteria and the business rule it serves (for example UC3-BR-01)."],["Build in DEV","Developer builds in their own sandbox. Data 360 developer configures streams or insights; Apex/Flow developer builds Flows, Apex, LWC."],["Retrieve to source","Changes are retrieved with Salesforce CLI or committed through Copado so files land in the story's branch."],["Push branch","feature/US-nnn is pushed to GitHub."],["Pull request","PR into int with description, screenshots and the story link."],["CI checks","GitHub Actions: Code Analyzer, check-only deploy to INT, Apex tests."],["Peer review","Reviewer checks logic, security (user mode, field access) and naming; approves or requests changes."],["Promote to INT","Copado merges and deploys to INT; data kit components deployed and activated by runbook."],["Quality gate","Copado gate: tests pass, coverage threshold, no high-severity scan issues."],["QA testing","Tester follows test scripts; Testing Center for agent; unification and insight checks for Data 360."],["UAT sign-off","AEF RM lead, Head of Sales, Marketing or Compliance sign off per use case."],["PROD validation","Check-only validation against production with tests; AEF admin approves the release."],["Quick deploy + runbook","Quick deploy the validated package, run category 2 and 3 steps (data kits, agent activation, Slack, Marketing Cloud Next), smoke test, back-promote."]];
+let pSel=0;
+const drawPath=()=>{$('#pathnodes').innerHTML=path.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===pSel}"><b>Step ${i+1}</b>${p[0]}</button>`).join('');$('#pathdetail').innerHTML=`<h3 style="margin-top:0">Step ${pSel+1} · ${path[pSel][0]}</h3><p>${path[pSel][1]}</p><p><span class="t rec">Recommendation</span></p>`};
+$('#pathnodes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pSel=+b.dataset.i;drawPath();$('#pathnodes [data-i="'+pSel+'"]').focus()});drawPath();
+
+/* ---------- lifecycle, DoD, timeline, conflict, failure ---------- */
+const life=["Requirement captured in the BRD with its business rule","User story written with acceptance criteria","Story refined, estimated and assigned to a role","Component category set (metadata, extra steps, environment-specific, runtime data)","Feature branch created from int","Built in the developer's DEV sandbox","Unit tests written (Apex, Jest for LWC, Flow tests where used)","Committed with the story ID","Pull request opened","CI checks: scan, check-only deploy, tests","Peer review and approval","Promoted to INT; runbook steps run","Integration test in INT","Promoted to QA through the quality gate","QA test, including Testing Center and Data 360 checks","Promoted to UAT","AEF UAT sign-off","Production: check-only validation, approval, quick deploy, runbook","Smoke test, monitoring, back-promotion, story closed"];
+$('#life').innerHTML=life.map(l=>`<li>${l}</li>`).join('');
+const dod=["Acceptance criteria met and demonstrated","Code reviewed and approved by someone else","Apex at 85% or more per class (75% org minimum met); tests assert behaviour","No high-severity Code Analyzer issues","User-mode access enforced in Apex and agent actions (SEC-04)","Permission sets updated; no profile edits","Runbook written for every non-metadata step","Deployed to QA and passed QA tests","Agent changes passed the Testing Center suite","Release notes and user help updated","UAT sign-off recorded in the story"];
+$('#dod').innerHTML=dod.map(d=>`<li>${d}</li>`).join('');
+const lanes=["Data 360 / data developer","Apex/Flow developer","Reviewer / release owner","AEF (RM lead, admin)"];
+const bars=[[0,1,2,"US-101 CRM streams INT-01/02 in DEV",""],[0,3,3,"US-102 ADV1 ruleset MR-1 to MR-3",""],[0,6,2,"Data kit build, INT deploy and run IR","a"],[0,8,2,"QA unification counts","g"],[0,10,2,"UAT support",""],[1,1,3,"US-104 enrichment target fields + permission set",""],[1,4,3,"US-104 related list and copy field enrichments",""],[1,7,2,"Review fixes",""],[1,9,1,"Fix UAT field","a"],[1,10,2,"Runbook steps in UAT",""],[2,1,1,"Sprint planning","b"],[2,2,4,"US-103 LWC UI-01 + Jest",""],[2,6,1,"Resolve conflict","a"],[2,7,2,"Promote INT → QA","b"],[2,9,1,"UAT promotion fails","a"],[2,10,1,"Promote UAT","b"],[2,11,1,"Review and demo","b"],[3,1,1,"Planning","b"],[3,5,1,"Gateway data access","g"],[3,10,2,"UAT: RM lead reviews 20 advisors","g"]];
+let tl='<div></div>'+Array.from({length:11},(_,i)=>`<div class="h" style="grid-row:1;grid-column:${i+2}">Day ${i+1}</div>`).join('');
+lanes.forEach((l,r)=>{tl+=`<div class="ln" style="grid-row:${r+2};grid-column:1">${l}</div>`;for(let c=0;c<11;c++)tl+=`<div class="c" style="grid-row:${r+2};grid-column:${c+2}"></div>`});
+tl+=bars.map(b=>`<div class="bar ${b[4]}" style="grid-row:${b[0]+2};grid-column:${b[1]+1} / span ${b[2]}">${b[3]}</div>`).join('');
+$('#tl').innerHTML=tl;
+const cfA=[["","&lt;PermissionSet&gt;  &lt;!-- AEF RM permission set (example) --&gt;"],["m","&lt;&lt;&lt;&lt;&lt;&lt;&lt; int (from US-103)"],["o","    &lt;classAccesses&gt;&lt;apexClass&gt;[advisor header controller]&lt;/apexClass&gt;&lt;enabled&gt;true&lt;/enabled&gt;&lt;/classAccesses&gt;"],["m","======="],["th","    &lt;fieldPermissions&gt;&lt;field&gt;Contact.[priority score field]&lt;/field&gt;&lt;readable&gt;true&lt;/readable&gt;&lt;/fieldPermissions&gt;"],["m","&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/US-104"],["","&lt;/PermissionSet&gt;"]];
+const cfB=[["","&lt;PermissionSet&gt;  &lt;!-- AEF RM permission set (example) --&gt;"],["rs","    &lt;classAccesses&gt;&lt;apexClass&gt;[advisor header controller]&lt;/apexClass&gt;&lt;enabled&gt;true&lt;/enabled&gt;&lt;/classAccesses&gt;"],["rs","    &lt;fieldPermissions&gt;&lt;field&gt;Contact.[priority score field]&lt;/field&gt;&lt;readable&gt;true&lt;/readable&gt;&lt;/fieldPermissions&gt;"],["","&lt;/PermissionSet&gt;"]];
+let cfR=false;const drawCf=()=>{$('#cfView').innerHTML=(cfR?cfB:cfA).map(l=>`<div class="${l[0]}">${l[1]}</div>`).join('')+(cfR?'<div class="rs">  ✓ Both entries kept; markers removed. Validation re-run passes.</div>':'<div class="m">  ✗ Conflict: Git cannot decide which lines to keep.</div>');$('#cfBtn').setAttribute('aria-pressed',cfR);$('#cfBtn').textContent=cfR?'Show the conflict':'Show resolved version'};
+$('#cfBtn').addEventListener('click',()=>{cfR=!cfR;drawCf()});drawCf();
+const fail=["<b>Promotion QA → UAT starts.</b> Copado runs a check-only validation against UAT.","<b>Validation fails.</b> \"SCR-01 Advisor record page: field [priority score field] does not exist.\" The field was created by hand in QA during testing and never committed.","<b>Diagnose.</b> The reviewer compares QA with the Git branch and finds the field only in the org: drift from a manual change.","<b>Fix.</b> The Apex/Flow developer adds the field to US-104 in DEV, commits, and the PR checks pass.","<b>Re-validate and deploy.</b> UAT validation passes; deployment succeeds.","<b>Runbook.</b> The copy-field enrichment that writes into the field is configured in UAT after the field exists (category 2 step).","<b>Learn.</b> Add a weekly Copado org-compare of QA against Git; manual changes in shared sandboxes are not allowed."];
+$('#fail').innerHTML=fail.map(f=>`<li>${f}</li>`).join('');
+
+/* ---------- Copado-style workspace ---------- */
+const ENV=['DEV','INT','QA','UAT','PROD'];
+const SEED=()=>({stories:[
+{id:'US-101',t:'CRM connector streams for Sales and Service (INT-01, INT-02)',uc:'UC-01',role:'Data 360 developer',env:'UAT',st:'Committed',rel:'R1',cmp:['Data kit: Sales and Service streams','Data kit: DMO mappings']},
+{id:'US-102',t:'Advisor identity ruleset ADV1 with MR-1 to MR-3',uc:'UC-01',role:'Data 360 developer',env:'QA',st:'Committed',rel:'R1',cmp:['Data kit: ADV1 ruleset','Runbook: run identity resolution']},
+{id:'US-103',t:'Advisor 360 summary header LWC (UI-01)',uc:'UC-01',role:'Reviewer',env:'INT',st:'Committed',rel:'R1',cmp:['LWC advisor360Header','Apex header controller + test','Flexipage SCR-01']},
+{id:'US-104',t:'Related list and copy field enrichments (UI-02, UI-03)',uc:'UC-01',role:'Apex/Flow developer',env:'DEV',st:'Committed',rel:'R1',cmp:['Contact enrichment target fields','RM permission set','Runbook: enrichments']},
+{id:'US-201',t:'Priority score insight CI-05 with three reasons',uc:'UC-02',role:'Data 360 developer',env:'DEV',st:'In progress',rel:'R2',cmp:['Data kit: CI-01 to CI-05','Apex priority service + test']},
+{id:'US-202',t:'Snowflake query federation for fund aggregates (INT-05)',uc:'UC-02',role:'Data 360 developer',env:'DEV',st:'Draft',rel:'R2',cmp:['Runbook: Snowflake connection per org','Data kit: federated DLOs']},
+{id:'US-203',t:'NBA work list on RM Home (UI-05, SCR-03)',uc:'UC-02',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R2',cmp:['Flexipage SCR-03','List views']},
+{id:'US-301',t:'Gateway activity streaming insight SI-01 and data action DA-01',uc:'UC-03',role:'Data 360 developer',env:'DEV',st:'Draft',rel:'R4',cmp:['Data kit: SI-01','Runbook: data action target']},
+{id:'US-302',t:'Stalled application Flow: task + Slack alert (UC3-BR-02)',uc:'UC-03',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R4',cmp:['Platform event Flow','Slack Flow action','Runbook: Slack channel ID']},
+{id:'US-401',t:'Advisor Relationship Assistant topics + AF-03 status Flow',uc:'UC-04',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R3',cmp:['Agent topics','Flow AF-03 (user mode)']},
+{id:'US-402',t:'Prompt templates AF-01 summary and AF-04 draft email',uc:'UC-04',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R3',cmp:['Prompt templates']},
+{id:'US-403',t:'Testing Center suite for agent refusals (UC4-BR-02)',uc:'UC-04',role:'Reviewer',env:'DEV',st:'Draft',rel:'R3',cmp:['Test definitions','Runbook: activate agent']},
+{id:'US-501',t:'Segments SEG-01 to SEG-04 with consent filter',uc:'UC-05',role:'Data 360 developer',env:'DEV',st:'Draft',rel:'R5',cmp:['Data kit: segments','Runbook: publish schedule']},
+{id:'US-502',t:'Marketing Cloud Next journey: stalled application assist',uc:'UC-05',role:'Apex/Flow developer',env:'DEV',st:'Draft',rel:'R5',cmp:['Runbook: journey setup','RM notification Flow']}],
+commits:[{id:'a41c9e2',us:'US-101',m:'US-101 sales and service streams in data kit',role:'Data 360 developer'},{id:'7be03d1',us:'US-102',m:'US-102 ADV1 match rules MR-1 to MR-3',role:'Data 360 developer'},{id:'c90f5aa',us:'US-103',m:'US-103 advisor 360 header with Jest tests',role:'Reviewer'},{id:'1d7e2b4',us:'US-104',m:'US-104 enrichment target fields and RM permission set',role:'Apex/Flow developer'}],
+promos:[],deps:[{id:'D-031',to:'UAT',us:['US-101'],ok:true,msg:'Deployed; data kit components activated by runbook'},{id:'D-032',to:'QA',us:['US-102'],ok:true,msg:'Deployed; identity resolution run: 1,240 source contacts → 1,012 unified (example)'},{id:'D-033',to:'INT',us:['US-103'],ok:true,msg:'Deployed with 41 Apex tests passing'}],
+releases:[{id:'R1',name:'Slice 1 · UC-01 Advisor 360',st:'In UAT'},{id:'R2',name:'Slice 2 · UC-02 scoring + Snowflake',st:'Planned'},{id:'R3',name:'Slice 3 · UC-04 assistant',st:'Planned'},{id:'R4',name:'Slice 4 · UC-03 alerts + Slack',st:'Planned'},{id:'R5',name:'Slice 5 · UC-05 Marketing Cloud Next',st:'Planned'}],
+act:['Release owner opened R1 · Slice 1','Data 360 developer deployed US-101 to UAT','Reviewer merged US-103 into int'],
+pipe:null,mode:'ok',tab:'dash',sel:'US-104',src:'DEV'});
+let W=SEED();let pTimer=null;
+const tabs=[['dash','Dashboard'],['stories','User Stories'],['repo','GitHub repository'],['commit','Commit Changes'],['promo','Promotions'],['pipe','CI/CD Pipeline'],['deps','Deployments'],['rels','Releases'],['act','Developer Activity']];
+const P=['Source retrieved','Static analysis','Merge to promotion branch','Check-only validation','Apex tests + coverage','Quality gate','Approval','Deploy','Post-deploy runbook'];
+const pill=s=>`<span class="pill ${/fail|Fail/.test(s)?'ko':/Committed|Released|Deployed|ok|Passed/.test(s)?'ok':/run|Running|In UAT|In progress/.test(s)?'run':'wait'}">${s}</span>`;
+const S=id=>W.stories.find(s=>s.id===id);
+const log=m=>W.act.unshift(m);
+const views={
+dash:()=>{const c=ENV.map(e=>W.stories.filter(s=>s.env===e&&s.st!=='Draft').length);const mx=Math.max(1,...c);const last=W.deps[W.deps.length-1];return `<div class="kpis"><div><b>${W.stories.length}</b><span>User stories</span></div><div><b>${W.stories.filter(s=>s.st==='Committed').length}</b><span>Committed</span></div><div><b>${W.deps.filter(d=>d.ok).length}/${W.deps.length}</b><span>Deployments succeeded</span></div><div><b>${W.stories.filter(s=>s.env==='PROD').length}</b><span>In production</span></div></div><h4>Committed stories by environment</h4><div class="bars">${ENV.map((e,i)=>`<div><span>${e}</span><i style="width:${c[i]/mx*100}%"></i><b>${c[i]}</b></div>`).join('')}</div><p>Last deployment: <b>${last.id}</b> to ${last.to} ${pill(last.ok?'Deployed':'Failed')}</p><p><button class="btn sm" data-go="commit">Commit a story</button> <button class="btn sm" data-go="promo">Create a promotion</button></p>`},
+stories:()=>`<div class="tbl"><table class="stack"><thead><tr><th>Story</th><th>Title</th><th>Use case</th><th>Owner role</th><th>Status</th><th>Env</th><th>Release</th></tr></thead><tbody>${W.stories.map(s=>`<tr><td><button class="btn sm" data-pick="${s.id}">${s.id}</button></td><td>${s.t}</td><td>${s.uc}</td><td>${s.role}</td><td>${pill(s.st)}</td><td>${s.env}</td><td>${s.rel}</td></tr>`).join('')}</tbody></table></div><p style="color:var(--mut)">Pick a story to open it in Commit Changes.</p>`,
+repo:()=>{const br=['main','uat','qa','int'].map(b=>{const e={main:'PROD',uat:'UAT',qa:'QA',int:'INT'}[b];const n=W.stories.filter(s=>ENV.indexOf(s.env)>=ENV.indexOf(e)&&s.st==='Committed').map(s=>s.id);return `<tr><td><code>${b}</code></td><td>${e}</td><td>${n.join(', ')||'—'}</td></tr>`}).join('');const fb=W.stories.filter(s=>s.st==='Committed').map(s=>`<li><code>feature/${s.id}</code></li>`).join('');return `<p><b>aef-salesforce</b> <span class="t ex">Example</span> repository</p><div class="tbl"><table class="stack"><thead><tr><th>Branch</th><th>Environment</th><th>Stories included</th></tr></thead><tbody>${br}</tbody></table></div><h4>Feature branches</h4><ul>${fb}</ul><h4>Recent commits</h4><div class="tbl"><table class="stack"><thead><tr><th>SHA</th><th>Message</th><th>By role</th></tr></thead><tbody>${W.commits.slice().reverse().map(c=>`<tr><td><code>${c.id}</code></td><td>${c.m}</td><td>${c.role}</td></tr>`).join('')}</tbody></table></div><p style="color:var(--mut)">Protected: main, uat, qa, int (pull request + 1 approval + checks).</p>`},
+commit:()=>{const s=S(W.sel);return `<label for="wsStory"><b>User story</b></label><br><select id="wsStory" class="search">${W.stories.filter(x=>x.env==='DEV').map(x=>`<option value="${x.id}" ${x.id===W.sel?'selected':''}>${x.id} · ${x.t}</option>`).join('')}</select>${s&&s.env==='DEV'?`<h4>Changed components in the DEV sandbox</h4>${s.cmp.map((c,i)=>`<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" class="cc" checked id="cc${i}"> ${c} ${/Runbook|Data kit/.test(c)?'<span class="pill wait">needs extra steps</span>':'<span class="pill">metadata</span>'}</label>`).join('')}<p><label for="wsMsg"><b>Commit message</b></label><br><input id="wsMsg" class="search" value="${s.id} ${s.t.toLowerCase().slice(0,40)}"></p><button class="btn pri" id="wsCommit">Commit to feature/${s.id}</button> <span>${pill(s.st)}</span>`:'<p>This story is no longer in DEV. Choose a DEV story.</p>'}`},
+promo:()=>{const src=W.src;const nx=ENV[ENV.indexOf(src)+1];const list=W.stories.filter(s=>s.env===src&&s.st==='Committed');return `<p>Promotions move committed stories one environment up. UAT → PROD goes through <b>Releases</b>.</p><label for="wsSrc"><b>From environment</b></label><br><select id="wsSrc" class="search">${['DEV','INT','QA'].map(e=>`<option ${e===src?'selected':''}>${e}</option>`).join('')}</select><h4>Stories ready in ${src} → ${nx}</h4>${list.length?list.map(s=>`<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" class="pp" value="${s.id}" checked> ${s.id} · ${s.t}</label>`).join('')+`<button class="btn pri" id="wsPromote">Create promotion to ${nx}</button>`:'<p>No committed stories here. Commit one in Commit Changes.</p>'}<h4>Promotion history</h4>${W.promos.length?`<div class="tbl"><table class="stack"><thead><tr><th>Promotion</th><th>Route</th><th>Stories</th><th>Status</th></tr></thead><tbody>${W.promos.slice().reverse().map(p=>`<tr><td>${p.id}</td><td>${p.from} → ${p.to}</td><td>${p.us.join(', ')}</td><td>${pill(p.st)}</td></tr>`).join('')}</tbody></table></div>`:'<p>None yet.</p>'}`},
+pipe:()=>{const p=W.pipe;return `<p>Outcome to simulate: <button class="btn sm" id="pmOk" aria-pressed="${W.mode==='ok'}">Success</button> <button class="btn sm" id="pmKo" aria-pressed="${W.mode==='ko'}">Failure</button></p>${p?`<p><b>${p.id}</b> · ${p.from} → ${p.to} · ${p.us.join(', ')} ${pill(p.st)}</p>`:'<p>No promotion queued. Create one in Promotions.</p>'}<div class="pipe" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">${P.map((x,i)=>`<div class="${p?(p.c[i]||''):''}"><b>${i+1} · ${x}</b><small>${p&&p.n[i]?p.n[i]:''}</small></div>`).join('')}</div>${p&&(p.st==='Queued'||p.st==='Failed')?`<button class="btn pri" id="wsRunPipe">${p.st==='Failed'?'Fix and re-run':'Run pipeline'}</button>`:''}`},
+deps:()=>`<div class="tbl"><table class="stack"><thead><tr><th>Deployment</th><th>Target</th><th>Stories</th><th>Result</th><th>Detail</th></tr></thead><tbody>${W.deps.slice().reverse().map(d=>`<tr><td>${d.id}</td><td>${d.to}</td><td>${d.us.join(', ')}</td><td>${pill(d.ok?'Deployed':'Failed')}</td><td>${d.msg}</td></tr>`).join('')}</tbody></table></div>`,
+rels:()=>{const u=W.stories.filter(s=>s.env==='UAT'&&s.st==='Committed');return `<div class="tbl"><table class="stack"><thead><tr><th>Release</th><th>Scope</th><th>Status</th><th>Stories</th></tr></thead><tbody>${W.releases.map(r=>`<tr><td>${r.id}</td><td>${r.name}</td><td>${pill(r.st)}</td><td>${W.stories.filter(s=>s.rel===r.id).map(s=>s.id+' ('+s.env+')').join(', ')}</td></tr>`).join('')}</tbody></table></div><h4>Release candidate in UAT</h4>${u.length?`<p>${u.map(s=>s.id).join(', ')}</p><ol class="steps"><li>Check-only validation against PROD with RunLocalTests</li><li>AEF admin approves</li><li>Quick deploy of the validated package</li><li>Runbook: data kit deploy and activation, enrichments</li><li>Smoke test and back-promotion</li></ol><button class="btn pri" id="wsRelease">Approve and release to PROD</button>`:'<p>No stories in UAT. Promote stories up from QA first.</p>'}`},
+act:()=>`<ul>${W.act.map(a=>`<li>${a}</li>`).join('')}</ul>`};
+const drawWs=()=>{$('#wsTabs').innerHTML=tabs.map(t=>`<button role="tab" id="tab-${t[0]}" aria-selected="${t[0]===W.tab}" data-tab="${t[0]}" tabindex="${t[0]===W.tab?0:-1}">${t[1]}</button>`).join('');$('#wsBody').setAttribute('aria-labelledby','tab-'+W.tab);$('#wsBody').innerHTML=views[W.tab]()};
+const go=t=>{W.tab=t;drawWs()};
+$('#wsTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)});
+$('#wsTabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=tabs.findIndex(t=>t[0]===W.tab);const n=(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length;go(tabs[n][0]);$('#tab-'+tabs[n][0]).focus()});
+const runPipe=()=>{const p=W.pipe;if(!p||pTimer)return;const fixing=p.st==='Failed';if(fixing){W.mode='ok';log('Apex/Flow developer added missing test assertions; coverage now 88%')}p.st='Running';p.c=[];p.n=[];let i=0;const fail=W.mode==='ko';
+const tick=()=>{if(i>0){p.c[i-1]=(fail&&i-1===4)?'ko':'ok';p.n[i-1]=(fail&&i-1===4)?'71% coverage, below the 75% gate':(i-1===4?'52 passed · 88%':i-1===6?(p.to==='INT'?'Reviewer approved PR':'Release owner approved'):i-1===8?'data kit + enrichments steps done':'passed')}
+if(fail&&i===5){for(let k=5;k<P.length;k++)p.c[k]='skip';p.st='Failed';W.deps.push({id:'D-0'+(34+W.deps.length-3),to:p.to,us:p.us,ok:false,msg:'Quality gate failed: Apex coverage 71% (gate 75%)'});log(`Pipeline ${p.id} failed at Apex tests (${p.us.join(', ')})`);pTimer=null;drawWs();toast('Pipeline failed at Apex tests');return}
+if(i<P.length){p.c[i]='run';i++;drawWs();pTimer=setTimeout(tick,reduce?0:450)}else{p.st='Deployed';p.us.forEach(id=>S(id).env=p.to);W.deps.push({id:'D-0'+(34+W.deps.length-3),to:p.to,us:p.us,ok:true,msg:'Deployed; runbook steps recorded'});log(`Deployed ${p.us.join(', ')} to ${p.to}`);pTimer=null;drawWs();toast('Deployed to '+p.to)}};tick()};
+$('#wsBody').addEventListener('click',e=>{const t=e.target;
+if(t.dataset.go)go(t.dataset.go);
+if(t.dataset.pick){W.sel=t.dataset.pick;if(S(W.sel).env!=='DEV')toast(W.sel+' is in '+S(W.sel).env+'; Commit Changes works on DEV stories');go('commit')}
+if(t.id==='wsCommit'){const s=S(W.sel);const n=$$('.cc').filter(c=>c.checked).length;if(!n){toast('Select at least one component');return}const sha=Math.random().toString(16).slice(2,9);W.commits.push({id:sha,us:s.id,m:$('#wsMsg').value||s.id,role:s.role});s.st='Committed';log(`${s.role} committed ${n} component(s) to feature/${s.id}`);toast('Committed '+sha);drawWs()}
+if(t.id==='wsPromote'){const us=$$('.pp').filter(c=>c.checked).map(c=>c.value);if(!us.length){toast('Select at least one story');return}const nx=ENV[ENV.indexOf(W.src)+1];const p={id:'P-'+String(W.promos.length+1).padStart(3,'0'),from:W.src,to:nx,us,st:'Queued',c:[],n:[]};W.promos.push(p);W.pipe=p;log(`Release owner created promotion ${p.id} ${W.src} → ${nx}`);go('pipe')}
+if(t.id==='pmOk'){W.mode='ok';drawWs()}if(t.id==='pmKo'){W.mode='ko';drawWs()}
+if(t.id==='wsRunPipe')runPipe();
+if(t.id==='wsRelease'){const u=W.stories.filter(s=>s.env==='UAT'&&s.st==='Committed');u.forEach(s=>{s.env='PROD'});const rs=[...new Set(u.map(s=>s.rel))];W.releases.forEach(r=>{if(rs.includes(r.id))r.st='Released'});W.deps.push({id:'D-0'+(34+W.deps.length-3),to:'PROD',us:u.map(s=>s.id),ok:true,msg:'Validated with RunLocalTests, approved, quick deployed; runbook complete; back-promoted'});log(`Release ${rs.join(', ')} deployed to PROD (${u.map(s=>s.id).join(', ')})`);toast('Released to production');drawWs()}
+});
+$('#wsBody').addEventListener('change',e=>{if(e.target.id==='wsStory'){W.sel=e.target.value;drawWs()}if(e.target.id==='wsSrc'){W.src=e.target.value;drawWs()}});
+$('#wsReset').addEventListener('click',()=>{clearTimeout(pTimer);pTimer=null;W=SEED();drawWs();toast('Workspace reset')});
+drawWs();
+
+/* ---------- glossary ---------- */
+const GL=[["Activation (Data 360)","Sending a published segment to a target such as Marketing Cloud Next."],["Agent user","The Salesforce user an agent runs as; its permissions limit what the agent can do."],["Agentforce","Salesforce's platform for AI agents built from topics and actions."],["Apex","Salesforce's server-side programming language."],["Apex test","Code that checks Apex behaviour; required for production deployment."],["Back-promotion","Bringing changes from a higher environment down to lower ones."],["Branch","A separate line of work in Git."],["Branch protection","GitHub rules that stop direct or unreviewed changes to a branch."],["Calculated insight","A Data 360 metric computed with SQL on a schedule, such as CI-05 priority score."],["Check-only deployment","A validation that compiles and tests a deployment without saving changes."],["CI (Continuous Integration)","Automatically testing every change when it is proposed."],["CD (Continuous Delivery)","Keeping every change ready to release, with a human approving production."],["Continuous Deployment","Releasing every passing change automatically; not used for AEF."],["Code coverage","Share of Apex lines run by tests; 75% org-wide minimum for production."],["Code Analyzer","Salesforce tool for static analysis of Apex, LWC and Flows."],["Commit","A saved snapshot of changes in Git with a message."],["Conflict","When two branches change the same lines and Git cannot merge them alone."],["Copado","A Salesforce-native DevOps and release management platform."],["Copado-style","Our simulation of Copado's flow; not the Copado product."],["Credential (Copado)","Copado's authenticated connection to an org."],["Data kit","A Data 360 package of configuration (streams, mappings, insights, segments) moved between orgs."],["Data space","A Data 360 partition of data and configuration; AEF starts with the default one (AD-12)."],["Data stream","A Data 360 feed of data from a source such as Sales Cloud."],["Deployment","Moving metadata into an org."],["DEV sandbox","A developer's own sandbox for building a story."],["DevOps","A way of working that joins building and releasing changes."],["DevOps Center","Salesforce's own free DevOps tool; an alternative to Copado."],["Diff","The exact line changes between two versions."],["DMO","Data Model Object in Data 360; the harmonised shape of data."],["Environment","One org in the pipeline: DEV, INT, QA, UAT or PROD."],["Environment variable","A value that differs per org, such as a Slack channel ID."],["Feature branch","A branch for one user story, such as feature/US-103."],["Flow","Salesforce's declarative automation tool."],["GitHub","A website that hosts Git repositories and adds reviews and automation."],["GitHub Actions","GitHub's automation for running checks on pull requests."],["Git","Version control software that records changes."],["Identity resolution","Data 360 matching that links source records into one unified profile."],["INT","The integration sandbox where everyone's work meets."],["LWC","Lightning Web Component, a custom UI component."],["Merge","Combining one branch into another."],["Metadata","The configuration and code that define an org, as opposed to records."],["Named Credential","Secure, environment-specific connection settings for callouts."],["Pipeline","The ordered path of environments a change moves through."],["Promotion","Moving stories from one environment to the next in Copado."],["Prompt template","A reusable instruction for generative AI, grounded with Salesforce data."],["Pull request","A request to merge a branch, with review and checks."],["QA","The sandbox for functional testing."],["Quality gate","An automatic check that must pass before promotion."],["Quick deploy","Releasing a recently validated deployment without re-running tests."],["Release","A set of stories deployed to production together."],["Repository","A project and its full history in Git."],["Runbook","Numbered manual steps for what does not deploy as metadata."],["Sandbox","A copy of a Salesforce org for building or testing."],["Salesforce CLI","Command-line tool (sf) to retrieve, deploy and test metadata."],["Testing Center","Agentforce tool for running batches of test utterances against an agent."],["UAT","User Acceptance Testing sandbox where AEF signs off."],["User story","A small, testable piece of work with acceptance criteria."]];
+const drawGl=()=>{const q=$('#glq').value.trim().toLowerCase();const r=GL.filter(g=>!q||(g[0]+' '+g[1]).toLowerCase().includes(q));$('#glc').textContent=`${r.length} of ${GL.length} terms`;$('#gl').innerHTML=r.map(g=>`<dt>${g[0]}</dt><dd>${g[1]}</dd>`).join('')};
+$('#glq').addEventListener('input',drawGl);drawGl();
+
+/* ---------- challenges ---------- */
+const CH=[["Org drift from manual changes","Someone edits QA or production by hand.","Shortcuts under time pressure.","Copado org compare shows differences from Git.","Commit the change properly or remove it.","No manual changes in shared orgs; weekly compare."],["Data 360 configuration out of order","Data kit components deployed in the wrong sequence.","Dependencies: mappings need streams, insights need DMOs.","Deploy errors or empty insights in the target org.","Re-deploy in dependency order per the runbook.","Runbook template with the fixed order; dry run in INT."],["Agent behaves differently after deploy","Same agent, different answers in UAT.","Agent not activated, agent user lacks access, or grounding data missing.","Testing Center results differ between orgs.","Check activation, permissions and data; re-run tests.","Testing Center suite as a gate in QA and UAT."],["Sandboxes lack realistic data","Tests pass on empty orgs and fail in production.","Developer sandboxes have no records; donor data must not be copied.","Insights return nothing; scores all zero.","Load synthetic advisor, firm and application data.","Synthetic data plan in Phase 0; masking for Full Copy."],["Merge conflicts in shared files","Permission sets, layouts and pages edited by several stories.","XML files touched by many changes.","PR shows conflicts.","Resolve by keeping all valid entries; re-validate.","Small stories; sorted entries; frequent merges from int."],["Tests that do not test","High coverage, no assertions.","Chasing the 75% number.","Review finds tests without asserts.","Add behaviour assertions.","Review checklist; 85% per class target with asserts."],["Hard-coded environment values","Slack channel or endpoint fixed in code.","Quick build in DEV.","Works in one org only.","Move to Named Credentials or environment variables.","Review rule; Copado environment variables."],["Long-lived branches","A branch open for weeks drifts from int.","Large stories.","Big, risky merges.","Split the story; merge int into it often.","Stories sized to finish within a sprint."],["Feature parity between orgs","Data 360, Agentforce or Marketing Cloud Next missing in a sandbox.","Licences or provisioning differ by org.","Setup pages missing in the sandbox.","Provision or adjust test plan.","Confirm sandbox entitlements in Phase 0 (R-08)."],["Partner Gateway release issues","Experience Cloud site changes not visible to advisors.","Site needs publishing; guest and external access settings.","Advisors see old pages or errors.","Publish site; review sharing (SEC-09).","Publish step in the runbook; external-user test."],["Upstream schema changes","Snowflake or DAF platform table changes break federation.","Owned by another team (INT-09).","Federated objects fail or return nulls.","Remap fields; coordinate release.","Change notice agreement with AEF data owners."],["Skipped back-promotion","Lower orgs fall behind production.","Forgotten after release.","New stories fail on missing components.","Back-promote and re-validate.","Back-promotion is step 19 of the lifecycle."]];
+$('#chal').innerHTML=CH.map((c,i)=>`<details class="qa"${i===0?' open':''}><summary>${i+1}. ${c[0]}</summary><div><dl class="gl"><dt>What</dt><dd>${c[1]}</dd><dt>Why</dt><dd>${c[2]}</dd><dt>Identify</dt><dd>${c[3]}</dd><dt>Resolve</dt><dd>${c[4]}</dd><dt>Prevent</dt><dd>${c[5]} <span class="t rec">Recommendation</span></dd></dl></div></details>`).join('');
+
+/* ---------- roadmap ---------- */
+const RM=[["Level 1 · Version control basics",["Explain commit, branch and merge in your own words","Clone the repository and create a feature branch","Make and push a commit named after a story"]],["Level 2 · Collaborate in GitHub",["Open a pull request with a clear description","Review a colleague's PR and leave a comment","Resolve a merge conflict locally"]],["Level 3 · Salesforce DX and the CLI",["Authenticate the CLI to your DEV sandbox","Retrieve a Flow and an LWC into source format","Run Apex tests from the CLI"]],["Level 4 · Continuous Integration",["Read the validate workflow and explain each step","Make a PR fail on purpose and fix it","Explain check-only validation and quick deploy"]],["Level 5 · Copado release flow",["Commit a user story from DEV","Promote a story from INT to QA through the quality gate","Write a runbook step for a data kit component"]],["Level 6 · Release owner for Data 360 and Agentforce",["Deploy a data kit in dependency order and activate it","Activate an agent and run its Testing Center suite","Run a production validation, approval and quick deploy"]]];
+let ck=store.get('aef-devops-roadmap',{});
+const drawRm=()=>{let tot=0,dn=0;$('#rm').innerHTML=RM.map((l,i)=>{const d=l[1].filter((_,j)=>ck[i+'-'+j]).length;tot+=l[1].length;dn+=d;return `<div class="lvl"><h3 style="margin-top:0">${l[0]} <span class="pill ${d===l[1].length?'ok':''}">${d}/${l[1].length}</span></h3>${l[1].map((c,j)=>`<label for="ck-${i}-${j}"><input type="checkbox" id="ck-${i}-${j}" data-k="${i}-${j}" ${ck[i+'-'+j]?'checked':''}> <span>${c}</span></label>`).join('')}</div>`}).join('');$('#rmTotal').textContent=`${dn} of ${tot} checkpoints complete`;$('#rmBar').style.width=(dn/tot*100)+'%'};
+$('#rm').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.checked)ck[k]=true;else delete ck[k];store.set('aef-devops-roadmap',ck);drawRm()});
+$('#rmClear').addEventListener('click',()=>{ck={};store.set('aef-devops-roadmap',ck);drawRm();toast('Ticks cleared')});
+drawRm();
+
+route();
+}
+
+</script>
+</body></html>

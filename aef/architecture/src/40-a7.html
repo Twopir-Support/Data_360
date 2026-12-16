@@ -1,0 +1,134 @@
+<section class="sec" id="a7"><div class="wrap">
+<h2><span class="num">a7</span>Technical architecture by use case</h2>
+<p class="concl">Each use case below is a self-contained build spec: objective, components with build types, data, processing, integrations, screens, prerequisites, steps and a workflow.</p>
+<div class="tabs" role="tablist" aria-label="Use cases">
+<button type="button" role="tab" id="tab-uc01" aria-controls="a7-uc01" aria-selected="true">UC-01 Advisor 360</button>
+<button type="button" role="tab" id="tab-uc02" aria-controls="a7-uc02" aria-selected="false" tabindex="-1">UC-02 Priority &amp; NBA</button>
+<button type="button" role="tab" id="tab-uc03" aria-controls="a7-uc03" aria-selected="false" tabindex="-1">UC-03 Funnel alerts</button>
+<button type="button" role="tab" id="tab-uc04" aria-controls="a7-uc04" aria-selected="false" tabindex="-1">UC-04 Assistant</button>
+<button type="button" role="tab" id="tab-uc05" aria-controls="a7-uc05" aria-selected="false" tabindex="-1">UC-05 Journeys</button>
+</div>
+
+<div class="panel" role="tabpanel" id="a7-uc01" aria-labelledby="tab-uc01">
+<h3>UC-01 Advisor 360 Intelligence profile</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>One unified, trustworthy profile per advisor on the Contact page, with firm, applications, funds, performance, service and engagement, each with source and as-of date (UC1-BR-01..04). [[PR]]</dd>
+<dt>Products</dt><dd>Data 360 streams, mapping, IR, CI-02/03/04, enrichments, data graph [[CFG]]; Sales Cloud record pages [[CFG]]; Service Cloud cases [[OOB]]; Snowflake federation [[CFG]]; UI-01 LWC [[CUS]].</dd>
+<dt>Data sources and model</dt><dd>Contact, Account, account–contact relationship, applications, funds, investment accounts, cases (CRM); gateway registration and events; marketing prospects and engagement; Snowflake fund and transaction views. Mapped per a4. [[TBV]] object names.</dd>
+<dt>Ingestion and processing</dt><dd>CRM incremental every ~10 min; gateway per AD-04; Snowflake federated with daily acceleration; IR daily after ingestion; CI-02/03/04 daily after IR; copy fields after CIs. [[PR]]</dd>
+<dt>Integrations</dt><dd>INT-01, INT-02, INT-03, INT-04, INT-05, INT-06. Unmatched records stay as separate unified profiles and appear on the weekly unmatched report (a5). [[PR]]</dd>
+<dt>UI</dt><dd>SCR-01 with UI-01 header, UI-03 timeline, UI-04 strip; SCR-02 with UI-06; SCR-09 sidebar.</dd>
+<dt>Dependencies and permissions</dt><dd>Data 360 provisioned; Snowflake views (R-01); CRD data (R-02); gateway path decided (R-03); RM permission set group incl. Data 360 read for the graph; FLS on new fields. Compliance decision on donor names (UC1-BR-03). [[TBV]]</dd>
+</dl>
+<div class="tbl"><table class="stack"><thead><tr><th>Component</th><th>Where</th><th>Build type</th></tr></thead><tbody>
+<tr><td>CRM streams with starter bundle</td><td>Data 360</td><td>[[OOB]]</td></tr>
+<tr><td>Custom object streams, DMO mapping, custom DMOs</td><td>Data 360</td><td>[[CFG]]</td></tr>
+<tr><td>Rulesets ADV1, FRM1 (MR-1..MR-4)</td><td>Data 360</td><td>[[CFG]]</td></tr>
+<tr><td>CI-02, CI-03, CI-04</td><td>Data 360</td><td>[[CFG]]</td></tr>
+<tr><td>Copy field and related list enrichments</td><td>Data 360 → Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Advisor Profile data graph</td><td>Data 360</td><td>[[CFG]]</td></tr>
+<tr><td>Contact and Account Lightning pages (Dynamic Forms)</td><td>Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>UI-01 summary header LWC + Apex controller (user mode)</td><td>Sales Cloud</td><td>[[CUS]]</td></tr>
+</tbody></table></div>
+<h4>Implementation steps</h4>
+<ol class="steps"><li>Profile source data: completeness of email, phone, CRD; duplicates per system.</li><li>Create CRM streams (starter bundle + custom objects); map to DMOs.</li><li>Connect gateway per AD-04; create the Gateway Event DMO.</li><li>Set up Snowflake federation on agreed views; map to Donor Fund and Fund Transaction.</li><li>Configure ADV1 and FRM1; run in sandbox; review a 200-profile sample with RMs.</li><li>Build CI-02, CI-03, CI-04; schedule after IR.</li><li>Configure enrichments and the data graph; add fields and FLS.</li><li>Build UI-01; assemble SCR-01 and SCR-02; UAT with the pilot team.</li></ol>
+{{FLOW_UC01}}
+</div>
+
+<div class="panel" role="tabpanel" id="a7-uc02" aria-labelledby="tab-uc02" hidden>
+<h3>UC-02 Advisor prioritisation and Next Best Action</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>A daily, explainable 0–100 priority per advisor and a capped, owner-only work list (UC2-BR-01..04). [[PR]]</dd>
+<dt>Products</dt><dd>Data 360 CI-01, CI-05 [[CFG]]; Sales Cloud fields, formula, scheduled Flow, list views [[CFG]]; Slack digest [[CFG]]; Tableau Next Priority dashboard [[CFG]].</dd>
+<dt>Data sources and model</dt><dd>Engagement (email, web, gateway, activities), CI-02 value, CI-03 funnel; output fields on Contact (a6). Weights in custom metadata.</dd>
+<dt>Ingestion and processing</dt><dd>CI-01 then CI-05 daily, after CI-02/03; copy fields write subscores; formula/Flow derives reasons; scheduled Flow at 06:30 builds top 10 per RM and skips dismissed advisors. [[PR]]</dd>
+<dt>Integrations</dt><dd>INT-01, INT-04, INT-05, INT-06, INT-08.</dd>
+<dt>UI</dt><dd>SCR-03 with UI-05; UI-02 badge on SCR-01; SCR-05 manager dashboard; SCR-07 digest.</dd>
+<dt>Dependencies and permissions</dt><dd>UC-01 in place; weights approved by Head of Sales; existing scoring inventoried and retired or mapped (R-12). RM sees own advisors only (SEC-01, SEC-04). [[TBV]]</dd>
+</dl>
+<div class="tbl"><table class="stack"><thead><tr><th>Component</th><th>Where</th><th>Build type</th></tr></thead><tbody>
+<tr><td>CI-01, CI-05</td><td>Data 360</td><td>[[CFG]]</td></tr>
+<tr><td>Score and reason fields, formula</td><td>Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Top-10 scheduled Flow, dismissal suppression</td><td>Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Work list (list view / report), Home page</td><td>Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Existing NBA component reuse</td><td>Sales Cloud</td><td>[[OOB]] [[TBV]]</td></tr>
+<tr><td>Slack daily digest (Flow Slack action)</td><td>Slack</td><td>[[CFG]]</td></tr>
+<tr><td>Priority and Pipeline dashboard</td><td>Tableau Next</td><td>[[CFG]]</td></tr>
+</tbody></table></div>
+<h4>Implementation steps</h4>
+<ol class="steps"><li>Agree weights, bands and reasons vocabulary with the Head of Sales.</li><li>Build CI-01 and CI-05; back-test on 12 months of history where data allows.</li><li>Add fields, copy field enrichment and reason formula.</li><li>Build the top-10 Flow and dismissal handling.</li><li>Configure Home, list view, Slack digest and Tableau Next dashboard.</li><li>Pilot for four weeks; compare RM outcomes against the baseline (BRD KPIs).</li></ol>
+{{FLOW_UC02}}
+</div>
+
+<div class="panel" role="tabpanel" id="a7-uc03" aria-labelledby="tab-uc03" hidden>
+<h3>UC-03 Application-to-fund funnel and stalled-application alerts</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Spot stalled applications at 7 days, create one task and one alert, escalate at 14 days, and keep advisors informed in Partner Gateway (UC3-BR-01..04). [[PR]]</dd>
+<dt>Products</dt><dd>Sales Cloud scheduled Flow + Path [[CFG]]; Data 360 CI-03, SI-01, DA-01 [[CFG]]; Slack alerts [[CFG]]; Service Cloud case for blocked paperwork [[CFG]]; Experience Cloud status page (Path A) [[CFG]]; Tableau Next funnel [[CFG]].</dd>
+<dt>Data sources and model</dt><dd>Donor application records and status history; gateway events; investment account opening status. New fields: last status change date, stalled flag, stalled since.</dd>
+<dt>Ingestion and processing</dt><dd>Path A: daily Flow flags stalled records; record-triggered Flow creates task and alert once (dedupe on open task). Path B: Donor Application DMO stalled logic + DA-01 → platform event Flow. SI-01 spikes alert the RM within 15 minutes. [[PR]]</dd>
+<dt>Integrations</dt><dd>INT-01, INT-03, INT-06, INT-08. Events for advisors not yet matched to a Contact go to an operations queue. [[PR]]</dd>
+<dt>UI</dt><dd>SCR-04 path and stalled list; SCR-03 widget; SCR-07 alert; SCR-08 advisor status page; SCR-09 case.</dd>
+<dt>Dependencies and permissions</dt><dd>Gateway path decided (AD-04); status history available; thresholds confirmed; sharing sets for advisors (SEC-09). [[TBV]]</dd>
+</dl>
+<div class="tbl"><table class="stack"><thead><tr><th>Component</th><th>Where</th><th>Build type</th></tr></thead><tbody>
+<tr><td>Stalled scheduled Flow, task and escalation Flows</td><td>Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Donor application path</td><td>Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>SI-01 and DA-01; platform-event Flow</td><td>Data 360 + Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Slack alert and swarm link</td><td>Slack</td><td>[[CFG]]</td></tr>
+<tr><td>Case creation for blocked paperwork</td><td>Service Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Status page and sharing sets (Path A)</td><td>Experience Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Ingestion API sender (Path B only)</td><td>Gateway application</td><td>[[CUS]]</td></tr>
+</tbody></table></div>
+<h4>Implementation steps</h4>
+<ol class="steps"><li>Confirm the gateway path and application status history.</li><li>Add status-change tracking fields and the stalled Flow.</li><li>Build task, dedupe and 14-day escalation logic.</li><li>Configure SI-01 and DA-01 (and the Path B sender if needed).</li><li>Configure Slack alerts and case creation.</li><li>Update the advisor status page; test with a pilot advisor group.</li></ol>
+{{FLOW_UC03}}
+</div>
+
+<div class="panel" role="tabpanel" id="a7-uc04" aria-labelledby="tab-uc04" hidden>
+<h3>UC-04 Agentforce relationship assistant for RMs</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>RMs get grounded briefs, explanations and status answers, and take confirmed follow-up actions, without leaving Lightning or Slack (UC4-BR-01..04). [[PR]]</dd>
+<dt>Products</dt><dd>Agentforce agent, topics, AF-01..AF-08 [[CFG]]; prompt templates [[CFG]]; Data 360 data graph [[CFG]]; optional Apex for AF-07 [[CUS]]; Slack [[CFG]].</dd>
+<dt>Data sources and model</dt><dd>Advisor Profile data graph; Contact fields from UC-01/UC-02; applications; cases; activities.</dd>
+<dt>Ingestion and processing</dt><dd>No new ingestion. Each action checks access, then reads; the Trust Layer masks and audits; the reasoning engine selects topic and action. [[KC]] of the platform</dd>
+<dt>Integrations</dt><dd>INT-06 (data graph), INT-08 (Slack).</dd>
+<dt>UI</dt><dd>SCR-06 assistant panel; SCR-07 agent in Slack.</dd>
+<dt>Dependencies and permissions</dt><dd>UC-01 live; Agentforce licence; agent user with minimum access; RM permission set for the agent; Compliance approval of scope; Testing Center suite passing. [[TBV]]</dd>
+</dl>
+<div class="tbl"><table class="stack"><thead><tr><th>Component</th><th>Where</th><th>Build type</th></tr></thead><tbody>
+<tr><td>Agent, topics, instructions</td><td>Agentforce Builder</td><td>[[CFG]]</td></tr>
+<tr><td>Prompt templates (brief, follow-up draft, case summary)</td><td>Prompt Builder</td><td>[[CFG]]</td></tr>
+<tr><td>Flows for AF-02, 03, 05, 06, 08</td><td>Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>AF-07 query (Apex, user mode) if Flow is not enough</td><td>Sales Cloud</td><td>[[CUS]]</td></tr>
+<tr><td>Trust Layer and audit</td><td>Platform</td><td>[[OOB]]</td></tr>
+<tr><td>Testing Center suite</td><td>Agentforce</td><td>[[CFG]]</td></tr>
+</tbody></table></div>
+<h4>Implementation steps</h4>
+<ol class="steps"><li>Inventory existing prompt templates; decide reuse.</li><li>Write topics, instructions and the refusal list; Compliance review.</li><li>Build action Flows in user context; template grounding on the data graph.</li><li>Build the Testing Center suite (in scope and out of scope).</li><li>Activate in UAT for the pilot; enable in Slack.</li><li>Weekly review of audit and feedback; tune instructions.</li></ol>
+{{FLOW_UC04}}
+</div>
+
+<div class="panel" role="tabpanel" id="a7-uc05" aria-labelledby="tab-uc05" hidden>
+<h3>UC-05 Segment-driven onboarding, nurture and re-engagement</h3>
+<dl class="kv">
+<dt>Objective</dt><dd>Consented advisors enter the one journey that fits their behaviour; RMs see and can stop it; engagement returns to the profile in 24 hours (UC5-BR-01..04). [[PR]]</dd>
+<dt>Products</dt><dd>Data 360 SEG-01..04 [[CFG]]; Marketing Cloud Next journeys [[CFG]]; Sales Cloud fields and RM notification Flow [[CFG]]; Tableau Next Journey KPIs [[CFG]].</dd>
+<dt>Data sources and model</dt><dd>Unified advisor, CI-01..03, consent DMOs, RM exclusion field, journey engagement.</dd>
+<dt>Ingestion and processing</dt><dd>Segments publish every 12 or 24 hours; journeys enter by priority; consent checked at send; INT-10 brings status back. [[PR]]</dd>
+<dt>Integrations</dt><dd>INT-04 (coexistence), INT-07, INT-10, INT-06.</dd>
+<dt>UI</dt><dd>SCR-10; journey fields on SCR-01; SCR-05 Journey KPIs.</dd>
+<dt>Dependencies and permissions</dt><dd>Marketing product decision (AD-08, R-06); consent data mapped; content approved; Marketing permission set. [[TBV]]</dd>
+</dl>
+<div class="tbl"><table class="stack"><thead><tr><th>Component</th><th>Where</th><th>Build type</th></tr></thead><tbody>
+<tr><td>SEG-01..SEG-04 with exclusions</td><td>Data 360</td><td>[[CFG]]</td></tr>
+<tr><td>J-01..J-04 journeys, templates</td><td>Marketing Cloud Next</td><td>[[CFG]]</td></tr>
+<tr><td>Consent DMO mapping</td><td>Data 360</td><td>[[CFG]]</td></tr>
+<tr><td>RM notification and exclusion field</td><td>Sales Cloud</td><td>[[CFG]]</td></tr>
+<tr><td>Journey KPIs dashboard</td><td>Tableau Next</td><td>[[CFG]]</td></tr>
+</tbody></table></div>
+<h4>Implementation steps</h4>
+<ol class="steps"><li>Confirm marketing product and consent source.</li><li>Map consent; build segments with exclusions.</li><li>Build journeys and content with AEF Marketing.</li><li>Add RM notification and exclusion; pause overlapping Pardot programs.</li><li>Test with internal seed advisors; launch J-01 first.</li></ol>
+{{FLOW_UC05}}
+</div>
+</div></section>

@@ -1,0 +1,98 @@
+<section class="sec" id="a4"><div class="wrap">
+<h2><span class="num">a4</span>Feature architectures</h2>
+<p class="concl">Each selected product has one job. Data 360 is the largest piece of configuration; everything else reuses what AEF already runs.</p>
+<div class="scroll" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px">
+<a href="#a4-d360">Data 360</a> · <a href="#a4-agent">Agentforce</a> · <a href="#a4-service">Service Cloud</a> · <a href="#a4-sales">Sales Cloud</a> · <a href="#a4-mc">Marketing Cloud Next</a> · <a href="#a4-slack">Slack</a> · <a href="#a4-tab">Tableau Next</a> · <a href="#a4-exp">Experience Cloud</a>
+</div>
+
+<h3 id="a4-d360">Data 360 (formerly Data Cloud)</h3>
+<p>Data 360 unifies advisors and firms, computes five daily insights and one streaming insight, and serves CRM, the agent and marketing. One default data space (AD-12). [[REC]] <a href="https://www.salesforce.com/data/guide/">What is Data 360</a></p>
+
+<h4 id="a4-d360-streams">Data streams</h4>
+<p>Every stream needs a primary key; Engagement streams also need an event time, and a stream’s category cannot be changed later, so categories are set deliberately below. CRM streams refresh incrementally about every 10 minutes. [[KC]] of the platform; source object names [[TBV]]. <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-create-ingestion-data-stream.html">Stream categories</a> · <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_crm_connector_streaming.htm&amp;language=en_US&amp;type=5">CRM connector streaming</a></p>
+{{STREAMS}}
+
+<h4 id="a4-d360-map">DLO → DMO mapping</h4>
+<p>Map to standard DMOs first; create custom DMOs only for AEF’s DAF objects. DLO objects end <code>__dlo</code>, DMOs <code>__dlm</code>. [[REC]] <a href="https://developer.salesforce.com/docs/data/data-cloud-dev/guide/dc-object-model.html">Object model</a></p>
+{{MAPS}}
+
+<h4 id="a4-d360-ir">Identity resolution (ADV1, FRM1)</h4>
+<p>Advisors are matched as people, not by firm, so an advisor who moves firm keeps one profile; the current firm comes from the most recent confirmed account–contact relationship (UC1-BR-02). [[REC]] Reconciliation: Source Priority (Sales Cloud, then Partner Gateway, then marketing) for names; Last Updated for contact points. Source records are never changed. [[PR]]</p>
+{{MRS}}
+<p class="small">Unified object names embed the ruleset ID (for example a unified individual object containing “Adv1”); confirm exact names in the Data Model tab. Scheduled runs at most once a day, up to 4 runs in 24 hours. <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_match_rules_criteria_fuzzy_normalized.htm&amp;type=5">Match methods</a> · <a href="https://help.salesforce.com/s/articleView?id=005317085&amp;language=en_US&amp;type=1">Party Identification</a> · <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_reconciliation_rules.htm&amp;language=en_US&amp;type=5">Reconciliation rules</a></p>
+
+<h4 id="a4-d360-ci">Calculated insights CI-01 to CI-05</h4>
+<p>All five run daily (AD-05). Every measure is an aggregate and every dimension is in GROUP BY; window functions are not used because support is not confirmed. [[REC]] <a href="https://developer.salesforce.com/docs/data/data-cloud-query-guide/references/dc-sql-reference/syntax.html">Data 360 SQL reference</a></p>
+{{CIS}}
+<p><b>How reasons are produced (UC2-BR-02).</b> A calculated insight returns numbers, not sentences. CI-05 outputs the three subscores and their drivers (for example days since last touch); copy field enrichment writes them to the Contact; a formula or a small Flow turns the largest contributors into three plain-language reasons. [[REC]] [[CFG]]</p>
+<p><b>Chaining.</b> CI-05 reads CI-01..CI-03 results. If using one insight’s output in another is not supported for this case in AEF’s org, compute the subscores in a batch data transform into a DLO and point CI-05 at it. [[TBV]]</p>
+{{SQL_CI01}}
+{{SQL_CI02}}
+
+<h4 id="a4-d360-si">Streaming insight SI-01 and data action DA-01</h4>
+<p><b>SI-01 Gateway Activity Spike</b> counts application-started and document-uploaded events per advisor in a 1-hour window. Streaming insights work on engagement data only, allow up to 5 COUNT/SUM measures and cannot be used in segments; they trigger data actions. [[KC]] of the platform. <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_create_a_streaming_insight_using_sql.htm&amp;language=en_US">Streaming insights</a></p>
+<p><b>DA-01</b> fires on SI-01 above a threshold, and on a Donor Application DMO change to “stalled” when applications live only in the gateway (Path B). It publishes the standard Data 360 platform event; a platform-event-triggered Flow creates the task and posts to Slack. Data actions do not write CRM records themselves. [[CFG]] <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_action_target_in_customer_data_platform.htm&amp;language=en_US&amp;type=5">Data action targets</a></p>
+<p><b>Stalled detection.</b> “No change for 7 days” is the absence of an event, which a streaming insight cannot see. If applications are Sales Cloud records (Path A, or synced), a scheduled Flow flags them daily, which is simpler and cheaper. [[REC]]</p>
+
+<h4 id="a4-d360-seg">Segments and activations</h4>
+<p>Segments on the unified advisor (ADV1); standard publish every 12 or 24 hours; consent filter in every segment (UC5-BR-01). They are used by Marketing Cloud Next on the same platform (INT-07). If AEF stays on Marketing Cloud Engagement, the same segments activate to a Shared Data Extension instead. [[CFG]] <a href="https://help.salesforce.com/s/articleView?id=sf.c360_a_publish_segment.htm&amp;language=en_US">Publish a segment</a> · <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_activation_targets.htm&amp;type=5">Activation targets</a></p>
+{{SEGS}}
+
+<h4 id="a4-d360-enrich">Enrichments, data graph, federation and data space</h4>
+<div class="grid2">
+<div class="card"><h4>Copy field enrichments</h4><p>CI-05 score, subscores and as-of date; CI-02 fund aggregates; CI-03 funnel counts; journey status to Contact. CI-04 to Account. Batch after each insight run. Fields have FLS (SEC-03). [[CFG]] <a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=data.c360_a_enrich_your_org_with_data_and_insights.htm&amp;type=5">Enrichments</a></p></div>
+<div class="card"><h4>Related list enrichments</h4><p>Gateway Event and email engagement on Contact (UI-03); unified firm advisors on Account. Related list enrichments show Data 360 records and are not filtered by CRM sharing (SEC-02). [[CFG]]</p></div>
+<div class="card"><h4>Data graph “Advisor Profile Graph” (Proposed)</h4><p>Unified advisor + contact points + CI-01..CI-05 + application summary + fund aggregates + open cases + 90-day engagement. Grounds AF-01 and feeds UI-01. Whether a real-time data graph is needed is [[TBV]]; a standard graph is enough for daily scores. [[CFG]]</p></div>
+<div class="card"><h4>Snowflake federation (INT-05)</h4><p>AEF exposes fund-grain and transaction views without donor names (SEC-07); Data 360 creates external DLOs mapped to “Donor Fund” and “Fund Transaction”. Acceleration caches the fund view daily. Auth by key-pair or Salesforce IDP; Snowflake password auth is deprecated. [[CFG]] <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-snowflake-connector.html">Snowflake connector</a> · <a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-set-up-data-federation-snowflake-connection.html">Query federation</a></p></div>
+<div class="card"><h4>Data space</h4><p>Default data space only (AD-12). Permission to the data space is part of each Data 360 permission set. [[CFG]]</p></div>
+<div class="card"><h4>Consent</h4><p>Contact Point Consent and Data Use Purpose DMOs mapped from the marketing product’s consent data. [[CFG]] <a href="https://developer.salesforce.com/docs/data/data-cloud-dmo-mapping/guide/c360dm-contact-point-consent-dmo.html">Contact Point Consent DMO</a></p></div>
+</div>
+
+<h3 id="a4-agent">Agentforce: Advisor Relationship Assistant</h3>
+<p>One employee agent for RMs in the Lightning panel and in Slack (AD-07). It reasons over four topics, calls eight actions, and grounds answers in the Advisor Profile data graph through prompt templates. It never sends external messages. [[REC]] <a href="https://trailhead.salesforce.com/content/learn/modules/data-cloud-powered-agentforce/enable-trusted-agents-with-data-cloud">Agentforce with Data 360</a></p>
+{{TOPICS}}
+{{AFS}}
+<div class="grid2">
+<div class="card"><h4>Guardrails and instructions</h4><ul><li>Refuse investment, tax and legal advice and charity recommendations, matching AEF’s stated independence (UC4-BR-02). [[PR]]</li><li>Cite the record or insight and its as-of date in every answer (UC4-BR-01). [[PR]]</li><li>Ask for confirmation before any write (UC4-BR-03). [[PR]]</li><li>No donor names in prompts or answers until Compliance decides UC1-BR-03. [[PR]]</li></ul></div>
+<div class="card"><h4>Testing and human review</h4><ul><li>Testing Center suite: about 60 utterances across the four topics plus 15 out-of-scope prompts, run before each activation. [[PR]]</li><li>Pilot with one RM team; weekly review of feedback and Trust Layer audit. [[REC]]</li><li>Reuse existing prompt templates where they fit; inventory them in Phase 0. [[TBV]]</li></ul></div>
+</div>
+
+<h3 id="a4-service">Service Cloud</h3>
+<p>Advisor service requests are cases on the advisor Contact, with an optional lookup to the donor application (AD-11). [[REC]] Whether Service Cloud is live today is [[TBV]].</p>
+<div class="grid2">
+<div class="card"><h4>Case model</h4><p>Record type “Advisor Service Request” (Proposed) with types: paperwork, contribution, grant, account transfer, gateway access. Created by RMs, by email-to-case, or by the UC-03 Flow when paperwork blocks an application. [[CFG]]</p></div>
+<div class="card"><h4>Routing, knowledge, entitlements, console</h4><p>Omni-Channel queue “Advisor Service” [[CFG]]; Knowledge articles for gateway how-tos [[REC]]; entitlements only if AEF has service levels for advisors [[TBV]]; console app with the Advisor 360 header in the sidebar (SCR-09). [[CFG]]</p></div>
+</div>
+
+<h3 id="a4-sales">Sales Cloud</h3>
+<p>Sales Cloud remains the system of action: firms as Accounts, advisors as Contacts, opportunities for advisor business, and the existing custom objects for applications, funds and investment accounts. [[KC]]</p>
+<div class="grid2">
+<div class="card"><h4>Objects and paths</h4><p>Account–contact relationships record firm history (UC1-BR-02) [[CFG]]. Paths on Opportunity and Donor Application with guidance per stage [[CFG]]. New fields in a6.</p></div>
+<div class="card"><h4>Automation and NBA</h4><p>Scheduled Flow builds each RM’s top-10 list (UC2-BR-03) and applies 30-day suppression (UC2-BR-04); stalled-application Flow (UC-03); platform-event Flow for DA-01. The existing Contact and Opportunity Next Best Action are reused if their strategies can read the new fields. [[TBV]] Forecasting is unchanged. [[CFG]]</p></div>
+</div>
+
+<h3 id="a4-mc">Marketing Cloud Next</h3>
+<p>Marketing Cloud Next runs four journeys from Data 360 segments, with consent checked per contact point at send; engagement returns to Data 360 natively (INT-10). It is a different product from Marketing Cloud Engagement; which one AEF owns is [[TBV]] (AD-08). <a href="https://trailhead.salesforce.com/content/learn/modules/marketing-cloud-next-for-marketing-cloud-engagement-foundations/get-to-know-marketing-cloud-next-with-marketing-cloud-engagement">Marketing Cloud Next and Engagement</a></p>
+<div class="grid2">
+<div class="card"><h4>Journeys</h4><ol><li>J-01 New advisor onboarding (SEG-01): gateway how-to, program description, first application.</li><li>J-02 Value re-engagement (SEG-02): education content, RM meeting invite.</li><li>J-03 Dormant re-engagement (SEG-03).</li><li>J-04 Stalled application assist (SEG-04): checklist of pending items.</li></ol><p>[[PR]] content owned by AEF Marketing.</p></div>
+<div class="card"><h4>One journey at a time (UC5-BR-02)</h4><p>Segments exclude higher-priority segments in order SEG-04 → SEG-01 → SEG-02/SEG-03, so an advisor qualifies for one journey only. RM exclusion field on Contact (UC5-BR-03) feeds every segment. During coexistence, Pardot programs for the same advisors are paused. [[REC]] [[CFG]]</p></div>
+</div>
+
+<h3 id="a4-slack">Slack</h3>
+<p>Alerts and the agent reach RMs in Slack through Salesforce for Slack and Flow Slack actions (AD-09). [[REC]]</p>
+<div class="grid3">
+<div class="card"><h4>Channels</h4><p>Private #aef-advisor-signals per sales team (SCR-07); managers in each. [[CFG]]</p></div>
+<div class="card"><h4>Alerts</h4><p>Stalled application (UC3-BR-02), escalation at 14 days (UC3-BR-03), SI-01 spike, daily digest of top 10. Each carries a record link and no donor data (SEC-10). [[CFG]]</p></div>
+<div class="card"><h4>Agent in Slack</h4><p>The same Advisor Relationship Assistant, same actions and access checks. Workspace approval and user linking by AEF IT. [[TBV]]</p></div>
+</div>
+
+<h3 id="a4-tab">Tableau Next</h3>
+<p>Managers get three dashboards on a Data 360 semantic model “Advisor Performance” (Proposed): Priority and Pipeline, Application Funnel, Journey KPIs (SCR-05). Operational lists stay as standard reports and list views. Licence and scope [[TBV]] (AD-10). [[CFG]]</p>
+
+<h3 id="a4-exp">Experience Cloud: Partner Gateway</h3>
+<p>Partner Gateway is where advisors register, apply, track status and exchange documents [[KC]]. Its platform is not stated, so the design forks (AD-04). [[TBV]]</p>
+<div class="fork">
+<div class="card"><h4>Path A · Gateway is Experience Cloud on AEF’s org</h4><ul><li>Applications and registrations are CRM records; INT-03 uses the CRM connector. [[CFG]]</li><li>Status page SCR-08 is an Experience Cloud page; sharing sets limit advisors to their own applications (UC3-BR-04, SEC-09). [[CFG]]</li><li>Gateway events (logins, uploads) come from existing records or a small custom event object written by the site. [[TBV]]</li><li>Stalled detection by scheduled Flow. [[CFG]]</li></ul></div>
+<div class="card"><h4>Path B · Gateway is a separate application</h4><ul><li>The gateway sends events to the Data 360 Ingestion API (streaming) and history by bulk CSV; needs a connector, a schema and a connected app. [[CUS]] sender</li><li>Status stays in the gateway; Sales Cloud application records are updated by AEF’s existing sync, if any. [[TBV]]</li><li>Stalled flag computed from the Donor Application DMO; DA-01 alerts. [[CFG]]</li><li>Experience Cloud is then optional, for future advisor self-service only. [[REC]]</li></ul></div>
+</div>
+</div></section>

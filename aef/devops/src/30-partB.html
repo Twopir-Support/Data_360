@@ -1,0 +1,125 @@
+<section class="mod" id="m9-deliver" data-t="How we deliver AEF" data-g="Part B · How we deliver AEF" data-n="9">
+<p class="kick">Part B · Module 9 · This is what we follow</p>
+<h1>We deliver Advisor 360 in six releases through one pipeline, with three roles and eight rules</h1>
+<p class="lead">Phase 0 builds the foundation and the pipeline. Slices 1 to 5 each deliver one use case end to end, starting with UC-01 Advisor 360 for one RM team.</p>
+
+<h2>Team and roles</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Role</th><th>Owns</th><th>Typical stories</th></tr></thead><tbody>
+<tr><td><b>Data 360 / data developer</b> (Twopir)</td><td>Data streams, mappings, identity resolution, calculated and streaming insights, segments, activations, data actions, data kits, Snowflake federation</td><td>US-101, US-102, US-201, US-202, US-301, US-501</td></tr>
+<tr><td><b>Salesforce Apex/Flow developer</b> (Twopir)</td><td>Flows, Apex, LWC, Lightning pages, agent actions and topics, prompt templates, Slack actions, permission sets</td><td>US-103, US-104, US-203, US-302, US-401, US-402</td></tr>
+<tr><td><b>Developer / reviewer / release owner</b> (Twopir)</td><td>Pull request reviews, pipeline, Copado promotions, release notes, post-deployment runbooks, Testing Center suites</td><td>US-403, every release</td></tr>
+<tr><td>AEF Salesforce admin / IT</td><td>Production approval, sandbox refreshes, connected systems access (Snowflake, Partner Gateway)</td><td>Approver</td></tr>
+<tr><td>AEF RM lead and Head of Sales</td><td>UAT sign-off, score weights (UC2-BR-01)</td><td>UAT</td></tr>
+<tr><td>AEF Compliance</td><td>Agent guardrails, donor data exposure, consent rules</td><td>UAT for UC-04, UC-05</td></tr>
+</tbody></table></div>
+<p><span class="t kc">Known Context</span> No named team was supplied; roles only. <span class="t rec">Recommendation</span> AEF names one approver per role in Phase 0.</p>
+
+<h2>Toolchain and environments</h2>
+<div class="flow"><span class="nd">DEV · Data 360 dev</span><span class="nd">DEV · Apex/Flow dev</span><span class="nd">DEV · reviewer</span><span class="ar">→</span><span class="nd">INT</span><span class="ar">→</span><span class="nd">QA</span><span class="ar">→</span><span class="nd">UAT</span><span class="ar">→</span><span class="nd">PROD</span></div>
+<p>GitHub (code and reviews) · GitHub Actions (CI checks) · Copado (user stories, promotions, releases) · Salesforce CLI and VS Code (build) · Agentforce Testing Center (agent tests) · Data 360 data kits (Data 360 configuration). <span class="t rec">Recommendation</span></p>
+
+<h2>Eight working rules</h2>
+<ol class="steps">
+<li><b>No story, no change.</b> Every change has a Copado user story linked to a use case and business rule.</li>
+<li><b>Never build in production.</b> Production changes only through a Copado release. Emergency fixes still use a hotfix branch.</li>
+<li><b>One branch per story.</b> Named <code>feature/US-nnn-short-name</code>; commits start with the story ID.</li>
+<li><b>Four eyes.</b> Every pull request has one reviewer who did not write it; checks must be green.</li>
+<li><b>Tests with code.</b> Apex ships with tests that assert behaviour; we aim for 85% coverage per class, above the 75% org minimum.</li>
+<li><b>Runbook for the rest.</b> Anything that is not ordinary metadata gets a written, numbered post-deployment step in <code>docs/runbooks/</code>.</li>
+<li><b>No real donor data outside production.</b> Sandboxes use masked or synthetic data; Data 360 sandboxes use test files.</li>
+<li><b>Back-promote after every release.</b> Lower environments are brought back in line with production.</li>
+</ol>
+<p><span class="t pr">Proposed Requirement</span> AEF adopts these eight rules in the Phase 0 working agreement.</p>
+
+<h2>Every use case through the pipeline</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Use case</th><th>Metadata in Git</th><th>Extra steps after deploy</th><th>Tested in</th></tr></thead><tbody>
+<tr><td><b>UC-01</b> Advisor 360 profile</td><td>UI-01 LWC, SCR-01/02 Lightning pages, copy-field target fields, permission sets</td><td>Data kit: INT-01/02/03 streams, mappings, ADV1/FRM1 rulesets, then run identity resolution; related list and copy field enrichments</td><td>QA (unification counts), UAT (RM review of 20 advisors)</td></tr>
+<tr><td><b>UC-02</b> Prioritisation and NBA</td><td>UI-05 work list, Flows, score fields</td><td>Data kit: CI-01..CI-05 in order; Snowflake federation connection (INT-05) per org; Tableau Next dashboard SCR-05</td><td>QA (score maths), UAT (Head of Sales approves weights)</td></tr>
+<tr><td><b>UC-03</b> Stalled-application alerts</td><td>Platform-event Flow, task logic, Slack Flow actions</td><td>SI-01 and DA-01 data action target in each org; Slack workspace connection; Partner Gateway (Experience Cloud) publish</td><td>QA (simulated 7-day stall), UAT</td></tr>
+<tr><td><b>UC-04</b> Agentforce assistant</td><td>Agent, topics, actions AF-01..AF-08, prompt templates, Flows, Apex</td><td>Activate agent, assign agent user and permission sets, run Testing Center suite, enable in Slack</td><td>QA (Testing Center), UAT (Compliance review of refusals)</td></tr>
+<tr><td><b>UC-05</b> Onboarding and nurture</td><td>RM notification Flow, exclusion field</td><td>SEG-01..SEG-04 publish, Marketing Cloud Next journeys and consent configuration per org</td><td>QA (seed list), UAT (Marketing lead)</td></tr>
+</tbody></table></div>
+
+<h2>Release plan</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Release</th><th>Scope</th><th>Gate to start</th></tr></thead><tbody>
+<tr><td>R0 · Phase 0 foundation</td><td>Licences, Data 360 provisioning, data space, SEC-01 permission sets, CRM connector, repository, Copado pipeline, discovery answers</td><td>Licences confirmed (R-08)</td></tr>
+<tr><td>R1 · Slice 1</td><td>UC-01 Advisor 360 for one RM team (CRM + gateway data)</td><td>Gateway platform decided (AD-04)</td></tr>
+<tr><td>R2 · Slice 2</td><td>UC-02 scoring + Snowflake federation</td><td>Snowflake tables confirmed (R-01)</td></tr>
+<tr><td>R3 · Slice 3</td><td>UC-04 Agentforce assistant</td><td>Compliance guardrails approved</td></tr>
+<tr><td>R4 · Slice 4</td><td>UC-03 alerts + Slack</td><td>Slack workspace approval (AD-09)</td></tr>
+<tr><td>R5 · Slice 5</td><td>UC-05 Marketing Cloud Next</td><td>Marketing product decision (R-06)</td></tr>
+</tbody></table></div>
+<p><span class="t rec">Recommendation</span> Order follows the architecture's build phases. Durations are set after Phase 0 discovery <span class="t tbv">To Be Validated</span>.</p>
+
+<h2>Four categories of components</h2>
+<p>Not everything deploys as ordinary metadata. We sort every component into one of four categories.</p>
+<div class="cols">
+<div class="panel"><h3 style="margin-top:0">1 · Metadata</h3><p>Deploys through Git, GitHub Actions and Copado like any Salesforce change.</p><ul><li>Custom fields and objects, Flows, Apex and tests, LWC, Lightning pages</li><li>Permission sets, custom permissions</li><li>Prompt templates and agent definitions (supported metadata types depend on API version <span class="t tbv">To Be Validated</span>)</li></ul></div>
+<div class="panel"><h3 style="margin-top:0">2 · Configuration that needs extra steps</h3><ul>
+<li><b>Data 360 data kits.</b> Package streams, mappings, rulesets, insights and segments into a data kit; deploy the kit, then deploy its components in the target org in dependency order: connections and data streams → mappings to DMOs → identity resolution rulesets (then run) → calculated insights → segments → activations and data actions. Verify the order in the <a href="https://help.salesforce.com/s/articleView?id=data.c360_a_data_kits.htm&amp;language=en_US&amp;type=5">Data 360 data kits documentation</a>.</li>
+<li><b>Agentforce.</b> Activate the agent, assign the agent user, run the Testing Center suite in each org (<a href="https://help.salesforce.com/s/articleView?id=ai.testing_center_overview.htm&amp;language=en_US&amp;type=5">Testing Center</a>).</li>
+<li><b>Marketing Cloud Next and Slack.</b> Journeys, sender and consent settings, Slack workspace connection and channels set up per org.</li></ul></div>
+<div class="panel"><h3 style="margin-top:0">3 · Environment-specific configuration</h3><ul><li>Named Credentials and external credentials (Snowflake, Partner Gateway if external)</li><li>Data 360 connections, activation targets, data action targets</li><li>Slack channel IDs, email senders, site URLs</li></ul><p>Stored as Copado environment variables or set by runbook; never hard-coded.</p></div>
+<div class="panel"><h3 style="margin-top:0">4 · Runtime data</h3><ul><li>Advisor, firm, application and fund records</li><li>Ingested Data 360 data, unified profiles, insight results, segment members</li><li>Agent conversation logs</li></ul><p>Never deployed. Lower environments get masked or synthetic data.</p></div>
+</div>
+<p><span class="t kc">Known Context</span> Data 360 configuration moves in data kits and must be deployed and activated in the target org (Salesforce documentation). <span class="t rec">Recommendation</span> Each release's runbook lists every category 2 and 3 step with an owner.</p>
+
+<h2>The 19-stage lifecycle of a story</h2>
+<ol class="steps" id="life"></ol>
+
+<h2>Definition of Done</h2>
+<ul class="check" id="dod"></ul>
+<p><span class="t pr">Proposed Requirement</span> A story is Done only when every line is true.</p>
+</section>
+
+<section class="mod" id="m10-team" data-t="Team in action" data-g="Part B · How we deliver AEF" data-n="10">
+<p class="kick">Part B · Module 10</p>
+<h1>One sprint, three developers, one conflict and one failed deployment, and how we handle each</h1>
+<p><span class="t ex">Example</span> A Slice 1 sprint for UC-01. Days and stories are illustrative.</p>
+<h2>11-day sprint timeline</h2>
+<div class="scroll"><div class="tl" id="tl"></div></div>
+
+<h2>Branch graph for the sprint</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 240" role="img" aria-label="Sprint branch graph: three feature branches merge into int, int promotes to qa on day 8 and uat on day 10">
+<g stroke-width="4" fill="none">
+<line x1="20" y1="120" x2="700" y2="120" stroke="var(--ink)"/>
+<line x1="20" y1="205" x2="700" y2="205" stroke="var(--mut)"/>
+<path d="M60 120 C90 120 90 40 130 40 L280 40 C320 40 320 120 350 120" stroke="var(--acc)"/>
+<path d="M90 120 C120 120 120 80 160 80 L400 80 C440 80 440 120 470 120" stroke="var(--blu)"/>
+<path d="M200 120 C230 120 230 165 260 165 L330 165 C360 165 360 120 390 120" stroke="var(--ok)"/>
+<path d="M520 120 C550 120 550 205 580 205" stroke="var(--ink)" stroke-dasharray="6 4"/>
+</g>
+<g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="350" cy="120" r="9"/><circle cx="390" cy="120" r="9"/><circle cx="470" cy="120" r="11" stroke="var(--bad)"/><circle cx="580" cy="205" r="9"/></g>
+<g font-size="12.5" font-weight="700"><text x="135" y="30" fill="var(--acc)">US-102 ADV1 ruleset (data)</text><text x="165" y="72" fill="var(--blu)">US-104 permission set + enrichments (Apex/Flow)</text><text x="230" y="185" fill="var(--ok)">US-103 LWC (reviewer)</text>
+<text x="20" y="140" fill="var(--ink)">int</text><text x="20" y="228" fill="var(--mut)">qa</text><text x="440" y="150" fill="var(--bad)">conflict on day 6</text><text x="590" y="228" fill="var(--mut)">promoted day 8</text></g>
+</svg></div>
+
+<h2>Merge conflict walkthrough</h2>
+<p>On day 6 two stories both edited the RM permission set: US-104 added access to the copy-field enrichment fields; US-103 added access to the Apex controller of the LWC. Git cannot choose, so the PR shows a conflict.</p>
+<div class="filters"><button class="btn" id="cfBtn" aria-pressed="false">Show resolved version</button></div>
+<div class="diff" id="cfView" aria-live="polite"></div>
+<ol class="steps">
+<li>The reviewer pulls <code>int</code> into the US-104 branch locally.</li>
+<li>They open the conflicted file and keep both access entries, because both stories need them.</li>
+<li>They run the check-only validation again and push; the PR turns green.</li>
+<li>The rule we learn: permission sets are frequent conflict points, so keep entries sorted and stories small.</li>
+</ol>
+<p><span class="t ex">Example</span> Field and class names are illustrative; real names are set in the architecture.</p>
+
+<h2>Failed deployment walkthrough</h2>
+<p>Day 9: promoting the release candidate to UAT fails.</p>
+<ol class="steps" id="fail"></ol>
+<p><span class="t rec">Recommendation</span> Validation errors are found in INT and QA, never first in production; that is why we validate on every PR.</p>
+</section>
+
+<section class="mod" id="m11-workspace" data-t="Copado-style workspace" data-g="Part B · How we deliver AEF" data-n="11">
+<p class="kick">Part B · Module 11</p>
+<h1>Practise the release flow in a Copado-style workspace</h1>
+<p class="lead">This is a simulation to learn the steps. It is not Copado and does not connect to any org. Click through the tabs: commit a story, promote it, run the pipeline with success or failure, and release.</p>
+<div class="ws">
+<div class="wsh"><div><b>Copado-style · simulation</b> <small>Example records for AEF Advisor 360, not live data</small></div><button class="btn sm" id="wsReset">Reset</button></div>
+<div class="tabs" role="tablist" id="wsTabs" aria-label="Workspace tabs"></div>
+<div class="body" id="wsBody" role="tabpanel" tabindex="0"></div>
+</div>
+<p><span class="t ex">Example</span> User stories follow the architecture IDs; owners are roles, not people.</p>
+</section>

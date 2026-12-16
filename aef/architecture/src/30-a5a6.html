@@ -1,0 +1,53 @@
+<section class="sec" id="a5"><div class="wrap">
+<h2><span class="num">a5</span>Integration architecture</h2>
+<p class="concl">Ten integrations, all through Data 360 or native platform features. MuleSoft is not needed for this scope. The only possible custom integration is the Path B gateway sender.</p>
+<div class="dgm"><p class="cap">Select an integration to see its pattern, then find it highlighted in the table.</p>
+<svg id="intmap" role="group" aria-label="Integration map"></svg>
+<div class="detail" id="intdet" aria-live="polite"><b>INT-01 Sales Cloud → Data 360</b><p>Select an integration above.</p></div>
+</div>
+<p class="small">MuleSoft would only be justified if AEF later needs API-led integration with the DAF platform or custodians in real time. [[REC]]</p>
+{{INT_TABLE}}
+<p><b>Unmatched records.</b> Any source record that identity resolution cannot link stays as its own unified profile. A weekly report lists gateway registrations and prospects with no Sales Cloud match, for RMs to merge or create. [[PR]]</p>
+</div></section>
+
+<section class="sec" id="a6"><div class="wrap">
+<h2><span class="num">a6</span>Data model</h2>
+<p class="concl">Reuse first: standard objects and AEF’s existing DAF objects carry the model; new CRM fields hold scores and roll-ups; four custom DMOs hold DAF data in Data 360.</p>
+<div class="grid2">
+<div class="card"><h4>Reused in Sales Cloud and Service Cloud</h4>
+<ul><li>Account = financial firm; Contact = financial advisor; Opportunity = advisor business [[KC]]</li><li>Account–contact relationship for firm history [[REC]]</li><li>Existing donor application, donor fund and investment account objects; names and fields [[TBV]]</li><li>Task, Event, Case [[OOB]]</li></ul></div>
+<div class="card"><h4>Proposed custom DMOs in Data 360</h4>
+<ul><li>“Donor Application” [[PR]]</li><li>“Donor Fund” (with fund-level assets from Snowflake) [[PR]]</li><li>“Investment Account” (custodian as an attribute) [[PR]]</li><li>“Gateway Event” (engagement category) [[PR]]</li><li>“Fund Transaction” (contributions and grants, no donor names) [[PR]]</li></ul></div>
+</div>
+<h4>Proposed new fields</h4>
+<div class="tbl"><table class="stack"><thead><tr><th>Object</th><th>Field (descriptive)</th><th>Purpose</th><th>Source</th><th>Build type</th></tr></thead><tbody>
+<tr><td>Contact</td><td>Advisor priority score, value subscore, engagement subscore, momentum subscore, score as-of date</td><td>UI-02, UI-05, AF-02</td><td>CI-05 copy field</td><td>[[CFG]]</td></tr>
+<tr><td>Contact</td><td>Priority reason 1–3</td><td>Plain-language reasons (UC2-BR-02)</td><td>Formula / Flow on subscores</td><td>[[CFG]]</td></tr>
+<tr><td>Contact</td><td>Funds count, total fund assets, contributions 12m, grants 12m, as-of date</td><td>UI-01 (UC1-BR-03, UC1-BR-04)</td><td>CI-02 copy field</td><td>[[CFG]]</td></tr>
+<tr><td>Contact</td><td>Applications open, stalled count, average days to fund</td><td>UI-04</td><td>CI-03 copy field</td><td>[[CFG]]</td></tr>
+<tr><td>Contact</td><td>Current journey, journey status; Exclude from journeys (RM-set)</td><td>UC5-BR-03, UC5-BR-04</td><td>INT-10 copy field; user input</td><td>[[CFG]]</td></tr>
+<tr><td>Contact</td><td>NBA dismissed until, dismissal reason</td><td>UC2-BR-04</td><td>User input</td><td>[[CFG]]</td></tr>
+<tr><td>Contact</td><td>CRD number (only if not already held)</td><td>MR-1</td><td>Sales Cloud / gateway</td><td>[[CFG]] [[TBV]]</td></tr>
+<tr><td>Account</td><td>Firm funds, fund assets, active advisors, applications 12m</td><td>UI-06</td><td>CI-04 copy field</td><td>[[CFG]]</td></tr>
+<tr><td>Donor application</td><td>Last status change date, stalled flag, stalled since</td><td>UC3-BR-01..03</td><td>Flow</td><td>[[CFG]]</td></tr>
+<tr><td>Custom metadata</td><td>“Advisor 360 Settings”: score weights, thresholds (7 / 14 days), daily cap</td><td>Reference-pattern reuse</td><td>Admin</td><td>[[CFG]]</td></tr>
+</tbody></table></div>
+<div class="dgm"><p class="cap">Core relationships (CRM records solid; Data 360 only dashed)</p><div class="scroll">
+<svg viewBox="0 0 860 250" width="860" height="250" role="img" aria-label="Data model relationships">
+<defs><marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--co)"/></marker></defs>
+<g font-size="13" fill="var(--ink)">
+<rect x="10" y="20" width="150" height="54" fill="var(--zone)" stroke="var(--co)"/><text x="22" y="42" font-weight="700">Account</text><text x="22" y="62">financial firm</text>
+<rect x="10" y="150" width="150" height="54" fill="var(--zone)" stroke="var(--co)"/><text x="22" y="172" font-weight="700">Contact</text><text x="22" y="192">financial advisor</text>
+<rect x="230" y="20" width="160" height="54" fill="var(--zone)" stroke="var(--co)"/><text x="242" y="42" font-weight="700">Opportunity</text><text x="242" y="62">advisor business</text>
+<rect x="230" y="150" width="160" height="54" fill="var(--zone)" stroke="var(--co)"/><text x="242" y="172" font-weight="700">Donor application</text><text x="242" y="192">existing object</text>
+<rect x="460" y="150" width="150" height="54" fill="var(--zone)" stroke="var(--co)"/><text x="472" y="172" font-weight="700">Donor fund</text><text x="472" y="192">existing object</text>
+<rect x="680" y="150" width="170" height="54" fill="var(--zone)" stroke="var(--co)"/><text x="692" y="172" font-weight="700">Investment account</text><text x="692" y="192">custodian, advisor</text>
+<rect x="460" y="20" width="150" height="54" fill="var(--bg)" stroke="var(--co)" stroke-dasharray="5 4"/><text x="472" y="42" font-weight="700">Fund Transaction</text><text x="472" y="62">DMO (Snowflake)</text>
+<rect x="680" y="20" width="170" height="54" fill="var(--bg)" stroke="var(--co)" stroke-dasharray="5 4"/><text x="692" y="42" font-weight="700">Gateway Event</text><text x="692" y="62">DMO (engagement)</text>
+</g>
+<g stroke="var(--co)" stroke-width="1.5" fill="none">
+<path d="M85 74V150" marker-end="url(#am)"/><path d="M160 47H230" marker-end="url(#am)"/><path d="M310 74V150" marker-end="url(#am)"/><path d="M160 177H230" marker-end="url(#am)"/><path d="M390 177H460" marker-end="url(#am)"/><path d="M610 177H680" marker-end="url(#am)"/><path d="M535 150V74" stroke-dasharray="5 4" marker-end="url(#am)"/><path d="M160 190C420 240 700 240 765 74" stroke-dasharray="5 4" marker-end="url(#am)"/>
+</g>
+<g font-size="13" fill="var(--mute)"><text x="92" y="118">advisors (ACR)</text><text x="318" y="118">won → application</text><text x="398" y="170">funds</text><text x="616" y="170">accounts</text></g>
+</svg></div></div>
+</div></section>
