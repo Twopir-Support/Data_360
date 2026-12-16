@@ -193,14 +193,14 @@ nav.side a[aria-current=page],.btn.pri,#menuBtn{color:light-dark(#fff,#15131c)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
-<header class="top"><button id="menuBtn" aria-expanded="false" aria-controls="side">Modules</button><b>AEF · Agentforce DevOps &amp; Copado</b><span class="sub">Twopir Consulting · v1.0</span><span class="grow"></span><span class="sub" id="curMod" aria-live="polite"></span></header>
+<header class="top"><button id="menuBtn" aria-expanded="false" aria-controls="side">Modules</button><b>AEF · Agentforce DevOps &amp; Copado</b><span class="sub">Twopir Consulting · v1.1</span><span class="grow"></span><span class="sub" id="curMod" aria-live="polite"></span></header>
 <div class="wrap">
 <nav class="side" id="side" aria-label="Modules"></nav>
 <main id="main">
 <section class="mod" id="start" data-t="Start here" data-g="Start" data-n="">
 <div class="hero">
 <div>
-<p class="kick">AEF Agentforce on Advisor 360 · Delivery guide · v1.0 · 16 Dec 2026</p>
+<p class="kick">AEF Agentforce on Advisor 360 · Delivery guide · v1.1 · 16 Dec 2026 · cast aligned with demo v2</p>
 <h1>How AEF's five agents travel safely from a developer's sandbox to production</h1>
 <p class="lead">Every change to AEF's agents (AG-01 Advisor Relationship Assistant, AG-02 Partner Gateway Advisor Service Agent, AG-03 Application Operations Agent, AG-04 Advisor Engagement Agent, AG-05 Sales Manager Coach) moves through one pipeline: DEV → INT → QA → UAT → PROD. It is tracked in Git, reviewed in GitHub, tested in Testing Center and promoted with Copado. Agents are built on the Data 360 Advisor 360 foundation, and activation, agent users, channels and grounding need their own steps.</p>
 <p><span class="t rec">Recommendation</span> AEF approves this pipeline, the three delivery roles, the agent test gate (AD-19) and the release plan in Phase 0, before Slice A1 starts.</p>
@@ -575,7 +575,7 @@ sf agent test run --api-name TS_02_Gateway_Service --target-org qa --wait 15</co
 <li><b>Build in DEV.</b> The agent developer builds topics, instructions and actions in Agentforce Builder. The data developer prepares the grounding (data graph, retriever, copy fields). <span class="t rec">Recommendation</span></li>
 <li><b>Unit-test Apex actions.</b> Every <code>@InvocableMethod</code> class ships with tests that assert ownership checks and user-mode access. Production needs at least 75% Apex coverage across the org (<a href="https://developer.salesforce.com/docs/atlas.en-us.apexcode.meta/apexcode/apex_code_coverage_intro.htm">Apex Developer Guide</a>). We aim for 85% per class. <span class="t kc">Known Context</span> for the 75% rule.</li>
 <li><b>Testing Center gate.</b> A batch of test utterances per agent, each with an expected topic, action and outcome. At least 90% must pass and 100% of guardrail tests must pass before promotion beyond QA (AD-19). <span class="t pr">Proposed Requirement</span></li>
-<li><b>INT and QA with seeded data.</b> Synthetic advisors, firms and applications (Maya Brennan, Harborline and APP-1042 are the demo set), a Data 360 data kit with test data, and the KN-01..KN-05 knowledge loaded. Without grounding data, agent tests are meaningless. <span class="t rec">Recommendation</span></li>
+<li><b>INT and QA with seeded data.</b> Synthetic advisors, firms and applications (Sarah Chen, Lakeside Wealth Partners and DAP-2026-04471 are the demo set, shared with the Data 360 demo), a Data 360 data kit with test data, and the KN-01..KN-05 knowledge loaded. Without grounding data, agent tests are meaningless. <span class="t rec">Recommendation</span></li>
 <li><b>UAT with real users.</b> RMs try AG-01 and AG-05, operations tries AG-03, and two friendly advisors try AG-02 on the Partner Gateway UAT site. Compliance reviews transcripts. <span class="t pr">Proposed Requirement</span></li>
 <li><b>Activate in PROD.</b> Deploy the metadata, then follow the runbook: assign the agent user and permission sets (AG-02 runs as a least-privilege agent user, SEC-11), connect channels (Lightning panel, Slack, Messaging on the Partner Gateway site), activate the agent and run the smoke tests. <span class="t rec">Recommendation</span></li>
 <li><b>Monitor.</b> Review conversation analytics, Trust Layer audit, escalation rate and Flex Credit use weekly in the first month. Agent actions cost 20 Flex Credits each on the published rate card (<a href="https://www.salesforce.com/agentforce/pricing/">Agentforce pricing</a>, subject to change). <span class="t kc">Known Context</span> for the rate. AEF's licensing is To Be Validated.</li>
@@ -786,10 +786,10 @@ $$('.copy').forEach(b=>b.addEventListener('click',()=>{const t=document.getEleme
 
 /* ---------- version history analogy ---------- */
 const vers=[
-{n:"Version 1",w:"Today 09:10 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application.</p>"},
-{n:"Version 2",w:"Today 09:42 · Sales manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. <ins>Custodian paperwork still missing.</ins></p>"},
-{n:"Version 3",w:"Today 10:05 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. Custodian paperwork still missing.</p><p><ins>Next step: send the account form again by Friday.</ins></p>"},
-{n:"Version 4",w:"Today 11:20 · Operations (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. Custodian paperwork <del>still missing</del> <ins>received 11:15</ins>.</p><p><del>Next step: send the account form again by Friday.</del></p>"}];
+{n:"Version 1",w:"Today 09:10 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Sarah Chen about the Chen Family Foundation application.</p>"},
+{n:"Version 2",w:"Today 09:42 · Sales manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Sarah Chen about the Chen Family Foundation application. <ins>Investment Policy Statement still missing.</ins></p>"},
+{n:"Version 3",w:"Today 10:05 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Sarah Chen about the Chen Family Foundation application. Investment Policy Statement still missing.</p><p><ins>Next step: send the IPS guide again by Friday.</ins></p>"},
+{n:"Version 4",w:"Today 11:20 · Operations (example)",h:"<h3>Advisor follow-up note</h3><p>Called Sarah Chen about the Chen Family Foundation application. Investment Policy Statement <del>still missing</del> <ins>received 11:15</ins>.</p><p><del>Next step: send the IPS guide again by Friday.</del></p>"}];
 let vSel=3;
 const drawV=()=>{$('#gdocBody').innerHTML=vers[vSel].h+`<p style="color:var(--mut);font-size:13px">Showing ${vers[vSel].n}. Green is added, red is removed since the version before.</p>`;$('#gdocList').innerHTML=vers.map((v,i)=>`<button data-i="${i}" aria-pressed="${i===vSel}">${v.n}<small>${v.w}</small></button>`).reverse().join('')};
 $('#gdocList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vSel=+b.dataset.i;drawV()});drawV();

@@ -33,7 +33,7 @@ page = f'''<!DOCTYPE html>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>{css}</style></head>
 <body>
-<div class="top"><span><b>Twopir Consulting</b> · AEF Agentforce agent team · Business Requirements Document</span><span>Version 1.0 · 16 Dec 2026 · Draft for client review · Confidential</span></div>
+<div class="top"><span><b>Twopir Consulting</b> · AEF Agentforce agent team · Business Requirements Document</span><span>Version 1.1 · 16 Dec 2026 · cast aligned with demo v2 · Draft for client review · Confidential</span></div>
 {whole.split('<!--BODY-->')[0]}
 <nav class="mrail" aria-label="Sections">{mrail}</nav>
 <div class="wrap">

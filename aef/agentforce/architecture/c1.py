@@ -20,7 +20,7 @@ RAIL = [('a1', 'Document info'), ('a2', 'Decisions'), ('a3', 'Overall'), ('a4', 
         ('a13', 'NFRs'), ('a14', 'Traceability'), ('a15', 'Readiness')]
 
 HERO = '''<header>
-<div class="strip"><div class="wrap"><b>AEF Agentforce – Solution Architecture</b><span>Five agents on the Advisor 360 foundation</span><span>Version 1.0 · draft for review</span><span>16 Dec 2026</span><span>Prepared by Twopir Consulting</span></div></div>
+<div class="strip"><div class="wrap"><b>AEF Agentforce – Solution Architecture</b><span>Five agents on the Advisor 360 foundation</span><span>Version 1.1 · draft for review</span><span>16 Dec 2026</span><span>Prepared by Twopir Consulting</span></div></div>
 <div class="wrap hero">
 <h1>Five governed agents act on one Data 360 advisor profile</h1>
 <p class="lead">This design adds five purpose-built agents to the Advisor 360 platform designed in the Data 360 set. Each agent has a narrow job, reads the same unified advisor, firm, application and fund data, and acts only through Flows and Apex actions that re-check access. Everything an agent sends to an advisor is a draft a person approves in phase 1. The build is mostly configuration in Agentforce Builder; custom code is two Apex invocable classes, used where an ownership check cannot be expressed in a Flow. [[REC]]</p>
@@ -43,7 +43,7 @@ A1 = '''<div class="grid2">
 <dl class="kv">
 <dt>Purpose</dt><dd>Turn the Agentforce requirements (UC-A1 to UC-A5, one per agent) into a design the delivery team can build on the real platform and AEF can approve.</dd>
 <dt>Audience</dt><dd>AEF business leaders and technical team; Twopir delivery team. Each agent tab in a7 is detailed enough to configure from.</dd>
-<dt>Version</dt><dd>1.0, 16 Dec 2026, draft for review.</dd>
+<dt>Version</dt><dd>1.1, 16 Dec 2026, draft for review. v1.1 aligns the fictional people and records with the Agentforce demo v2 (Sarah Chen, Lakeside Wealth Partners, Tom Reyes, Lena Park, Ravi Menon).</dd>
 <dt>Client</dt><dd>American Endowment Foundation (AEF). The identification was supplied as “likely”; confirm against the project record. [[TBV]]</dd>
 <dt>Reviewers</dt><dd>AEF Head of Sales, RM lead, operations lead, service lead, Marketing lead, Salesforce admin/IT, Compliance; Twopir solution architect. Names to be added.</dd>
 <dt>Modes</dt><dd><b>Client-specific</b> (client brief + aefonline.org) and <b>Feature-specific</b> (Agentforce), extending the Data 360 foundation. Industry patterns are labelled Assumption.</dd>
@@ -194,7 +194,7 @@ Write: 1) a two-sentence relationship summary; 2) open items, each with its sour
              '<li><b>Get Records.</b> Contact where Id = contactId. Decision: if not found, set <code>resultMessage</code> = “I couldn’t find that advisor, or you don’t have access.” and end.</li>'
              '<li><b>Create Records.</b> Task: Subject “Call: ” + first 60 characters of summary; Description = callSummary; WhoId = contactId; WhatId = Contact.AccountId; TaskSubtype = Call; Status = Completed; ActivityDate = callDate; OwnerId = running user.</li>'
              '<li><b>Optional.</b> If nextStep is filled, create a second open Task due in 7 days (AFA-08 logic reused as a subflow).</li>'
-             '<li><b>Outputs.</b> <code>taskId</code>, <code>resultMessage</code> (“Logged the call with Maya Brennan on 16 Dec.”).</li>'
+             '<li><b>Outputs.</b> <code>taskId</code>, <code>resultMessage</code> (“Logged the call with Sarah Chen on 16 Dec.”).</li>'
              '<li><b>Fault path.</b> Any DML error: <code>resultMessage</code> = “The call wasn’t saved: ” + fault message; nothing partial is left.</li>'
              '<li><b>Agent action settings.</b> Action description “Logs a completed call with an advisor as an activity”; require user confirmation before running [[TBV]]; show <code>resultMessage</code> in the conversation.</li></ol></div>')
 
@@ -210,7 +210,7 @@ public with sharing class GetMyApplicationStatus {
     public class Request {
         @InvocableVariable(label='Messaging Session Id' description='Id of the current messaging session. Supplied from agent context, never from user text.' required=true)
         public Id messagingSessionId;
-        @InvocableVariable(label='Application number' description='Optional application number the advisor asked about, e.g. APP-1042.')
+        @InvocableVariable(label='Application number' description='Optional application number the advisor asked about, e.g. DAP-2026-04471.')
         public String applicationNumber;
     }
 
@@ -290,18 +290,19 @@ public with sharing class AdvisorIdentity {
     o.append(code('Apex', 'GetMyApplicationStatusTest.cls outline · illustrative — validate in org', '''@IsTest
 private class GetMyApplicationStatusTest {
     @TestSetup static void data() {
-        Account firm = new Account(Name = 'Harborline Wealth Partners');
-        insert firm;
-        Contact maya  = new Contact(LastName = 'Brennan', FirstName = 'Maya', AccountId = firm.Id);
-        Contact other = new Contact(LastName = 'Other',   FirstName = 'Advisor', AccountId = firm.Id);
-        insert new List<Contact>{ maya, other };
+        Account firm  = new Account(Name = 'Lakeside Wealth Partners');
+        Account other = new Account(Name = 'Harbor Trust');
+        insert new List<Account>{ firm, other };
+        Contact sarah = new Contact(LastName = 'Chen',  FirstName = 'Sarah', AccountId = firm.Id);
+        Contact kevin = new Contact(LastName = 'Doyle', FirstName = 'Kevin', AccountId = other.Id);
+        insert new List<Contact>{ sarah, kevin };
         insert new List<Donor_Application__c>{
-            new Donor_Application__c(Name = 'APP-1042', Advisor__c = maya.Id,  Status__c = 'Awaiting custodian paperwork'),
-            new Donor_Application__c(Name = 'APP-2001', Advisor__c = other.Id, Status__c = 'Submitted')
+            new Donor_Application__c(Name = 'DAP-2026-04471', Advisor__c = sarah.Id, Status__c = 'In Progress'),
+            new Donor_Application__c(Name = 'DAP-2026-04463', Advisor__c = kevin.Id, Status__c = 'In Progress')
         };
     }
-    // 1. returns only the verified advisor's applications (never APP-2001)
-    // 2. applicationNumber filter finds APP-1042; unknown number returns "could not find"
+    // 1. returns only the verified advisor's applications (never DAP-2026-04463)
+    // 2. applicationNumber filter finds DAP-2026-04471; unknown number returns "could not find"
     // 3. unverified session (stub null) returns the refusal message and found = false
     // 4. agent user without read access: System.runAs(agentUser) -> QueryException handled? decide and assert
     // 5. bulk: 200 requests in one call stay within limits

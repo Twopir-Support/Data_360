@@ -15,7 +15,7 @@ html = f'''<!DOCTYPE html>
 </style>
 <script>new MutationObserver(()=>{{for(const c of document.querySelectorAll('.stack td:not([data-l])')){{let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}}}).observe(document,{{childList:true,subtree:true}})</script>
 </head><body>
-<header class="top"><button id="menuBtn" aria-expanded="false" aria-controls="side">Modules</button><b>AEF · Agentforce DevOps &amp; Copado</b><span class="sub">Twopir Consulting · v1.0</span><span class="grow"></span><span class="sub" id="curMod" aria-live="polite"></span></header>
+<header class="top"><button id="menuBtn" aria-expanded="false" aria-controls="side">Modules</button><b>AEF · Agentforce DevOps &amp; Copado</b><span class="sub">Twopir Consulting · v1.1</span><span class="grow"></span><span class="sub" id="curMod" aria-live="polite"></span></header>
 <div class="wrap">
 <nav class="side" id="side" aria-label="Modules"></nav>
 <main id="main">

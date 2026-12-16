@@ -49,7 +49,7 @@ A1 = dict(
          ('TP-02 Applications & Funds', 'AFA-04 Get application and fund status · AFA-05 List stalled applications for my advisors'),
          ('TP-03 Follow-up Actions', 'AFA-06 Draft follow-up email · AFA-07 Log call · AFA-08 Create task · AFA-09 Prepare meeting brief'),
          ('TP-04 Service Context', 'AFA-10 Summarise open cases')],
- wf=['RM asks in plain language ("Prepare my brief for Maya Brennan"). @P@',
+ wf=['RM asks in plain language ("Prepare a call brief for Sarah Chen"). @P@',
      'The agent picks the topic and reads the record, the unified profile, scores with reasons, applications, funds and open cases, using only what the RM can see. @P@',
      'It answers with sources and as-of dates, and offers next steps (draft email, create task, log call). @P@',
      'For any write it shows exactly what will be saved and waits for Confirm. @P@',
@@ -70,7 +70,7 @@ A1 = dict(
  met=['Weekly active RMs using AG-01 (adoption). Baseline: none; target set after pilot. @V@', 'Minutes per meeting brief, before vs after (time saved). Baseline to be measured. @V@', 'Share of advisor meetings with a logged call within 24 hours. Baseline to be measured. @V@', 'Helpful rating on answers (target proposed: 80%+). @P@'],
  risk=['Answers that sound right but are wrong (R-13). @A@', 'RMs paste donor details into free text (SEC-07). @A@', 'Low adoption if briefs are slower than looking it up (R-07). @A@'],
  q=['Which RM team pilots AG-01? (Head of Sales)', 'Is the existing assistant or prompt template set reused, replaced or retired? (Salesforce admin)', 'May the agent summarise call notes that mention donors? (Compliance)'],
- ex='<b>Jordan Ellis</b>, AEF RM (fictional), opens Maya Brennan\'s page at 08:15 and asks for a brief. AG-01 replies: six funds, $14.2M fund assets (Snowflake, as of yesterday), priority 86 because APP-1042 is stalled 9 days, she attended the Q4 webinar and there has been no meeting in 47 days; one open case on a grant timing question. Jordan asks for a follow-up email; it opens as a draft. After the call Jordan says "log it and remind me Friday"; the agent shows the call log and task, Jordan confirms.')
+ ex='<b>Tom Reyes</b>, AEF RM (fictional), opens Sarah Chen\'s page (Lakeside Wealth Partners) and asks for a call brief. AG-01 replies: 11 Donor Funds and $18.4M in fund assets advised (up 8% on last quarter); high urgency because her Chen Family Foundation application (DAP-2026-04471) stopped at step 2 of 4, the Investment Policy Statement, 3 days ago; she viewed the IPS guide 4 times and clicked the Giving Season email; no RM contact in 22 days. Tom asks for a follow-up email; it opens as a draft. After the call Tom asks it to log the call; the agent shows the call details and Tom confirms.')
 
 A2 = dict(
  persona='AEF\'s front desk for advisors on Partner Gateway. It knows who the advisor is, sees only that advisor\'s applications and funds, answers program questions from AEF\'s own published rules and hands over to an AEF specialist with the full context whenever it should. @P@',
@@ -103,7 +103,7 @@ A2 = dict(
  met=['Containment rate: conversations resolved without a person (target set after 60 days of data). @V@', 'Hand-off rate and hand-off with complete context (target proposed: 100% context). @P@', 'Advisor satisfaction after chat. Baseline: none. @V@', 'Reduction in status and program calls and emails to AEF. Baseline to be measured. @V@', 'Zero cross-advisor data exposures in testing and production. @P@'],
  risk=['Cross-advisor data exposure if ownership checks are missed (R-14). @A@', 'Outdated or wrong program answers (R-13). @A@', 'Per-conversation or credit cost higher than expected (R-15). @A@', 'Gateway platform not on Salesforce, delaying this agent (R-03). @V@'],
  q=['Is Partner Gateway an Experience Cloud site on the AEF org? (Salesforce admin / IT)', 'Which documents and FAQs may the agent quote, and who owns them? (Operations lead, Compliance)', 'What are service hours and response times for hand-offs? (Service lead)', 'Do advisors\' assistants or associates also use the gateway, and with which rights? (Operations lead)'],
- ex='<b>Maya Brennan</b> (fictional advisor) signs in to Partner Gateway at 12:30 and asks "What is missing on the Okafor application?" AG-02 confirms APP-1042 is waiting on the custodian\'s account form because page 3 has no signature, offers the re-upload link, and adds that funds are typically processed after AEF review. Maya uploads the page. She then asks "Can the Okafors give from their IRA?"; the agent quotes the Program Description that AEF does not accept IRA distributions during the donor\'s lifetime and names the document.')
+ ex='<b>Sarah Chen</b> (fictional advisor) signs in to Partner Gateway and asks "What is still missing?" AG-02 confirms DAP-2026-04471, Chen Family Foundation, is at step 2 of 4 and lists what is left: choose the investment option, confirm the advisor-managed account details, sign the IPS. She asks for the minimum to open a DAF; the agent quotes the Program Description ($25,000 initial, $10,000 balance, $250 minimum grant) and names the document. She asks about Daniel Ortiz\'s application and the agent declines. She asks for a person; Lena Park accepts the chat in the Service Console with a summary, and Case 00031207 is opened.')
 
 A3 = dict(
  persona='A triage partner for the operations team. It reads each application and its documents, says what is wrong in plain words, drafts the follow-up and keeps the stalled queue in order; specialists decide and send. @P@',
@@ -111,7 +111,7 @@ A3 = dict(
  prob='Stalled or rejected custodian paperwork is found late and chased one email at a time (CH-A3, CH-04). @A@',
  pu='AEF operations and application processing team. @A@', su='RMs (see status and swarm requests); service team. @A@',
  pre=['DA-01 stalled-application signal and CI-03 funnel metrics live. @P@', 'Document status available on application records (source To Be Validated). @V@', 'Operations queues defined in Salesforce. @V@', 'Slack connected with an operations channel. @P@'],
- trig='The daily stalled queue (UC3-BR-01, seven days), a new document rejection, or a specialist asking "what is wrong with APP-1042?". @P@',
+ trig='The daily stalled queue (UC3-BR-01, seven days), a new document rejection, or a specialist asking "what is holding up DAP-2026-04463?". @P@',
  topics=[('TP-08 Intake Triage', 'AFO-01 Summarise application and checklist gaps · AFO-02 Classify document issue · AFO-03 Draft custodian or advisor follow-up'),
          ('TP-09 Queue Management', 'AFO-04 Show stalled queue by age · AFO-05 Reassign or escalate · AFO-06 Post swarm request to Slack')],
  wf=['Each morning the specialist asks for the stalled queue; the agent lists applications by age with the issue in plain words. @P@',
@@ -134,7 +134,7 @@ A3 = dict(
  met=['Median days stalled, before vs after. Baseline to be measured. @V@', 'Applications stalled more than 14 days (count). Baseline to be measured. @V@', 'Correct issue classification rate in review (target proposed: 90%+). @P@', 'Specialist time per stalled application. Baseline to be measured. @V@'],
  risk=['Document status not available in Salesforce (R-01, R-03). @V@', 'Misclassification causes wrong follow-up (R-13). @A@', 'Duplicate alerts with DA-01 tasks (PI-09 in the Data 360 set). @A@'],
  q=['Who processes applications today and in which system? (Operations lead)', 'Where does document status live? (IT)', 'Which custodian follow-ups may AEF send directly? (Operations lead, Compliance)'],
- ex='<b>Sam Ortega</b>, AEF operations specialist (fictional), asks at 07:40 for the stalled queue. AG-03 lists 11 applications; APP-1042 is top at 9 days: "Custodian account form unsigned on page 3." Sam asks for a note to Maya; the agent drafts it, Sam softens one line and sends. Sam asks the agent to post a swarm request; it shows "APP-1042 · unsigned custodian form · day 9" for #aef-ops and Sam confirms.')
+ ex='<b>Lena Park</b>, AEF Advisor Service (fictional), asks for today\'s stuck applications. AG-03 finds 23 stuck 2+ days: 9 at Harbor Trust Private Client (mostly the trust officer signature page, flagged as a firm bottleneck), 6 at Keystone, 4 at Northbridge, 2 each at Lakeside and Summit Ridge. Lena asks for a follow-up to Harbor Trust; the agent drafts it and she reviews it. She asks it to post a swarm request; it shows the text for #aef-app-ops (application numbers and issue types only) and Lena confirms. Ana Patel replies that she will call the Harbor Trust desk.')
 
 A4 = dict(
  persona='A tireless first-touch partner for marketing and RMs. It works the new-registrant and dormant-advisor segments, writes personal outreach grounded on each advisor\'s profile and AEF facts, and books time with the owning RM; in phase 1 nothing leaves without a person\'s approval. @P@',
@@ -166,7 +166,7 @@ A4 = dict(
  met=['SEG-01 to first-fund conversion within 90 days. Baseline to be measured. @V@', 'Dormant advisors reactivated (new fund in 6 months). Baseline to be measured. @V@', 'RM approval rate and edit rate of drafts. @P@', 'Opt-out and complaint rate (target: no increase). @P@'],
  risk=['Outreach rules for advisors and their firms (R-16). @V@', 'Conflict with Pardot or Marketing Cloud sends (R-06). @A@', 'RMs ignore the approval queue (R-07). @A@'],
  q=['Which sending channel is used for agent-drafted email? (Marketing lead, IT)', 'Do advisor firms restrict who may email their advisors? (Compliance)', 'Is RM calendar booking in scope for phase 1? (Head of Sales)'],
- ex='<b>Daniel Ortiz</b> (fictional) registered on Partner Gateway 63 days ago and has not opened a fund, so he enters SEG-01. AG-04 checks consent, finds no active journey and drafts: "Daniel, thanks for registering with AEF. Many advisors start with a single client who has appreciated stock; the minimum to open is $25,000. Would 20 minutes with Jordan Ellis help?" Jordan edits one sentence and approves.')
+ ex='<b>Daniel Ortiz</b> (fictional advisor, Northbridge Wealth) has logged in to Partner Gateway five times this month to read charitable planning content and has had no RM contact in 31 days, so he is in the Charitable Planning · warm segment. AG-04 checks consent (opted in), finds no active program and drafts: "I noticed you\'ve been exploring our charitable planning resources. If one of your clients is thinking about year-end giving, a donor-advised fund can be opened with an initial contribution of $25,000. Would 20 minutes with Tom Reyes this week be useful?" Tom approves it. Kevin Doyle, also in the segment, is opted out, so the agent drafts nothing and creates a call task for Tom instead.')
 
 A5 = dict(
  persona='A coach for sales managers that reads the same data as the RMs. It summarises team performance, points to relationships at risk and prepares fair, evidence-based 1:1 briefs; it never rates people on its own. @P@',
@@ -174,7 +174,7 @@ A5 = dict(
  prob='Managers prepare coaching from dashboards and spreadsheets; slipping relationships surface late (CH-A5). @A@',
  pu='AEF Head of Sales and sales managers. @K@', su='RMs (receive coaching). @K@',
  pre=['CI-02, CI-04 and CI-05 live; Tableau Next semantic model for team metrics. @P@', 'Role hierarchy reflects manager-team structure. @V@', 'Agreement with RMs and HR on what coaching briefs may contain. @V@'],
- trig='A manager asks in Lightning or Slack ("How is the East team doing?", "Prepare my 1:1 with Jordan"), or the weekly at-risk digest. @P@',
+ trig='A manager asks in Lightning or Slack ("How is my team doing this quarter?", "Prepare a coaching brief for Tom Reyes"), or the weekly at-risk digest. @P@',
  topics=[('TP-12 Team Performance', 'AFM-01 Team pipeline and funded-funds summary · AFM-02 Find at-risk relationships · AFM-03 Explain a Tableau Next metric'),
          ('TP-13 Coaching', 'AFM-04 Prepare 1:1 coaching brief · AFM-05 Review recent call notes for coaching themes')],
  wf=['The manager asks for a team summary; the agent reports funded funds, new fund assets, stalled applications and coverage of top advisors, with definitions and as-of dates. @P@',
@@ -195,7 +195,7 @@ A5 = dict(
  met=['Manager weekly use (adoption). Baseline: none. @V@', 'Top-advisor coverage by RM (from the Data 360 dashboard). Baseline to be measured. @V@', 'At-risk relationships with an action within 7 days. Baseline to be measured. @V@'],
  risk=['RMs perceive surveillance; adoption falls (R-07). @A@', 'Sales Coach capability fit for AEF\'s relationship model (not transactional selling). @V@', 'Tableau Next licensing (R-08). @V@'],
  q=['Which managers and teams take part? (Head of Sales)', 'What may coaching briefs include, and who can see them? (Head of Sales, HR)', 'Is Tableau Next licensed, or should AG-05 use standard reports first? (IT)'],
- ex='<b>Priya Nair</b>, Head of Sales East (fictional), asks on Friday "Prepare my 1:1 with Jordan." AG-05 replies: 84% of Jordan\'s top-100 advisors contacted in 90 days; two stalled applications resolved this week; Harborline Wealth Partners momentum down 12% with no firm-level meeting this quarter; suggested question: "What would help you get the Harborline principals together?" Priya uses it in the meeting.')
+ ex='<b>Ravi Menon</b>, Head of Sales (fictional), asks on Friday "Prepare a coaching brief for Tom Reyes." AG-05 replies, privately: strengths, 14 calls in 7 days, 80% of Next Best Actions accepted, Keystone up 12%; focus, the Chen Family Foundation application stuck 3 days, Proposal-stage deals averaging 34 days, Elena Rossi with no contact in 120 days; suggested actions for the 1:1. Ravi then asks which relationships are at risk: Priya Raman (contributions down three quarters), Harbor Trust (9 stuck applications) and James Wu (Proposal 41 days), all in Ana Patel\'s book.')
 
 UCS = '<section class="s" id="s7" data-n="7" data-t="Detailed use cases (agents)"><h2><span class="n">7</span>Detailed use cases (agents)</h2><p class="concl">Each use case is one agent with one audience, a short list of topics and actions, explicit guardrails and a person who approves what matters.</p>' + \
  '<p class="small">Autonomy scale used below: 1 Answers only · 2 Drafts for a person · 3 Acts after confirmation · 4 Acts within limits · 5 Fully autonomous. No AEF agent is level 5. @R@</p>' + \

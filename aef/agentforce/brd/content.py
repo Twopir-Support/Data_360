@@ -108,13 +108,13 @@ AFP = 'https://www.salesforce.com/agentforce/pricing/'
 
 # ---------------- s1 ----------------
 s1 = S('s1', '1', 'Document information',
- 'This is version 1.0 of the requirements for AEF\'s Agentforce programme: five agents that extend the Data 360 Advisor 360 foundation, written for AEF business leaders and the delivery team.',
+ 'This is version 1.1 of the requirements for AEF\'s Agentforce programme: five agents that extend the Data 360 Advisor 360 foundation, written for AEF business leaders and the delivery team.',
  f'''<dl class="kv">
 <dt>Purpose</dt><dd>Define what AEF needs from Agentforce: which agents, for whom, doing what, within which limits, measured how. This document says <i>what</i> is required. The Agentforce Solution Architecture says <i>how</i> each agent is built.</dd>
 <dt>Relationship to the Data 360 set</dt><dd>This is an enhancement layer. It reuses the client facts, data, identifiers (UC-01 to UC-05, CI, SEG, DA, SEC, R) and demo records of the <a href="{URL['d_brd']}">Data 360 Advisor 360 requirements</a>. Those documents are not changed. New agent use cases are numbered UC-A1 to UC-A5. @K@</dd>
 <dt>Client</dt><dd>American Endowment Foundation (AEF), www.aefonline.org. The identification comes from the supplied business context and must be checked against the project record. @V@</dd>
 <dt>Audience</dt><dd>Mixed: AEF Head of Sales, RM lead, Operations lead, Service lead, Marketing lead, Salesforce admin and IT, Compliance, and the Twopir delivery team. Each section opens with a one-line conclusion; detail follows for implementers.</dd>
-<dt>Version</dt><dd>1.0 · 16 Dec 2026 · Draft for client review</dd>
+<dt>Version</dt><dd>1.1 · 16 Dec 2026 · Draft for client review. v1.1 aligns the fictional people and records with the Agentforce demo v2 (Sarah Chen, Tom Reyes, Lakeside Wealth Partners, Ravi Menon, Lena Park).</dd>
 <dt>Reviewers</dt><dd>By role (no names supplied): AEF Head of Sales (business owner) · RM lead · Operations lead · Service lead · Marketing lead · Salesforce admin / IT · Compliance · Twopir solution architect. @V@</dd>
 <dt>Modes</dt><dd><b>Client-specific</b> (client brief, aefonline.org) + <b>Feature-specific</b> (Agentforce, grounded on Data 360; supporting Sales Cloud, Service Cloud, Experience Cloud, Slack, Marketing Cloud Next, Tableau Next), reusing the Data 360 foundation. Industry patterns are labelled Assumption or Recommendation.</dd>
 <dt>Product names</dt><dd>Agentforce agents are built in <b>Agentforce Builder</b> inside Agentforce Studio, from prebuilt templates including Service Agent, Employee Agent, Sales Development Rep, Sales Coach and Setup Agent (<a href="{AFB}">Agentforce Builder</a>). Newer Salesforce material calls topics <b>subagents</b>; we write "topic (subagent)" once, then "topic". Data 360 was formerly Data Cloud. @K@</dd>
@@ -220,12 +220,12 @@ s6 = S('s6', '6', 'Future-state vision',
  'One stalled application, five agents, every person in control: the same advisor story flows from advisor to operations to RM to manager without anyone re-keying it.',
  '''<div class="g2">
 <div class="card"><h4>A day with the agent team (future state)</h4><ol>
-<li><b>07:40</b> AG-03 shows Sam (operations) that APP-1042, Okafor Family Giving Fund, has been stalled 9 days on custodian paperwork with a signature mismatch. Sam approves a drafted note to the advisor and posts a swarm request to Slack. @P@</li>
-<li><b>08:15</b> Jordan (RM) opens Home; AG-01 has a meeting brief ready for Maya Brennan that mentions the stalled application, her webinar attendance and an open case, each with its source. @P@</li>
-<li><b>12:30</b> Maya asks AG-02 on Partner Gateway what is missing. It confirms who she is, shows only her application, lists the missing signature page and offers the re-upload link. She uploads it. @P@</li>
-<li><b>12:32</b> The upload clears the stall signal; AG-03's queue and Jordan's priority list update. @P@</li>
-<li><b>16:00</b> AG-04 proposes outreach to three dormant advisors in Jordan's book; Jordan edits one draft and approves two. @P@</li>
-<li><b>Friday</b> Priya (manager) asks AG-05 for Jordan's coaching brief: coverage of top advisors, stalled applications resolved, at-risk relationships. @P@</li></ol>
+<li><b>07:40</b> AG-03 shows Lena (operations) that 23 applications are stuck, 9 of them at Harbor Trust waiting on trust officer signature pages. Lena reviews a drafted follow-up to the firm and confirms a swarm request in Slack. @P@</li>
+<li><b>08:15</b> Tom (RM) opens Home; AG-01 prepares a call brief for Sarah Chen that mentions her Chen Family Foundation application stopped at step 2, her Investment Policy Statement guide views and the Giving Season email she clicked, each with its source. @P@</li>
+<li><b>12:30</b> Sarah asks AG-02 on Partner Gateway what is still missing. It identifies her from the verified session, shows only her application (DAP-2026-04471, step 2 of 4) and lists the IPS items left. When she asks for a person, it hands over to Lena in the Service Console with a summary. @P@</li>
+<li><b>12:40</b> Lena replies from the console; Case 00031207 stays open for follow-up, and Tom sees it on Sarah's record. @P@</li>
+<li><b>16:00</b> AG-04 has drafted outreach to advisors in Tom's book (Daniel Ortiz, Grace Liu, Elena Rossi) and skipped Kevin Doyle, who opted out. Tom approves Daniel's draft and edits another. @P@</li>
+<li><b>Friday</b> Ravi (Head of Sales) asks AG-05 for Tom's coaching brief: call activity, stuck applications and deals stalled in Proposal, plus the team's at-risk relationships. @P@</li></ol>
 <p class="small">People and records are fictional and match the demo.</p></div>
 <div class="card"><h4>Design principles</h4><ul>
 <li>Narrow agents with one audience each, not one agent for everything (AD-13). @R@</li>

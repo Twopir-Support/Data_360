@@ -187,5 +187,5 @@ def html():
     qs = '<div class="grid2">' + ''.join('<div class="card"><h4>%s</h4><ol>%s</ol></div>' % (o, ''.join('<li>%s [[TBV]]</li>' % q for q in qq)) for o, qq in QS) + '</div>'
     verdict = ('<div class="zone"><b>Readiness verdict.</b> The design is complete enough to estimate and to start Phase 0. Build of AG-01 can begin once the Data 360 Slice 1 profile is in a sandbox and licences are confirmed. AG-02 waits for AD-04; AG-04 waits for Compliance (AD-17). [[REC]]</div>')
     p.append(sec('a15', 'a15', 'Open questions and readiness', 'Fourteen questions, grouped by who answers them, stand between this design and build.', qs + verdict))
-    p.append('</main><footer><div class="wrap"><p>AEF Agentforce – Solution Architecture · Version 1.0 · 16 Dec 2026 · Prepared by Twopir Consulting. Draft for review; not a commitment of Salesforce product features, which change by release. Verify against official documentation before build.</p></div></footer>')
+    p.append('</main><footer><div class="wrap"><p>AEF Agentforce – Solution Architecture · Version 1.1 · 16 Dec 2026 · Prepared by Twopir Consulting. Draft for review; not a commitment of Salesforce product features, which change by release. Verify against official documentation before build.</p></div></footer>')
     return ''.join(p)

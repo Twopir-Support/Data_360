@@ -27,10 +27,10 @@ $$('.copy').forEach(b=>b.addEventListener('click',()=>{const t=document.getEleme
 
 /* ---------- version history analogy ---------- */
 const vers=[
-{n:"Version 1",w:"Today 09:10 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application.</p>"},
-{n:"Version 2",w:"Today 09:42 · Sales manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. <ins>Custodian paperwork still missing.</ins></p>"},
-{n:"Version 3",w:"Today 10:05 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. Custodian paperwork still missing.</p><p><ins>Next step: send the account form again by Friday.</ins></p>"},
-{n:"Version 4",w:"Today 11:20 · Operations (example)",h:"<h3>Advisor follow-up note</h3><p>Called Maya about the Okafor application. Custodian paperwork <del>still missing</del> <ins>received 11:15</ins>.</p><p><del>Next step: send the account form again by Friday.</del></p>"}];
+{n:"Version 1",w:"Today 09:10 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Sarah Chen about the Chen Family Foundation application.</p>"},
+{n:"Version 2",w:"Today 09:42 · Sales manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Sarah Chen about the Chen Family Foundation application. <ins>Investment Policy Statement still missing.</ins></p>"},
+{n:"Version 3",w:"Today 10:05 · Relationship Manager (example)",h:"<h3>Advisor follow-up note</h3><p>Called Sarah Chen about the Chen Family Foundation application. Investment Policy Statement still missing.</p><p><ins>Next step: send the IPS guide again by Friday.</ins></p>"},
+{n:"Version 4",w:"Today 11:20 · Operations (example)",h:"<h3>Advisor follow-up note</h3><p>Called Sarah Chen about the Chen Family Foundation application. Investment Policy Statement <del>still missing</del> <ins>received 11:15</ins>.</p><p><del>Next step: send the IPS guide again by Friday.</del></p>"}];
 let vSel=3;
 const drawV=()=>{$('#gdocBody').innerHTML=vers[vSel].h+`<p style="color:var(--mut);font-size:13px">Showing ${vers[vSel].n}. Green is added, red is removed since the version before.</p>`;$('#gdocList').innerHTML=vers.map((v,i)=>`<button data-i="${i}" aria-pressed="${i===vSel}">${v.n}<small>${v.w}</small></button>`).reverse().join('')};
 $('#gdocList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vSel=+b.dataset.i;drawV()});drawV();
