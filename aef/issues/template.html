@@ -122,7 +122,8 @@ select,input[type=search]{font-size:16px;min-height:44px;padding:8px 10px;border
 .dbody li{margin:5px 0}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:6px 0 4px}
 .facts div{background:var(--soft);padding:8px 10px;font-size:14px}
-.facts div span{display:block;font-size:13px;color:var(--mute)}
+.facts div small{display:block;font-size:13px;color:var(--mute)}
+a[href^="#PI-"],.nw{white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:13px;padding:3px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
 .demo{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:15px}
@@ -292,7 +293,7 @@ function drawMap(){
   for(const l of LIK){
    const xs=I.filter(i=>i.sev===s&&i.lik===l), heat=(2-SEV.indexOf(s))+LIK.indexOf(l);
    const on=f.sev===s&&f.lik===l;
-   h+=`<button type="button" class="cell" data-sev="${s}" data-lik="${l}" data-n="${xs.length}" data-heat="${heat}" aria-pressed="${on}" aria-label="${s} severity, ${l} likelihood: ${xs.length} issues"><b>${xs.length}</b><small>${xs.map(i=>i.id).join(' ') || 'none'}</small></button>`;
+   h+=`<button type="button" class="cell" data-sev="${s}" data-lik="${l}" data-n="${xs.length}" data-heat="${heat}" aria-pressed="${on}" aria-label="${s} severity, ${l} likelihood: ${xs.length} issues"><b>${xs.length}</b><small>${xs.map(i=>`<span class="nw">${i.id}</span>`).join(' ') || 'none'}</small></button>`;
   }
  }
  $('#rm').innerHTML=h;
@@ -305,7 +306,7 @@ $('#rm').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)re
 function drawStrips(){
  $('#stages').innerHTML=D.stages.map(s=>`<button type="button" data-stage="${esc(s)}" aria-pressed="${f.stage===s}"><b>${I.filter(i=>i.stage===s).length}</b><span>${esc(s)}</span></button>`).join('');
  $('#ucs').innerHTML=D.ucs.map(([id,n,d])=>{const xs=I.filter(i=>i.ucs.includes(id));const h=xs.filter(i=>i.sev==='High').length;
-  return `<button type="button" class="uc" data-uc="${id}" aria-pressed="${f.uc===id}"><span class="id">${id}</span><b>${esc(n)}</b><p>${esc(d)}</p><span class="meta">${xs.length} issues · ${h} High · ${xs.map(i=>i.id).join(', ')}</span></button>`}).join('');
+  return `<button type="button" class="uc" data-uc="${id}" aria-pressed="${f.uc===id}"><span class="id">${id}</span><b>${esc(n)}</b><p>${esc(d)}</p><span class="meta">${xs.length} issues · ${h} High · ${xs.map(i=>`<span class="nw">${i.id}</span>`).join(', ')}</span></button>`}).join('');
 }
 $('#stages').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f.stage=f.stage===b.dataset.stage?'':b.dataset.stage;sync();go();});
 $('#ucs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f.uc=f.uc===b.dataset.uc?'':b.dataset.uc;sync();go();});
@@ -356,7 +357,7 @@ function open(id){
  $('#dr-t').textContent=i.title;
  const [route,note]=i.demo;
  $('#dr-b').innerHTML=`<p>${esc(i.summary)}</p>
- <div class="facts"><div><span>Severity</span>${sev(i.sev)}</div><div><span>Likelihood</span>${esc(i.lik)}</div><div><span>Category</span>${esc(i.cat)}</div><div><span>Type</span>${esc(i.type)}</div><div><span>Use cases</span>${i.ucs.join(', ')}</div><div><span>Occurred</span>${i.occurred} (nothing built yet)</div></div>
+ <div class="facts"><div><small>Severity</small>${sev(i.sev)}</div><div><small>Likelihood</small>${esc(i.lik)}</div><div><small>Category</small>${esc(i.cat)}</div><div><small>Type</small>${esc(i.type)}</div><div><small>Use cases</small>${i.ucs.join(', ')}</div><div><small>Occurred</small>${i.occurred} (nothing built yet)</div></div>
  <h3><i>1</i>What happens</h3><p>${line(i.what)}</p>
  <h3><i>2</i>Why</h3>${list(i.why)}
  <h3><i>3</i>Impact</h3>${list(i.impact)}
