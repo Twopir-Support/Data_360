@@ -119,7 +119,7 @@ def a4():
     o.append(table(['Building block', 'How AEF uses it', 'Build type'], [
         ('Agent', 'Five agents, one per use case (AD-13). Each has a name, a role description, a running user and channels.', '[[CFG]]'),
         ('Topic', 'A job the agent can do, with a classification description (when to pick it), scope (what it may do) and instructions (how). 13 topics, TP-01 to TP-13.', '[[CFG]]'),
-        ('Action', 'What a topic calls: Flow, Apex invocable method, prompt template or standard action. 31 actions in total (a7).', '[[CFG]] [[CUS]]'),
+        ('Action', 'What a topic calls: Flow, Apex invocable method, prompt template or standard action. 34 actions in total (a7).', '[[CFG]] [[CUS]]'),
         ('Instructions', 'Natural-language rules per topic plus agent-wide rules (no advice, cite sources, confirm writes). Written out in each a7 tab.', '[[CFG]]'),
         ('Variables / context', 'Record Id from the page, the user, and for AG-02 the messaging session that identifies the advisor.', '[[CFG]] [[TBV]]'),
         ('Agent Script', 'Fixed steps: AG-02 identity verification, hand-off rules, AG-04 approval routing (AD-18).', '[[CFG]] [[TBV]]'),
@@ -368,7 +368,7 @@ def html():
     parts.append(sec('a2', 'a2', 'Architecture decisions', 'Eight new decisions (AD-13 to AD-20) sit on the twelve from the Data 360 set; two wait on AEF (AD-17 autonomy, AD-20 consumption model) and one on discovery (AD-04 gateway).', adr + reused))
     a3 = '''<div class="grid3">
 <div class="card"><h4>1 · Users and channels</h4><p>RMs, managers and operations in the Lightning panel, Slack and mobile; advisors in Partner Gateway chat; service specialists in the console. [[KC]] for the user groups, [[TBV]] for channel availability.</p></div>
-<div class="card"><h4>2 · Five agents</h4><p>AG-01 to AG-05, one purpose each, 13 topics, 31 actions (AD-13). [[REC]]</p></div>
+<div class="card"><h4>2 · Five agents</h4><p>AG-01 to AG-05, one purpose each, 13 topics, 34 actions (AD-13). [[REC]]</p></div>
 <div class="card"><h4>3 · Agentforce platform</h4><p>Atlas reasoning picks topics and actions; the Einstein Trust Layer sits between agents and the model; Agent Script fixes deterministic steps; Testing Center gates release. [[KC]] [[TBV]]</p></div>
 <div class="card"><h4>4 · System of action</h4><p>Flows and two Apex classes do all reads and writes with access re-checked; Knowledge holds program facts; Omni-Channel routes hand-offs. [[CFG]] [[CUS]]</p></div>
 <div class="card"><h4>5 · Data 360 foundation</h4><p>Unified advisor and firm, insights, segments, data graph, DA-01 and the retriever, all from the Data 360 set. No agent queries a source system directly. [[REC]]</p></div>

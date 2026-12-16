@@ -78,8 +78,8 @@ def org():
             + ''.join(o) + '</svg></div>')
 
 HERO = f'''<header class="hero">
-<p class="kick">American Endowment Foundation (AEF) · prepared by Twopir Consulting · builds on the Data 360 Advisor 360 foundation</p>
-<h1>Five Agentforce agents, one advisor truth: AEF's agent team for RMs, advisors, operations, marketing and managers</h1>
+<p class="kick">American Endowment Foundation (AEF) · Agentforce requirements · builds on the Data 360 Advisor 360 foundation</p>
+<h1>Five governed agents on one advisor truth</h1>
 <p class="lede">The Data 360 work gives AEF one trusted picture of every advisor. We recommend AEF now put that picture to work through five purpose-built agents, each with a narrow job, clear guardrails and a person who approves what matters. Start with the RM assistant, then operations, then the advisor-facing agent once the Partner Gateway decision is made. @R@</p>
 <div class="ask">
 <div><b>Decision needed</b>Approve the five agents (UC-A1 to UC-A5), their guardrails and the build order AG-01 → AG-03 → AG-02 → AG-05 → AG-04.</div>
