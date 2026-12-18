@@ -1,0 +1,163 @@
+<section class="mod" id="m9-deliver" data-t="How we deliver AEF Core CRM" data-g="Part B · How we deliver AEF Core CRM" data-n="9">
+<p class="kick">Part B · Module 9 · This is what we follow</p>
+<h1>We deliver nine use cases in a foundation phase and five slices, and every change follows the same pipeline</h1>
+<p class="lead">Phase 0 sets up licences, enablements, the data model and the pipeline. Slices C1 to C5 then each deliver complete use cases end to end, starting with C1: stuck applications visible to RMs (UC-S2) and advisors uploading documents on the Partner Gateway (UC-X1), for Lakeside and Harbor Trust.</p>
+
+<h2>Team and roles</h2>
+<div class="tbl"><table class="stack"><thead><tr><th>Role</th><th>Owns in Core CRM</th><th>Typical stories</th></tr></thead><tbody>
+<tr><td><b>Salesforce Apex/Flow developer</b> (Twopir)</td><td>Data model fields, Flows FL-S01..FL-S05 and FL-V01..FL-V05, Apex AP-02 ApplicationExceptionService, Lightning pages LP-01..LP-07, Omni-Channel (queues, skills, routing configuration), entitlement processes EP-01/EP-02, Pipeline Inspection and forecast settings, PS-01..PS-04</td><td>US-S102, US-S202, US-S301, US-V102, US-V201, US-V202</td></tr>
+<tr><td><b>Experience Cloud / LWC developer</b> (Twopir)</td><td>Partner Gateway site (SP-01..SP-10, audiences, guest settings), LWC-01 gatewayApplicationTracker with AP-01 GatewayApplicationController, AP-03 AdvisorSelfRegistrationHandler, Flows FL-X01..FL-X03, sharing sets SS-01/SS-02, external roles, PS-05/PS-06</td><td>US-X101, US-X102, US-X201, US-X301, US-X302</td></tr>
+<tr><td><b>Developer / reviewer / release owner</b> (Twopir)</td><td>Pull request reviews, Copado promotions and releases, runbooks for category 2 and 3 steps, Knowledge setup and article load, release notes, back-promotion</td><td>US-S203, US-V301, every release</td></tr>
+<tr><td>AEF Salesforce admin / IT</td><td>Production approval, licences (R-20), sandbox refreshes, Email-to-Case mailbox (INT-11), Slack workspace approval, SSO / identity provider (SEC-22)</td><td>Approver</td></tr>
+<tr><td>AEF Head of Sales, AEF RM lead</td><td>UAT of UC-S1..UC-S3: RM Home, advisor and firm pages, Pipeline Inspection, forecast definition (R-26)</td><td>UAT</td></tr>
+<tr><td>AEF Advisor Service lead</td><td>UAT of UC-V1..UC-V3: routing, SLAs (R-23), macros, knowledge; Omni-Channel capacity (R-27)</td><td>UAT</td></tr>
+<tr><td>AEF Compliance</td><td>Knowledge article approval (UCV3-BR-02, R-24), external visibility on the Partner Gateway (SEC-14..SEC-21), Slack post content (UCV2-BR-04)</td><td>UAT for UC-V3, UC-X1..UC-X3</td></tr>
+</tbody></table></div>
+<p><span class="t kc">Known Context</span> No named team was supplied, so roles only. <span class="t rec">Recommendation</span> AEF names one approver per role in Phase 0, including one Compliance reviewer for every release that changes the Partner Gateway or Knowledge.</p>
+
+<h2>Toolchain and environments</h2>
+<div class="flow"><span class="nd">DEV · Apex/Flow developer</span><span class="nd">DEV · Experience Cloud / LWC developer</span><span class="nd">DEV · reviewer</span><span class="ar">→</span><span class="nd">INT</span><span class="ar">→</span><span class="nd">QA · sample data + runbook</span><span class="ar">→</span><span class="nd">UAT · RMs, Advisor Service, friendly advisors</span><span class="ar">→</span><span class="nd">PROD · publish site, smoke test</span></div>
+<p>GitHub (source and reviews) · GitHub Actions (check-only validation, Apex tests, LWC Jest tests, Code Analyzer) · Copado (user stories, promotions, releases) · Salesforce CLI · VS Code with Salesforce Extensions · Experience Builder · Data Loader (runtime data). <span class="t rec">Recommendation</span></p>
+
+<h2>Eight working rules</h2>
+<ol class="steps">
+<li><b>No story, no change.</b> Every Flow, Apex, page, site, routing or entitlement change has a Copado user story linked to a use case and a business rule (for example US-V202 → UCV2-BR-03).</li>
+<li><b>Never build in production.</b> No Flow edits, Experience Builder edits or permission changes directly in PROD. Emergency fixes use a <code>hotfix/</code> branch and are back-promoted.</li>
+<li><b>One branch per story.</b> Named <code>feature/US-nnnn-short-name</code>; commits start with the story ID.</li>
+<li><b>Four eyes.</b> Every pull request has one reviewer who did not write it. Changes to sharing sets, guest user access, external profiles or permission sets also need the AEF admin's review.</li>
+<li><b>Tests with every class and component.</b> Apex ships with tests at 90% per class (75% org minimum); AP-01 and AP-02 tests run as a Gateway Advisor user and assert that another advisor's applications are not returned (UCX1-BR-01). LWC-01 ships with Jest tests.</li>
+<li><b>Runbook for the rest.</b> Site publish, enablements, Email-to-Case addresses, business hours, Slack connections and runtime data get numbered post-deployment steps in <code>docs/runbooks/</code>.</li>
+<li><b>No real advisor or donor data outside production.</b> Sandboxes use the synthetic canon (Sarah Chen, Lakeside, DAP-2026-04471); full-copy UAT data is masked. <span class="t tbv">To Be Validated</span> AEF data policy.</li>
+<li><b>Back-promote and compare.</b> After each release, lower orgs are brought in line and a weekly org compare of QA and UAT against Git catches drift.</li>
+</ol>
+<p><span class="t pr">Proposed Requirement</span> AEF adopts these eight rules in the Phase 0 working agreement.</p>
+
+<h2 id="uc-pipeline">Every use case through the pipeline</h2>
+<div class="cloudf" data-scope="ucrows"></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Use case</th><th>Metadata in Git</th><th>Extra steps after deploy</th><th>Tested in</th></tr></thead><tbody id="ucrows">
+<tr data-cloud="Sales"><td><span class="cl Sales">Sales</span> <b>UC-S1</b> Advisor &amp; firm relationship management</td><td>LP-01 AEF_Advisor_Record_Page, LP-02 AEF_Firm_Record_Page (Dynamic Forms, Dynamic Actions), Contact and Account Contact Relationship fields, FL-S03 Advisor – Firm Change Handler, PS-01</td><td>Enable Contacts to Multiple Accounts in Account Settings (not Metadata API); load sample Account Contact Relationships with Data Loader; hide the priority section until Data 360 is live (UCS1-BR-04)</td><td>QA: firm move for an advisor, both RMs notified. UAT: AEF RM lead with Tom Reyes's and Ana Patel's sample books</td></tr>
+<tr data-cloud="Sales"><td><span class="cl Sales">Sales</span> <b>UC-S2</b> Opportunity-to-application pipeline and stuck-application recovery</td><td>Donor Application fields (Stuck Status, Last Gateway Activity, Gateway Step…), FL-S01, FL-S02 Donor Application – Daily Stuck Check, FL-S04 Opportunity – Closed Won Gate, LP-03, LP-04, LP-05 AEF_RM_Home, RPT-S02</td><td>Check FL-S02's schedule (daily 06:00 ET) and running user in each org; seed 23 sample stuck applications (9 at Harbor Trust)</td><td>QA: DAP-2026-04471 flagged Stuck after 2 idle days, one task only (UCS2-BR-02); Closed Won blocked. UAT: RMs</td></tr>
+<tr data-cloud="Sales"><td><span class="cl Sales">Sales</span> <b>UC-S3</b> Pipeline inspection, forecasting and sales leadership</td><td>LP-06 AEF_Sales_Leadership_Home, RPT-S01, RPT-S03, DB-S01, FL-S05 Weekly Pipeline Digest to Slack, PS-02, forecast type settings (TBV)</td><td>Enable Pipeline Inspection and Opportunity historical trending; set forecast hierarchy and quotas (runtime data); connect the Slack workspace and set the #aef-sales-leadership channel ID</td><td>QA: Q4 forecast Commit $6.0M, Best Case $2.1M from sample o1–o7. UAT: AEF Head of Sales</td></tr>
+<tr data-cloud="Service"><td><span class="cl Service">Service</span> <b>UC-V1</b> Advisor service request intake and Omni-Channel routing</td><td>Case record types Advisor Service and Application Exception, Request Type, APP-02 AEF Service Console, LP-07 AEF_Case_Console_Page, queues, skills, service channel, routing configuration, presence statuses and configuration, FL-V01 Case – Omni-Channel Routing, FL-V02 Case – Assign Entitlement, PS-03</td><td>Enable Enhanced Omni-Channel and skills-based routing; Email-to-Case routing address per org; assign skills to service resources (records); add Command Center for Service to the console</td><td>QA: Case 00031207 routed by the Investment Policy skill within 30 minutes. UAT: AEF Advisor Service lead</td></tr>
+<tr data-cloud="Service"><td><span class="cl Service">Service</span> <b>UC-V2</b> Application exception management with entitlements and milestones</td><td>AP-02 ApplicationExceptionService + test, EP-02 Application Exception entitlement process, milestone types, FL-V05 Milestone – Warning and Violation Actions, FL-V04 Case – Post Swarm Request to Slack, quick action</td><td>Business hours AEF Business Hours (ET); entitlement records per firm Account (runtime data); activate the entitlement process version; Slack #aef-app-ops channel ID; switch on FL-S02's AP-02 call</td><td>QA: 9 Harbor Trust exceptions roll up to parent 00031215; no duplicates on re-run. UAT: Advisor Service lead, Ana Patel's RM team</td></tr>
+<tr data-cloud="Service"><td><span class="cl Service">Service</span> <b>UC-V3</b> Knowledge-guided resolution and service insights</td><td>Knowledge record type Advisor FAQ, data category groups, FL-V03 Resolve Document Issue, Actions &amp; Recommendations on LP-07, macros MAC-01/MAC-02, quick text QT-01, DB-V01, PS-04</td><td>Enable Lightning Knowledge (cannot be turned off); set channels; load articles KA-01..KA-04 (runtime data) after Compliance approval; share macros with reps</td><td>QA: Lena Park attaches KA-01 and closes with a resolution reason (UCV3-BR-03). UAT: Advisor Service, Compliance</td></tr>
+<tr data-cloud="Experience"><td><span class="cl Experience">Experience</span> <b>UC-X1</b> Advisor application tracking and document upload on Partner Gateway</td><td>LWC-01 gatewayApplicationTracker, AP-01 GatewayApplicationController + test, FL-X01 Gateway – Upload Application Document, SP-02 My Applications, SP-03 Application Detail (ExperienceBundle), SS-01, PS-05</td><td>Publish the site; check file upload settings and allowed types (UCX1-BR-02); create test Gateway Advisor users (Sarah Chen sample)</td><td>QA: Sarah Chen sees only her applications; another advisor sees none of hers. UAT: two friendly advisors (Assumption)</td></tr>
+<tr data-cloud="Experience"><td><span class="cl Experience">Experience</span> <b>UC-X2</b> Advisor help center and case self-service</td><td>SP-04 Help Center, SP-05 Article, SP-06 Contact AEF with FL-X02 Gateway – Contact AEF, SP-07 My Cases, case page layouts hiding internal fields (SEC-21)</td><td>Publish the site; map data categories to topics; Partner channel only for approved articles (SEC-19); Knowledge enabled first</td><td>QA: search "investment policy", submit Contact AEF, case 00031207 visible under My Cases, internal comments hidden. UAT: friendly advisors, Compliance</td></tr>
+<tr data-cloud="Experience"><td><span class="cl Experience">Experience</span> <b>UC-X3</b> Firm workspace and delegated advisor administration</td><td>SP-08 Firm Workspace, SP-09 Manage Advisors, SP-10 Request Access, AP-03 AdvisorSelfRegistrationHandler + test, FL-X03 Gateway – Access Request Review, SS-02, audience Firm Admins, PS-06, RPT-X01</td><td>Delegated External User Administration on the Gateway Firm Admin profile; external roles per firm; guest user locked down (SEC-16); self-registration settings; publish</td><td>QA: Mark Hollis approves Aisha Khan; sees Lakeside only, never Harbor Trust. UAT: one firm admin (Assumption)</td></tr>
+</tbody></table></div>
+
+<h2 id="release-plan">Release plan by slices</h2>
+<div class="cloudf" data-scope="relrows"></div>
+<div class="tbl"><table class="stack"><thead><tr><th>Release</th><th>Scope</th><th>Gate to start</th></tr></thead><tbody id="relrows">
+<tr data-cloud="Shared Sales Service Experience"><td><span class="cl Shared">Shared</span> <b>Phase 0</b> · Foundation</td><td>Licences (R-20), gateway platform decision (AD-21), data model fields, permission sets, Enhanced Omni-Channel, Entitlement Management and Lightning Knowledge enablement, Partner Gateway site creation, repository, pipeline and Copado set-up; baseline retrieve of AEF's existing metadata</td><td>AD-21 and AD-22 decided; sandbox licences confirmed</td></tr>
+<tr data-cloud="Sales Experience"><td><span class="cl Sales">Sales</span><span class="cl Experience">Experience</span> <b>Slice C1</b> · thin first slice</td><td>UC-S2 + UC-X1: stuck applications visible to RMs; advisors upload documents. Lakeside and Harbor Trust only</td><td>Site exists in every org; SS-01 reviewed by AEF admin</td></tr>
+<tr data-cloud="Service Experience"><td><span class="cl Service">Service</span><span class="cl Experience">Experience</span> <b>Slice C2</b></td><td>UC-V1 + UC-V3 + UC-X2: cases, routing, knowledge, help center</td><td>Email-to-Case mailbox (INT-11) and business hours agreed (R-23); first articles approved by Compliance (R-24)</td></tr>
+<tr data-cloud="Service"><td><span class="cl Service">Service</span> <b>Slice C3</b></td><td>UC-V2: exceptions, entitlements, Slack swarm</td><td>SLA targets agreed (UCV2-BR-03); Slack workspace connected</td></tr>
+<tr data-cloud="Sales"><td><span class="cl Sales">Sales</span> <b>Slice C4</b></td><td>UC-S1 + UC-S3: relationships, forecasting</td><td>Forecast definition agreed with the Head of Sales (R-26); historical trending on</td></tr>
+<tr data-cloud="Experience"><td><span class="cl Experience">Experience</span> <b>Slice C5</b></td><td>UC-X3: firm workspace, delegated admin, self-registration</td><td>External role model and firm admin policy agreed (SEC-15, SEC-17)</td></tr>
+</tbody></table></div>
+<p><span class="t rec">Recommendation</span> The order follows the architecture's build slices. FL-S02 ships in C1 with the stuck and stalled flags and RM tasks; its AP-02 call that opens exception cases is switched on in C3. Durations are set after Phase 0 discovery. <span class="t tbv">To Be Validated</span></p>
+
+<h2 id="components">Component handling: four categories</h2>
+<p>Core CRM is more than deployable metadata. We sort every component into one of four categories; the filter shows the items for one cloud.</p>
+<div class="cloudf" data-scope="catwrap"></div>
+<div class="cols" id="catwrap">
+<div class="panel cat"><h3 style="margin-top:0">1 · Metadata</h3><p>Deploys through Git, GitHub Actions and Copado.</p><ul>
+<li data-cloud="Sales"><span class="cl Sales">Sales</span>Flows FL-S01..FL-S05; Lightning pages LP-01..LP-06; Opportunity Path; reports RPT-S01..S03 and DB-S01; PS-01, PS-02</li>
+<li data-cloud="Service"><span class="cl Service">Service</span>Flows FL-V01..FL-V05; AP-02 + test; LP-07 and APP-02; Case record types; queues, skills, service channel, routing configuration, presence statuses and configuration; macros, quick text; DB-V01; PS-03, PS-04</li>
+<li data-cloud="Service"><span class="cl Service">Service</span>Entitlement processes EP-01, EP-02 and milestone types <span class="t tbv">To Be Validated</span> (type names; versioning behaviour on deploy)</li>
+<li data-cloud="Experience"><span class="cl Experience">Experience</span>LWC-01 + Jest tests; AP-01, AP-03 + tests; Flows FL-X01..FL-X03; site pages SP-01..SP-10 as ExperienceBundle; Network and CustomSite; audiences; PS-05, PS-06</li>
+<li data-cloud="Experience"><span class="cl Experience">Experience</span>Sharing sets SS-01, SS-02 and external profiles Gateway Advisor, Gateway Firm Admin <span class="t tbv">To Be Validated</span> (sharing set and profile deploy behaviour)</li>
+<li data-cloud="Shared"><span class="cl Shared">Shared</span>Custom fields on Account, Contact, Opportunity, Case and Donor Application; PSG-01, PSG-02; list views; validation rules</li>
+</ul></div>
+<div class="panel cat"><h3 style="margin-top:0">2 · Configuration that needs extra steps</h3><ul>
+<li data-cloud="Experience"><span class="cl Experience">Experience</span><b>Publish the Partner Gateway site</b> after every ExperienceBundle deploy; deployed pages are not live until published. <span class="t tbv">To Be Validated</span> ExperienceBundle Metadata API setting and the CLI publish command.</li>
+<li data-cloud="Experience"><span class="cl Experience">Experience</span><b>Guest user settings.</b> Secure guest user record access is always on; guest OWD Private; only Login, Request Access and public pages (SEC-16). Checked by runbook, never widened (<a href="https://help.salesforce.com/s/articleView?id=platform.networks_secure_community.htm&amp;type=5">secure guest access</a>). <span class="t kc">Known Context</span></li>
+<li data-cloud="Experience"><span class="cl Experience">Experience</span><b>Delegated External User Administration</b> profile permission and Delegated External User Profiles list on the Gateway Firm Admin profile (<a href="https://help.salesforce.com/s/articleView?id=networks_DPUA.htm&amp;language=en_US&amp;type=5">delegated admin</a>). <span class="t kc">Known Context</span></li>
+<li data-cloud="Sales"><span class="cl Sales">Sales</span><b>Contacts to Multiple Accounts</b> is turned on in Account Settings, not through the Metadata API; turning it off deletes indirect relationships (<a href="https://help.salesforce.com/s/articleView?id=sales.shared_contacts_overview.htm&amp;language=en_US&amp;type=5">Contacts to Multiple Accounts</a>). <span class="t kc">Known Context</span></li>
+<li data-cloud="Service"><span class="cl Service">Service</span><b>Email-to-Case</b> (On-Demand) and <b>Lightning Knowledge</b> cannot be turned off once enabled; set the Default Case Owner and Automated Case User first (<a href="https://help.salesforce.com/s/articleView?id=service.setting_up_email-to-case.htm&amp;language=en_US&amp;type=5">Email-to-Case</a>, <a href="https://help.salesforce.com/s/articleView?id=service.knowledge_whatis.htm&amp;language=en_US&amp;type=5">Lightning Knowledge</a>). <span class="t kc">Known Context</span> Enable in each sandbox before the first Service deploy.</li>
+<li data-cloud="Service"><span class="cl Service">Service</span><b>Enhanced Omni-Channel</b> and "Enable Skills-Based and Direct-to-Agent Routing"; standard Omni-Channel retires Summer '26 (<a href="https://help.salesforce.com/s/articleView?id=service.omnichannel_std_vs_enhanced.htm&amp;language=en_US&amp;type=5">standard vs enhanced</a>). <span class="t kc">Known Context</span></li>
+<li data-cloud="Service"><span class="cl Service">Service</span><b>Entitlement process versioning.</b> Milestones can't be added or removed after a process is activated; a change means a new version, activated by runbook (<a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=service.entitlements_milestones_parent.htm&amp;type=5">entitlements and milestones</a>). <span class="t kc">Known Context</span> Which version existing cases follow after the switch: <span class="t tbv">To Be Validated</span></li>
+<li data-cloud="Sales"><span class="cl Sales">Sales</span><b>Pipeline Inspection</b> must be turned on and needs historical trending on Opportunity (<a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sales.pipeline_inspection_metrics_and_fields.htm&amp;type=5">Pipeline Inspection</a>). <span class="t kc">Known Context</span></li>
+<li data-cloud="Sales"><span class="cl Sales">Sales</span><b>Forecast settings</b>: forecast type on Opportunity Amount, forecast hierarchy, forecast category mapping (UCS3-BR-02) (<a href="https://help.salesforce.com/apex/HTViewHelpDoc?id=forecasts3_forecast_types_overview.htm&amp;language=en_us">forecast types</a>). <span class="t tbv">To Be Validated</span> Which parts deploy as settings metadata and which are set by hand.</li>
+<li data-cloud="Sales Service"><span class="cl Sales">Sales</span><span class="cl Service">Service</span><b>Slack workspace connection</b> for the Send Slack Message action used by FL-S05 and FL-V04: Salesforce for Slack integrations enabled and a connected Slack app and workspace (<a href="https://help.salesforce.com/s/articleView?id=platform.flow_ref_elements_actions_slack_send_message.htm&amp;language=en_US&amp;type=5">Send Slack Message</a>). <span class="t kc">Known Context</span></li>
+</ul></div>
+<div class="panel cat"><h3 style="margin-top:0">3 · Environment-specific configuration</h3><ul>
+<li data-cloud="Service"><span class="cl Service">Service</span>Email-to-Case routing address (<code>advisorservice@aef.example</code> placeholder) and the per-org Salesforce email service address; mailbox forwarding (INT-11) <span class="t tbv">To Be Validated</span></li>
+<li data-cloud="Experience"><span class="cl Experience">Experience</span>Site URL and domain per org; login and SSO settings (SEC-22, identity provider unknown) <span class="t tbv">To Be Validated</span></li>
+<li data-cloud="Service"><span class="cl Service">Service</span>Business hours AEF Business Hours (ET), Mon–Fri 08:30–17:30 ET <span class="t tbv">To Be Validated</span> (hours and whether they deploy as settings or are created by runbook)</li>
+<li data-cloud="Sales Service"><span class="cl Sales">Sales</span><span class="cl Service">Service</span>Slack channel IDs for #aef-sales-leadership (FL-S05) and #aef-app-ops (FL-V04); test channels in sandboxes</li>
+<li data-cloud="Shared"><span class="cl Shared">Shared</span>Named credentials and external credentials (if Path B of AD-21 or INT-14 needs them); integration users per org</li>
+</ul><p><span class="t rec">Recommendation</span> Stored as Copado environment variables or set by runbook; never hard-coded in Flows or Apex.</p></div>
+<div class="panel cat"><h3 style="margin-top:0">4 · Runtime data</h3><ul>
+<li data-cloud="Service"><span class="cl Service">Service</span>Knowledge articles KA-01..KA-04 and later edits (loaded after Compliance approval; never deployed as metadata)</li>
+<li data-cloud="Service"><span class="cl Service">Service</span>Entitlement records (Advisor Service – Standard, Application Exception) per firm Account</li>
+<li data-cloud="Service"><span class="cl Service">Service</span>Service resources and their skill assignments, queue membership <span class="t tbv">To Be Validated</span> (which parts are records and which deploy with the queue)</li>
+<li data-cloud="Experience"><span class="cl Experience">Experience</span>Test external users: Sarah Chen (Gateway Advisor), Mark Hollis (Gateway Firm Admin), Aisha Khan (Pending approval); external role per firm</li>
+<li data-cloud="Sales"><span class="cl Sales">Sales</span>Sample firms and advisors, opportunities o1–o7, applications a1–a4 plus the 23 stuck totals; Account Contact Relationships (import with Data Loader, not the Data Import Wizard); forecast quotas</li>
+<li data-cloud="Shared"><span class="cl Shared">Shared</span>Production advisor, firm, application, fund and case records: never copied down unmasked</li>
+</ul></div>
+</div>
+<p><span class="t rec">Recommendation</span> Each release's runbook lists every category 2, 3 and 4 step with an owner, the org and a check.</p>
+
+<h2>The 19-stage lifecycle of a Core CRM story</h2>
+<ol class="steps" id="life"></ol>
+
+<h2>Definition of Done</h2>
+<ul class="check" id="dod"></ul>
+<p><span class="t pr">Proposed Requirement</span> A story is Done only when every line is true.</p>
+</section>
+
+<section class="mod" id="m10-team" data-t="Team in action" data-g="Part B · How we deliver AEF Core CRM" data-n="10">
+<p class="kick">Part B · Module 10</p>
+<h1>One sprint of Slice C2: three developers, one conflict on the case console page and one failed deployment</h1>
+<p class="ex">A Slice C2 sprint (UC-V1, UC-V3, UC-X2). Days, PR numbers and stories are illustrative.</p>
+<h2>11-day sprint timeline</h2>
+<div class="scroll"><div class="tl" id="tl"></div></div>
+
+<h2>Branch graph for the sprint</h2>
+<div class="svgwrap"><svg viewBox="0 0 720 240" role="img" aria-label="Sprint branch graph: three feature branches merge into int, with a conflict on day 6, promotion to qa on day 8">
+<g stroke-width="4" fill="none">
+<line x1="20" y1="120" x2="700" y2="120" stroke="var(--ink)"/>
+<line x1="20" y1="205" x2="700" y2="205" stroke="var(--mut)"/>
+<path d="M60 120 C90 120 90 40 130 40 L280 40 C320 40 320 120 350 120" stroke="var(--acc)"/>
+<path d="M90 120 C120 120 120 80 160 80 L400 80 C440 80 440 120 470 120" stroke="var(--blu)"/>
+<path d="M200 120 C230 120 230 165 260 165 L330 165 C360 165 360 120 390 120" stroke="var(--ok)"/>
+<path d="M520 120 C550 120 550 205 580 205" stroke="var(--ink)" stroke-dasharray="6 4"/>
+</g>
+<g fill="var(--pan)" stroke="var(--ink)" stroke-width="3"><circle cx="350" cy="120" r="9"/><circle cx="390" cy="120" r="9"/><circle cx="470" cy="120" r="11" stroke="var(--bad)"/><circle cx="580" cy="205" r="9"/></g>
+<g font-size="12.5" font-weight="700"><text x="135" y="30" fill="var(--acc)">US-V101 case record types + Donor Application on case page</text><text x="165" y="72" fill="var(--blu)">US-V302 Actions &amp; Recommendations + FL-V03</text><text x="230" y="185" fill="var(--ok)">US-X201 Help Center + Contact AEF</text>
+<text x="20" y="140" fill="var(--ink)">int</text><text x="20" y="228" fill="var(--mut)">qa</text><text x="440" y="150" fill="var(--bad)">conflict on day 6</text><text x="590" y="228" fill="var(--mut)">promoted day 8</text></g>
+</svg></div>
+
+<h2>Merge conflict walkthrough: two developers edit AEF_Case_Console_Page</h2>
+<p>On day 6, two stories both changed the right-hand region of LP-07 <code>AEF_Case_Console_Page</code>. US-V101 (Apex/Flow developer) added the Donor Application related-record component so Lena Park sees DAP-2026-04471 beside Case 00031207. US-V302 (reviewer, pairing on Service) added the Actions &amp; Recommendations component that offers FL-V03 Resolve Document Issue and MAC-01. Both inserted a component at the same position in the same region of the FlexiPage XML, so the pull request shows a conflict.</p>
+<div class="filters"><button class="btn" id="cfBtn" aria-pressed="false">Show resolved version</button></div>
+<div class="diff" id="cfView" aria-live="polite"></div>
+<ol class="steps">
+<li>The reviewer pulls <code>int</code> into the US-V302 branch locally.</li>
+<li>They keep both components, Donor Application first and Actions &amp; Recommendations second, give each a unique identifier and remove the conflict markers.</li>
+<li>They deploy the branch to their DEV sandbox, open Case 00031207 in the AEF Service Console and check that both components render and FL-V03 launches.</li>
+<li>The AEF Advisor Service lead confirms the component order in the PR (a screenshot is attached).</li>
+<li>The rule we learn: Lightning pages are shared files. Announce page edits in the stand-up, and keep one story per page per sprint where possible.</li>
+</ol>
+<p><span class="t tbv">To Be Validated</span> The XML is a simplified shape; real FlexiPage component names and properties come from the retrieved file.</p>
+
+<h2>Failed deployment walkthrough</h2>
+<p>Day 9: promoting the Slice C2 release candidate from QA to UAT fails.</p>
+<ol class="steps" id="fail"></ol>
+<p><span class="t rec">Recommendation</span> Find these failures in INT and QA, never first in production. That is why every pull request runs the check-only validation, and why each org has an enablement checklist.</p>
+</section>
+
+<section class="mod" id="m11-workspace" data-t="Copado-style workspace" data-g="Part B · How we deliver AEF Core CRM" data-n="11">
+<p class="kick">Part B · Module 11</p>
+<h1>Practise releasing a Core CRM story in a Copado-style workspace</h1>
+<p class="lead">This is a simulation for learning the steps. It is not Copado and connects to no org. Commit a story, promote it, run the nine-stage pipeline to see success or failure, then release it.</p>
+<div class="cloudf" data-scope="wsBody"></div>
+<div class="ws">
+<div class="wsh"><div><b>Copado-style · simulation</b> <small>Example records for AEF Core CRM, not live data</small></div><button class="btn sm" id="wsReset">Reset</button></div>
+<div class="tabs" role="tablist" id="wsTabs" aria-label="Workspace tabs"></div>
+<div class="body" id="wsBody" role="tabpanel" tabindex="0"></div>
+</div>
+<p class="ex">User stories use the foundation IDs (US-S101.., US-V101.., US-X101..). Owners are roles, not people. The cloud filter applies to User Stories, Commit Changes and Promotions.</p>
+</section>

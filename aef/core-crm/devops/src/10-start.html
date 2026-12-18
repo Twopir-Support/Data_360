@@ -1,0 +1,80 @@
+<section class="mod" id="start" data-t="Start here" data-g="Start" data-n="">
+<div class="hero">
+<div>
+<p class="kick">AEF Core CRM · Sales, Service and Experience Cloud · Delivery guide · v1.0 · 18 Dec 2026</p>
+<h1>How every AEF Core CRM change travels safely from a developer's sandbox to production</h1>
+<p class="lead">Nine use cases (UC-S1..UC-S3 in Sales Cloud, UC-V1..UC-V3 in Service Cloud, UC-X1..UC-X3 on the Partner Gateway Experience Cloud site) are built from Flows, three Apex classes, one LWC, Lightning pages, Omni-Channel routing, entitlement processes, site pages, sharing sets and permission sets. Every one of them moves through one pipeline: DEV → INT → QA → UAT → PROD. It is tracked in Git, reviewed in GitHub, checked by GitHub Actions and promoted with Copado.</p>
+<p><span class="t rec">Recommendation</span> AEF approves this pipeline, the three delivery roles, the eight working rules and the slice plan (C1–C5) in Phase 0, before Slice C1 starts.</p>
+</div>
+<svg viewBox="0 0 420 300" role="img" aria-label="Pipeline diagram: three developer sandboxes merge into INT, then QA, UAT and production, with GitHub and Copado alongside">
+<rect x="0" y="0" width="420" height="300" rx="10" fill="var(--pan2)"/>
+<g font-size="13" font-weight="700">
+<rect x="18" y="26" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="48" text-anchor="middle" fill="var(--ink)">DEV · Flow</text>
+<rect x="18" y="72" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="94" text-anchor="middle" fill="var(--ink)">DEV · Site</text>
+<rect x="18" y="118" width="88" height="34" rx="5" fill="var(--pan)" stroke="var(--ink)" stroke-width="1.5"/><text x="62" y="140" text-anchor="middle" fill="var(--ink)">DEV · Review</text>
+<path d="M106 43 C140 43 140 89 160 89 M106 89 L160 89 M106 135 C140 135 140 89 160 89" fill="none" stroke="var(--acc)" stroke-width="3"/>
+<rect x="160" y="72" width="60" height="34" rx="5" fill="var(--ink)"/><text x="190" y="94" text-anchor="middle" fill="var(--bg)">INT</text>
+<path d="M220 89 L246 89" stroke="var(--acc)" stroke-width="3"/>
+<rect x="246" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="272" y="94" text-anchor="middle" fill="var(--bg)">QA</text><text x="272" y="124" text-anchor="middle" font-size="11" fill="var(--acc)">runbook</text>
+<path d="M298 89 L318 89" stroke="var(--acc)" stroke-width="3"/>
+<rect x="318" y="72" width="52" height="34" rx="5" fill="var(--ink)"/><text x="344" y="94" text-anchor="middle" fill="var(--bg)">UAT</text>
+<path d="M344 106 L344 140" stroke="var(--acc)" stroke-width="3"/>
+<rect x="300" y="140" width="96" height="40" rx="6" fill="var(--acc)"/><text x="348" y="165" text-anchor="middle" fill="#fff">PROD</text>
+</g>
+<g font-size="12">
+<rect x="18" y="200" width="384" height="34" rx="5" fill="none" stroke="var(--mut)" stroke-dasharray="4 3"/>
+<text x="30" y="221" fill="var(--ink)"><tspan font-weight="700">GitHub</tspan> · branches, pull requests, reviews, Actions checks</text>
+<rect x="18" y="244" width="384" height="34" rx="5" fill="none" stroke="var(--acc)" stroke-dasharray="4 3"/>
+<text x="30" y="265" fill="var(--ink)"><tspan font-weight="700">Copado</tspan> · user stories, promotions, quality gates, releases</text>
+</g>
+</svg>
+</div>
+
+<h2>Document information</h2>
+<div class="doci">
+<div>Status</div><div><b>Reference design, not a production implementation.</b> Names, IDs and figures follow the AEF Core CRM foundation; nothing here describes AEF's live org.</div>
+<div>Version</div><div>1.0 · 18 Dec 2026 · Twopir Consulting</div>
+<div>Modes</div><div>Client-specific + Feature-specific (Sales, Service, Experience Cloud) + Industry playbook (Financial Services) for gaps, building on the Data 360 and Agentforce foundations.</div>
+<div>Audience</div><div>Mixed: AEF business leaders (Parts A and B overviews) and the technical team (all modules).</div>
+<div>Cloud filter</div><div>Modules 9, 11 and 13 list content per use case, component or challenge. Use the <b>All / Sales / Service / Experience / Shared</b> filter there; the choice applies on every module.</div>
+</div>
+
+<h2>Read the labels first</h2>
+<p>Every substantive statement carries exactly one label.</p>
+<div class="legend">
+<span><i class="t kc">Known Context</i>stated by AEF, its brief, aefonline.org or official Salesforce / Copado documentation</span>
+<span><i class="t as">Assumption</i>unconfirmed, including industry-typical practice</span>
+<span><i class="t pr">Proposed Requirement</i>what we recommend AEF require</span>
+<span><i class="t tbv">To Be Validated</i>confirm before relying on it</span>
+<span><i class="t rec">Recommendation</i>Twopir's judgement</span>
+</div>
+<p class="ex">Sample people, firms, applications and cases (Tom Reyes, Sarah Chen, Lakeside Wealth Partners, DAP-2026-04471, Case 00031207) are the fictional demo canon shared with the Data 360 and Agentforce sets.</p>
+<p>Cloud tags: <span class="cl Sales">Sales</span><span class="cl Service">Service</span><span class="cl Experience">Experience</span><span class="cl Shared">Shared</span> (data model, security, integrations, pipeline).</p>
+
+<h2>What we found in the repository</h2>
+<div class="panel">
+<p><span class="t kc">Known Context</span> The <code>twopir-support/data_360</code> repository (branch checked 18 Dec 2026) has <b>no Salesforce DX project</b>: no <code>sfdx-project.json</code>, no <code>force-app/</code> folder. It has <b>no Copado configuration</b> and no GitHub Actions workflow. It holds a Data 360 study guide (<code>guide/</code>) and the AEF deliverables (<code>aef/</code>, including this set under <code>aef/core-crm/</code>).</p>
+<p><span class="t rec">Recommendation</span> Create a separate AEF delivery repository (example name <code>aef-salesforce</code>) in Phase 0 with the structure in <a href="#m4-github">Module 4</a>. Keep documents and Salesforce source apart. The same repository later holds the Data 360 and Agentforce metadata from the earlier sets, so all three sets share one pipeline.</p>
+<p><span class="t kc">Known Context</span> AEF already runs Sales Cloud with Prospecting/Opportunity pipelines, dashboards, Flow and Apex automation (client brief). <span class="t tbv">To Be Validated</span> Does that existing metadata live in a repository today, and was it built directly in production? Does AEF already use a DevOps tool (Copado, DevOps Center, Azure DevOps, Gearset) or have a sandbox strategy? If it does, we adapt this guide to that setup, and the first story is to retrieve the existing org metadata into Git as the baseline.</p>
+</div>
+
+<h2>Find your answer</h2>
+<p>Pick a question to open the module that answers it.</p>
+<div class="faq" id="faq"></div>
+
+<h2>Modules</h2>
+<p><b>Part A</b> teaches DevOps from the basics, with AEF Core CRM examples. <b>Part B</b> is the AEF Core CRM delivery blueprint: this is what we follow. <b>Part C</b> is reference.</p>
+<div class="cards" id="modcards"></div>
+
+<h2>Related documents</h2>
+<div class="rel">
+<a href="https://claude.ai/artifact/3xot3QfL6fDCAH1d1gddtp">A · Core CRM Requirements (BRD)</a>
+<a href="https://claude.ai/artifact/Xg72ujvadbXcFMFYuHFzqq">B · Core CRM Solution Architecture</a>
+<a href="https://claude.ai/artifact/9JxU9dNTNQv9ncwk9bFmWD">C · Core CRM Demo</a>
+<a href="https://claude.ai/artifact/Wn61aEn9xDieFRusvhohC7">C · Demo learning and presentation guide</a>
+<a href="https://claude.ai/artifact/21rnsyazaRfHeUDEaMKvJn">D · Core CRM Potential Issues</a>
+<a href="https://claude.ai/artifact/6m3eBSWL1XY5pSXSE63vey">E · Core CRM DevOps &amp; Copado (this page)</a>
+</div>
+<p>Foundation, the Data 360 Advisor 360 set: <a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">BRD</a> · <a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">Architecture</a> · <a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">Demo</a></p>
+<p>Foundation, the Agentforce set: <a href="https://claude.ai/artifact/3Jww41CEBuN5SNf4DgnAFk">BRD</a> · <a href="https://claude.ai/artifact/Xfcj1uWhwbFTfXPV2Ab25B">Architecture</a> · <a href="https://claude.ai/artifact/9iL2UYPFcJH4tJLbaRVDnn">Demo</a> · <a href="https://claude.ai/artifact/Wh3vrraChTc9tQsxWoBLvV">Issues</a> · <a href="https://claude.ai/artifact/XCN94vqpweyvw96s1a7hvW">DevOps &amp; Copado</a></p>
+</section>

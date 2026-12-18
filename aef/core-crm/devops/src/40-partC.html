@@ -1,0 +1,67 @@
+<section class="mod" id="m12-glossary" data-t="Glossary" data-g="Part C · Reference" data-n="12">
+<p class="kick">Part C · Module 12</p>
+<h1>Glossary: the words we use, in plain language</h1>
+<label for="glq" class="kick" style="display:block">Search terms</label>
+<input id="glq" class="search" type="search" placeholder="Type a word, for example sharing set" autocomplete="off">
+<p id="glc" class="lead" aria-live="polite"></p>
+<dl class="gl" id="gl"></dl>
+</section>
+
+<section class="mod" id="m13-challenges" data-t="12 challenges" data-g="Part C · Reference" data-n="13">
+<p class="kick">Part C · Module 13</p>
+<h1>Twelve delivery challenges we expect, and how we handle each</h1>
+<p><span class="t as">Assumption</span> These are common in Sales, Service and Experience Cloud programmes of this shape. The AEF-specific implementation issues (PI-C01..PI-C18) are in <a href="https://claude.ai/artifact/21rnsyazaRfHeUDEaMKvJn">D · Core CRM Potential Issues</a>.</p>
+<div class="cloudf" data-scope="chal"></div>
+<div id="chal"></div>
+</section>
+
+<section class="mod" id="m14-roadmap" data-t="Learning roadmap" data-g="Part C · Reference" data-n="14">
+<p class="kick">Part C · Module 14</p>
+<h1>Six levels from first commit to Core CRM release owner</h1>
+<p class="lead">Tick each checkpoint as you complete it. Your ticks are saved in this browser only.</p>
+<div class="panel"><b id="rmTotal"></b><div class="prog"><i id="rmBar" style="width:0"></i></div><button class="btn sm" id="rmClear">Clear my ticks</button></div>
+<div id="rm"></div>
+</section>
+
+<section class="mod" id="m15-about" data-t="About" data-g="Part C · Reference" data-n="15">
+<p class="kick">Part C · Module 15</p>
+<h1>About this guide</h1>
+<dl class="gl">
+<dt>Title</dt><dd>AEF Core CRM – Salesforce DevOps &amp; Copado Implementation</dd>
+<dt>Status</dt><dd><b>Reference design, not a production implementation.</b></dd>
+<dt>Version</dt><dd>1.0 · 18 Dec 2026 · prepared by Twopir Consulting</dd>
+<dt>Client</dt><dd>American Endowment Foundation (AEF), aefonline.org: donor-advised fund sponsor working through financial advisors. In Salesforce today Accounts are advisor firms and Contacts are advisors <span class="t kc">Known Context</span> (client brief, 18 Dec 2026).</dd>
+<dt>Modes</dt><dd>Client-specific (brief and aefonline.org) · Feature-specific (Sales Cloud, Service Cloud, Experience Cloud) · Industry playbook (Financial Services) for gaps, labelled Assumption · builds on the Data 360 Advisor 360 and Agentforce foundations; Data 360, Agentforce and Slack appear only where they support a use case.</dd>
+<dt>Inputs</dt><dd>Client brief (16 and 18 Dec 2026); the shared AEF foundation, the Agentforce foundation and the Core CRM foundation (use cases UC-S1..UC-X3, components, IDs, slices); official Salesforce and Copado pages checked 18 Dec 2026; repository inspection (no SFDX project, no Copado set-up found).</dd>
+<dt>Default tools</dt><dd>GitHub, GitHub Actions, Copado. If AEF uses DevOps Center, Azure DevOps or another tool, Part A stays valid and Part B is adapted. <span class="t rec">Recommendation</span></dd>
+<dt>Team</dt><dd>Roles only: Salesforce Apex/Flow developer, Experience Cloud / LWC developer, developer / reviewer / release owner. No names were supplied.</dd>
+<dt>Simulations</dt><dd>The workspace in Module 11 is a Copado-style simulation with example records. It is not Copado, has no Copado branding and connects to nothing. Copado features vary by edition.</dd>
+<dt>What this is not</dt><dd>Not a statement of work, estimate or licence quote. Licence names and counts, sandbox types and metadata support for some Service and Experience types are To Be Validated with Salesforce and Copado.</dd>
+</dl>
+<h2>Official references</h2>
+<ul>
+<li><a href="https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/apex-code-coverage-intro.html">Apex code coverage (75% for production)</a> · <a href="https://developer.salesforce.com/docs/platform/apex-dev/references/apex-dev/apex-testing-best-practices.html">Apex testing best practices</a></li>
+<li><a href="https://developer.salesforce.com/docs/atlas.en-us.api_meta.meta/api_meta/meta_deployRecentValidation.htm">Quick deploy of a recent validation</a></li>
+<li><a href="https://docs.copado.com/article/kyq5uyzluu-how-to-create-a-promotion">Copado: create a promotion (8,000-file limit)</a> · <a href="https://docs.copado.com/category/wqcb70qylv-user-stories">Copado: user stories</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=sales.shared_contacts_overview.htm&amp;language=en_US&amp;type=5">Contacts to Multiple Accounts</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=sales.pipeline_inspection_metrics_and_fields.htm&amp;type=5">Pipeline Inspection</a> · <a href="https://help.salesforce.com/apex/HTViewHelpDoc?id=forecasts3_forecast_types_overview.htm&amp;language=en_us">Forecast types</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=service.omnichannel_std_vs_enhanced.htm&amp;language=en_US&amp;type=5">Standard vs Enhanced Omni-Channel</a> · <a href="https://help.salesforce.com/s/articleView?id=service.omnichannel_add_route_action.htm&amp;language=en&amp;type=5">Route Work action</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?language=en_US&amp;id=service.entitlements_milestones_parent.htm&amp;type=5">Entitlements and milestones</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=service.setting_up_email-to-case.htm&amp;language=en_US&amp;type=5">Email-to-Case</a> · <a href="https://help.salesforce.com/s/articleView?id=service.knowledge_whatis.htm&amp;language=en_US&amp;type=5">Lightning Knowledge</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=sf.networks_setting_light_users.htm&amp;type=5&amp;language=en_US">Sharing sets</a> · <a href="https://help.salesforce.com/s/articleView?id=platform.networks_secure_community.htm&amp;type=5">Secure guest user record access</a> · <a href="https://help.salesforce.com/s/articleView?id=networks_DPUA.htm&amp;language=en_US&amp;type=5">Delegated External User Administration</a></li>
+<li><a href="https://help.salesforce.com/s/articleView?id=platform.flow_ref_elements_actions_slack_send_message.htm&amp;language=en_US&amp;type=5">Flow action: Send Slack Message</a></li>
+<li><a href="https://developer.salesforce.com/tools/salesforcecli">Salesforce CLI</a> · <a href="https://docs.github.com/en/actions">GitHub Actions documentation</a> · <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches">GitHub protected branches</a></li>
+</ul>
+<h2>Related documents</h2>
+<div class="rel">
+<a href="https://claude.ai/artifact/3xot3QfL6fDCAH1d1gddtp">A · Core CRM Requirements (BRD)</a>
+<a href="https://claude.ai/artifact/Xg72ujvadbXcFMFYuHFzqq">B · Core CRM Solution Architecture</a>
+<a href="https://claude.ai/artifact/9JxU9dNTNQv9ncwk9bFmWD">C · Core CRM Demo</a>
+<a href="https://claude.ai/artifact/Wn61aEn9xDieFRusvhohC7">C · Demo learning and presentation guide</a>
+<a href="https://claude.ai/artifact/21rnsyazaRfHeUDEaMKvJn">D · Core CRM Potential Issues</a>
+<a href="https://claude.ai/artifact/6m3eBSWL1XY5pSXSE63vey">E · Core CRM DevOps &amp; Copado (this page)</a>
+</div>
+<p>See it in the demo: <a href="https://claude.ai/artifact/9JxU9dNTNQv9ncwk9bFmWD#setup_flows">Setup · Flows</a> · <a href="https://claude.ai/artifact/9JxU9dNTNQv9ncwk9bFmWD#setup_apex">Setup · Apex</a> · <a href="https://claude.ai/artifact/9JxU9dNTNQv9ncwk9bFmWD#setup_site">Setup · Partner Gateway site</a> · <a href="https://claude.ai/artifact/9JxU9dNTNQv9ncwk9bFmWD#case_c1">Case 00031207</a></p>
+<p>Foundation, the Data 360 Advisor 360 set: <a href="https://claude.ai/artifact/GLAafQE5jh4kQxWJ3uQXGi">BRD</a> · <a href="https://claude.ai/artifact/9eC81v6fAGgyxw1yJCMjdk">Architecture</a> · <a href="https://claude.ai/artifact/YMqQ7HoFNbgNxmhVhh5rKs">Demo</a></p>
+<p>Foundation, the Agentforce set: <a href="https://claude.ai/artifact/3Jww41CEBuN5SNf4DgnAFk">BRD</a> · <a href="https://claude.ai/artifact/Xfcj1uWhwbFTfXPV2Ab25B">Architecture</a> · <a href="https://claude.ai/artifact/9iL2UYPFcJH4tJLbaRVDnn">Demo</a> · <a href="https://claude.ai/artifact/Wh3vrraChTc9tQsxWoBLvV">Issues</a> · <a href="https://claude.ai/artifact/XCN94vqpweyvw96s1a7hvW">DevOps &amp; Copado</a></p>
+</section>
