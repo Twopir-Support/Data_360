@@ -63,7 +63,7 @@ ov.append(section('ov-run', 'Before the call: reset, pick the section the audien
 <li><b>Notes</b> shows the narration for the current step (problem, solution, value). Use it while rehearsing; turn it off in front of the client.</li>
 <li>The <b>Voice</b> toggle (starts as "🔇 Voice off") reads the narration aloud. It appears only when the browser supports speech.</li>
 <li>The header <b>Agentforce</b> button opens a note that links to the existing <a href="{AF_DEMO}">Agentforce demo</a>; the agents are not rebuilt here.</li>
-<li>On Partner Gateway, the <b>"View the site as"</b> switcher changes the signed-in person: <b>Sarah Chen</b> (advisor, {dl('gw')}), <b>Mark Hollis</b> (firm admin, {dl('gw-firm')}) or <b>Guest</b> ({dl('gw-register')}).</li>
+<li>On Partner Gateway, the <b>"View the site as"</b> switcher changes the signed-in person: <b>Sarah Chen</b> (advisor, {dl('gw')}), <b>Kevin Doyle</b>, <b>Grace Liu</b> or <b>Omar Haddad</b> (advisors; each sees only their own applications and cases), <b>Mark Hollis</b> (firm admin, {dl('gw-firm')}) or <b>Guest</b> ({dl('gw-register')}). Every record in the demo (19 advisors, 6 firms, 7 opportunities, 23 applications, 13 cases, 5 funds, 4 articles) opens on its own page with its own details.</li>
 <li><b>Escape</b> closes an open dialog, search result list, the Omni-Channel utility or a side panel. On a phone-width window panels fill the screen; close them with ✕ or Escape.</li>
 <li>Switch apps with the <b>App Launcher</b>. The avatar shows whose view you are in: Tom Reyes or Ana Patel (RMs), Ravi Menon (Head of Sales), Lena Park (Service Console), or an admin in Setup.</li>
 <li>Deep links in this guide open the demo on a screen, for example {dl('case_c1')} or {dl('gw-app_a1')}.</li>
@@ -96,7 +96,7 @@ recs = [
  ('Case 00031216', 'Exception · DAP-2026-04463 trust officer signature page', 'Child of 00031215; Kevin Doyle', 'case_c3'),
  ('Case 00031211', 'Successor designation question', 'Grace Liu, Keystone; origin Email; Application Paperwork skill; linked DAP-2026-04452', 'case_c4'),
  ('Case 00031198', 'Grant status question', 'Daniel Ortiz, Northbridge; Fund Servicing; Closed with KA-04', 'case_c5'),
- ('23 stuck applications', 'Idle ≥ 2 days', 'Harbor Trust 9, Keystone 6, Northbridge 4, Lakeside 2, Summit Ridge 2 (4 are records in the demo)', 'applications'),
+ ('23 stuck applications', 'Idle ≥ 2 days', 'Harbor Trust 9, Keystone 6, Northbridge 4, Lakeside 2, Summit Ridge 2 (all 23 are records in the demo)', 'applications'),
  ('KA-01..KA-04', 'Knowledge articles (illustrative text)', 'KA-01 Completing the Investment Policy Statement step; KA-02 Trust officer signature page for bank trust advisors; KA-03 Transferring appreciated securities to a new donor-advised fund; KA-04 Checking the status of a grant recommendation', 'knowledge'),
 ]
 ov.append(section('ov-cast', 'Cast and key records: the same fictional people and records as the Agentforce demo', f'''
@@ -140,7 +140,7 @@ tour = [
   ('account_harbor', 'Firm record: Harbor Trust Private Client', 'SCR-C03', 'Ana Patel\'s firm with 9 stuck applications and the firm flag.'),
   ('opportunity_o1', 'Opportunity o1 with Path', 'SCR-C04', '"Year-end DAF · new client", $1.2M, Proposal; Path key fields and guidance; linked application.'),
   ('application_a1', 'Donor Application DAP-2026-04471', 'SCR-C05', 'LP-04 Path on Gateway Step, Missing Item, Last Gateway Activity, Stuck Status.'),
-  ('applications', 'Donor Applications list', 'SCR-C05', 'The 23 stuck applications by firm (4 are records).'),
+  ('applications', 'Donor Applications list', 'SCR-C05', 'The 23 stuck applications by firm (all 23 open as records).'),
   ('leadership', 'Sales Leadership Home (Ravi Menon)', 'SCR-C08', 'LP-06 for the Head of Sales.'),
   ('pipeline', 'Pipeline Inspection', 'SCR-C06', '$14.4M team pipeline; flags on o5 (41 days) and o3 (close in 2 days).'),
   ('forecasts', 'Forecasts', 'SCR-C07', 'Q4 2026: Commit $6.0M, Best Case $2.1M, Closed $0; Q1 2027 Pipeline $6.3M.'),
@@ -337,7 +337,7 @@ UCS = {
   value=f'Deals stop waiting silently on paperwork; firm-level patterns surface in days, not weeks. {AS}',
   routes=['home', 'application_a1', 'opportunity_o1', 'applications', 'account_harbor', 'report_apps'],
   real=[L('path', 'Path') + ' on Opportunity and Donor Application', L('flow', 'Schedule- and record-triggered Flows') + ' FL-S01, FL-S02, FL-S04', 'Invocable Apex AP-02', 'Lightning reports'],
-  illus=['Idle-day counts (computed from the demo load date)', 'The 23-application totals (only 4 are records)', 'Real-time abandonment signals (Data 360 DA-01, enhancement)'],
+  illus=['Idle-day counts (computed from the demo load date)', 'Real-time abandonment signals (Data 360 DA-01, enhancement)'],
   fu=['Do 2 and 7 days match how AEF thinks about stuck and stalled (UCS2-BR-01)? ' + TBV, 'Is every gateway application tied to one opportunity, or do RMs link them by hand (UCS2-BR-04)? ' + TBV, 'Should Closed Won wait for Submitted or for Donor Fund Created (UCS2-BR-05)? ' + TBV, 'What is the Donor Application object\'s real API name and status list? ' + TBV],
   comps=[('RM Home (SCR-C01)', 'LP-05 RM Home <code>AEF_RM_Home</code> ' + CFG + '; FL-S02 Donor Application – Daily Stuck Check <code>Donor_Application_Daily_Stuck_Check</code> (daily 06:00 ET) ' + CFG + '; AP-02 ApplicationExceptionService ' + CUS),
          ('Donor Application (SCR-C05)', 'LP-04 Donor Application Record Page <code>AEF_Donor_Application_Record_Page</code> ' + CFG + '; FL-S01 Donor Application – Link to Opportunity <code>Donor_Application_Link_Opportunity</code> ' + CFG),
