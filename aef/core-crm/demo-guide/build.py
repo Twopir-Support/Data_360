@@ -57,18 +57,30 @@ ov.append(section('ov-what', 'One org, three clouds, one advisor journey: a repl
 
 ov.append(section('ov-run', 'Before the call: reset, pick the section the audience cares about, let the presenter bar drive', f'''
 <ol class="steps">
-<li>Open the <a href="{D}">demo</a> in one window and this guide in another. Press <b>Reset</b> on the presenter bar so every record is back to its starting state.</li>
-<li>Use the <b>step selector</b> (the "Jump to step" drop-down) to jump to a walkthrough section: <b>Overview</b> (the challenge, hero story) → <b>Sales</b> (UC-S1, UC-S2, UC-S3) → <b>Service</b> (UC-V1, UC-V2, UC-V3) → <b>Experience</b> (UC-X1, UC-X2, UC-X3) → <b>behind the scenes</b> (Setup) → <b>summary</b>.</li>
-<li><b>‹ Back</b> and <b>Next ›</b> move one step. <b>▶ Play</b> auto-advances through the steps (press again to pause); use it for a hands-free run-through, and click Next yourself in a live meeting.</li>
-<li><b>Escape</b> closes an open dialog, search result list, the Omni-Channel utility or a side panel. On a phone-width window, panels fill the screen; close them with ✕ or Escape.</li>
-<li>Switch apps with the <b>App Launcher</b>. The avatar shows whose view you are in: Tom Reyes (RM), Ravi Menon (Head of Sales), Lena Park (Service Console), Sarah Chen or Mark Hollis (Partner Gateway), or an admin in Setup.</li>
-<li>Deep links in this guide open the demo directly on a screen, for example {dl('case_c1')} or {dl('gw-app_a1')}. Hash routes come from FOUNDATION-CORE §10.</li>
+<li>Open the <a href="{D}">demo</a> in one window and this guide in another. Press <b>Reset</b> on the presenter bar so every record and count is back to its starting state.</li>
+<li>Use the <b>step selector</b> ("Jump to step") to go straight to any of the <b>{len(STEPS)} steps</b>: Overview (1–2), Sales (3–15), Service (16–26), Experience (27–37), Behind the scenes (38–42), Summary (43). See <a href="#ov-steps">Walkthrough steps</a>.</li>
+<li><b>‹ Back</b> and <b>Next ›</b> move one step. <b>▶ Play</b> auto-advances through the steps (press again to pause); use it for a hands-free run-through and click Next yourself in a live meeting.</li>
+<li><b>Notes</b> shows the narration for the current step (problem, solution, value). Use it while rehearsing; turn it off in front of the client.</li>
+<li>The <b>Voice</b> toggle (starts as "🔇 Voice off") reads the narration aloud. It appears only when the browser supports speech.</li>
+<li>The header <b>Agentforce</b> button opens a note that links to the existing <a href="{AF_DEMO}">Agentforce demo</a>; the agents are not rebuilt here.</li>
+<li>On Partner Gateway, the <b>"View the site as"</b> switcher changes the signed-in person: <b>Sarah Chen</b> (advisor, {dl('gw')}), <b>Mark Hollis</b> (firm admin, {dl('gw-firm')}) or <b>Guest</b> ({dl('gw-register')}).</li>
+<li><b>Escape</b> closes an open dialog, search result list, the Omni-Channel utility or a side panel. On a phone-width window panels fill the screen; close them with ✕ or Escape.</li>
+<li>Switch apps with the <b>App Launcher</b>. The avatar shows whose view you are in: Tom Reyes or Ana Patel (RMs), Ravi Menon (Head of Sales), Lena Park (Service Console), or an admin in Setup.</li>
+<li>Deep links in this guide open the demo on a screen, for example {dl('case_c1')} or {dl('gw-app_a1')}.</li>
 </ol>
-<p class="sm">Presenter-bar labels are taken from the Agentforce demo v2 that this demo copies; if the Core CRM build renames a control, follow the on-screen label. {AS}</p>'''))
+<p class="sm">Figures change as you click: after Sarah's upload Tom's firms go from 12 to 11 stuck applications and the org from 23 to 22; Mark's approval takes Lakeside's gateway users from 9 to 10; moving o1 to Negotiation raises the Q4 Commit from $6.0M to $7.2M. Reset puts them back. {KC}</p>'''))
+
+UCOF = {}
+for i, st in enumerate(STEPS, 1):
+    UCOF.setdefault(st[2].split(' · ')[0], []).append(i)
+steps_rows = [[f'<b>{i}</b>', e(sec), e(ref), e(t), dl(r)] for i, (r, sec, ref, t) in enumerate(STEPS, 1)]
+ov.append(section('ov-steps', f'Walkthrough steps: {len(STEPS)} steps in six sections', f'''
+<p>Step numbers and titles as they appear in the demo's step selector. Sections: Overview 2 · Sales 13 · Service 11 · Experience 11 · Behind the scenes 5 · Summary 1. {KC}</p>
+{table(['Step', 'Section', 'Use case · screen', 'Title', 'Route'], steps_rows)}'''))
 
 cast = [
  ('Tom Reyes', 'Relationship Manager', 'AEF Sales', 'Owns Lakeside, Keystone, Northbridge, Crescent Lake; pipeline $7.5M. Hero RM for UC-S1, UC-S2.'),
- ('Ana Patel', 'Relationship Manager', 'AEF Sales, Slack', f'Owns Harbor Trust and Summit Ridge; pipeline $6.9M. Calls the Harbor trust desk in UC-V2. The user brief lists her as "advisor"; the demo canon keeps her as an RM {TBV}'),
+ ('Ana Patel', 'Relationship Manager', 'AEF Sales (her own Home), Slack', f'Owns Harbor Trust and Summit Ridge; pipeline $6.9M. Calls the Harbor trust desk in UC-V2. The user brief lists her as "advisor"; the demo canon keeps her as an RM {TBV}'),
  ('Ravi Menon', 'Head of Sales', 'AEF Sales (Sales Leadership Home)', 'Team pipeline $14.4M across 6 open opportunities; runs Pipeline Inspection and forecasts (UC-S3).'),
  ('Lena Park', 'Advisor Service & Operations', 'AEF Service Console', 'Works Omni-Channel cases, application exceptions and knowledge (UC-V1..V3).'),
  ('Sarah Chen', 'Senior Wealth Advisor, Lakeside Wealth Partners (Chicago RIA)', 'Partner Gateway (Experience Cloud user)', 'Gateway user PG-118204; CRD 5512047; 11 donor funds; $18.4M advised; priority 72 (Data 360 enhancement). Hero advisor for UC-X1, UC-X2.'),
@@ -99,7 +111,7 @@ story5 = [
  ('0:40', 'home', 'Next morning the daily stuck check flags it. Tom Reyes sees it on his Home next to the $1.2M "Year-end DAF · new client" opportunity.', 'UC-S2, UC-S1'),
  ('1:20', 'gw-contact', 'Sarah searches the help center, still needs help and submits Contact AEF → Case 00031207.', 'UC-X2'),
  ('2:00', 'case_c1', 'Omni-Channel routes the case by skill to Lena Park with the Advisor Service – Standard entitlement; she resolves it with KA-01 and the Resolve Document Issue flow.', 'UC-V1, UC-V3'),
- ('3:00', 'gw-app_a1', 'Sarah uploads the IPS; the application advances and Tom\'s list updates.', 'UC-X1'),
+ ('3:00', 'gw-app_a1', 'Sarah uploads the IPS; the application moves to step 3, Tom\'s firms go from 12 to 11 stuck and the org from 23 to 22.', 'UC-X1'),
  ('3:40', 'pipeline', 'Ravi Menon sees the deal in Pipeline Inspection and the Q4 forecast.', 'UC-S3'),
  ('4:20', 'case_c2', 'In parallel: 23 stuck applications, 9 at Harbor Trust, become exception cases under parent 00031215; a Slack swarm gets Ana Patel calling the trust desk. Mark Hollis manages Lakeside\'s advisors himself.', 'UC-V2, UC-X3'),
 ]
@@ -129,7 +141,7 @@ tour = [
   ('opportunity_o1', 'Opportunity o1 with Path', 'SCR-C04', '"Year-end DAF · new client", $1.2M, Proposal; Path key fields and guidance; linked application.'),
   ('application_a1', 'Donor Application DAP-2026-04471', 'SCR-C05', 'LP-04 Path on Gateway Step, Missing Item, Last Gateway Activity, Stuck Status.'),
   ('applications', 'Donor Applications list', 'SCR-C05', 'The 23 stuck applications by firm (4 are records).'),
-  ('leadership', 'Sales Leadership Home (Ravi Menon)', 'SCR-C06', 'LP-06 for the Head of Sales.'),
+  ('leadership', 'Sales Leadership Home (Ravi Menon)', 'SCR-C08', 'LP-06 for the Head of Sales.'),
   ('pipeline', 'Pipeline Inspection', 'SCR-C06', '$14.4M team pipeline; flags on o5 (41 days) and o3 (close in 2 days).'),
   ('forecasts', 'Forecasts', 'SCR-C07', 'Q4 2026: Commit $6.0M, Best Case $2.1M, Closed $0; Q1 2027 Pipeline $6.3M.'),
   ('dashboard', 'Dashboard DB-S01 AEF Sales Leadership', 'SCR-C08', 'Pipeline by RM, stuck applications by firm, forecast.'),
@@ -319,7 +331,7 @@ UCS = {
           'Show the single follow-up task the daily check created (UCS2-BR-02: one open task per stuck application).',
           f'Open {dl("application_a1")}: Path on Gateway Step, Missing Item, Last Gateway Activity, Days Since Gateway Activity, Stuck Status = Stuck, Opportunity lookup to o1.',
           f'Open {dl("opportunity_o1")}: {L("path", "Path")} key fields and guidance; explain that FL-S04 blocks Closed Won until the application is Submitted (UCS2-BR-05).',
-          f'Open {dl("applications")}: 23 stuck by firm; Harbor Trust has 9, so the firm is flagged for its RM, Ana Patel (UCS2-BR-03). Click {dl("account_harbor")}.',
+          f'Switch the Home to Ana Patel (step 10): Harbor Trust is flagged with 9 stuck applications at one firm (UCS2-BR-03); Keystone (6) is flagged for Tom too. Open {dl("applications")} (23 stuck by firm) and {dl("account_harbor")}.',
           f'Open {dl("report_apps")} (RPT-S02 Applications Started, Not Submitted).'],
   say='"Every morning the stuck check tells Tom which applications need a nudge and which deal they block. When five or more stall at one firm, Ana sees the pattern before the clients do."',
   value=f'Deals stop waiting silently on paperwork; firm-level patterns surface in days, not weeks. {AS}',
@@ -336,7 +348,7 @@ UCS = {
   clicks=[f'Switch to Ravi Menon on {dl("leadership")} (LP-06 Sales Leadership Home).',
           f'Open {dl("pipeline")} ({L("pi", "Pipeline Inspection")}): team pipeline $14.4M across 6 open opportunities, Tom $7.5M and Ana $6.9M.',
           'Point to the flags: o5 Client DAF bundle (James Wu, Summit Ridge) in Proposal with 41 days no activity (UCS3-BR-04), and o3 closing Dec 20, within 2 days.',
-          f'Open {dl("forecasts")} ({L("fc", "Collaborative Forecasts")}): Q4 2026 Commit $6.0M (o3), Best Case $2.1M (o1 $1.2M, o5 $0.9M), Closed $0; Q1 2027 Pipeline $6.3M. Quotas Tom $4.0M and Ana $5.0M are illustrative.',
+          f'Open {dl("forecasts")} ({L("fc", "Collaborative Forecasts")}): Q4 2026 Commit $6.0M (o3), Best Case $2.1M (o1 $1.2M, o5 $0.9M), Closed $0; Q1 2027 Pipeline $6.3M. Quotas Tom $4.0M and Ana $5.0M are illustrative. If you move o1 to Negotiation, Commit rises to $7.2M (UCS3-BR-02).',
           f'Open {dl("dashboard")} (DB-S01 AEF Sales Leadership) and {dl("report_pipe")} (RPT-S01).',
           f'Open {dl("slack_sales")}: the Monday weekly pipeline digest posted by FL-S05.'],
   say='"Ravi\'s Monday review starts from what changed, not from a spreadsheet: which deals moved, which stalled, and what that does to the quarter."',
@@ -412,7 +424,7 @@ UCS = {
           f'Open {dl("gw-apps")} (SP-02 My Applications): only her own applications (UCX1-BR-01), with plain-language status (UCX1-BR-03).',
           f'Open {dl("gw-app_a1")}: DAP-2026-04471, step 2 of 4, Investment Policy Statement missing.',
           'Click Upload document: FL-X01 with the File Upload component (PDF, JPG, PNG up to 25 MB, UCX1-BR-02). Upload the IPS.',
-          f'Switch back to AEF Sales {dl("home")}: the stuck flag clears and Tom is notified; open {dl("application_a1")} to show Last Gateway Activity updated.',
+          f'Switch back to AEF Sales {dl("home")} (step 30): DAP-2026-04471 is on track at step 3; Tom\'s firms drop from 12 to 11 stuck applications and the org from 23 to 22. Open {dl("application_a1")} to show Last Gateway Activity updated.',
           f'Technical audience: {dl("setup_lwc")}, {dl("setup_apex")} and {dl("setup_sharing")}.'],
   say='"Sarah sees exactly what is missing and fixes it herself at 9 pm. AEF sees it the next morning without a phone call."',
   value=f'Fewer status calls and emails; faster fund opening. {AS}',
@@ -443,7 +455,7 @@ UCS = {
   problem=f'Advisor firms cannot manage their own advisors\' gateway access; AEF staff handle every access change. {AS}',
   clicks=[f'Open {dl("gw-register")} (SP-10 Request Access): Aisha Khan enters her CRD number and work email; AP-03 matches them to her Contact at Lakeside and sets Pending approval (UCX3-BR-03).',
           f'Switch to Mark Hollis on {dl("gw-firm")} (SP-08 Firm Workspace): all Lakeside applications and cases, read-only, none from other firms (UCX3-BR-01); RPT-X01 My Firm\'s Applications.',
-          f'Open {dl("gw-users")} (SP-09 Manage Advisors): approve Aisha Khan; status becomes Active. Lakeside has 9 gateway users.',
+          f'Open {dl("gw-users")} (SP-09 Manage Advisors): approve Aisha Khan; status becomes Active and Lakeside\'s gateway users go from 9 to 10.',
           'Point out there is no option to grant firm-admin rights: AEF only (UCX3-BR-02).',
           f'Technical audience: {dl("setup_site")} (audience Firm Admins, guest settings) and {dl("setup_sharing")} (SS-02, external roles).'],
   say='"Mark runs Lakeside\'s own access: he sees his firm\'s work and approves his own people. AEF keeps control of who becomes an admin."',
@@ -471,7 +483,7 @@ def uc_block(u):
 <div class="ttc"><h3>2 · What to click</h3><ol class="steps">{''.join(f'<li>{c}</li>' for c in u['clicks'])}</ol></div>
 <div class="ttc"><h3>3 · What to say</h3><p class="say">{e(u['say'])}</p></div>
 <div class="ttc"><h3>4 · Value</h3><p>{u['value']}</p></div></div>
-<p class="routes"><b>Demo routes:</b> {' '.join(dl(r) for r in u['routes'])}</p>
+<p class="routes"><b>Walkthrough steps:</b> {', '.join(str(i) + ' ' + e(STEPS[i-1][3]) for i in UCOF.get(u['id'], []))}<br><b>Demo routes:</b> {' '.join(dl(r) for r in u['routes'])}</p>
 <div class="g2"><div class="box"><h3>Real platform mechanics</h3><ul class="v">{''.join(f'<li>{x}</li>' for x in u['real'])}</ul></div>
 <div class="box"><h3>Illustrative in the demo</h3><ul class="x">{''.join(f'<li>{x}</li>' for x in u['illus'])}</ul></div></div>
 <h3>Follow-up questions to ask AEF</h3><ul>{''.join(f'<li>{x}</li>' for x in u['fu'])}</ul>
@@ -489,7 +501,7 @@ def cloud_panel(k):
 # ---------------------------------------------------------------- PAGE
 TABS = [('overview', 'Overview'), ('sales', 'Sales'), ('service', 'Service'), ('experience', 'Experience')]
 rails = {
- 'overview': [('ov-info', 'Document information'), ('ov-what', 'What it is'), ('ov-run', 'How to run'), ('ov-cast', 'Cast & records'), ('ov-story', 'Hero story'), ('ov-tour', 'Screen tour'), ('ov-qa', 'Client questions'), ('ov-gloss', 'Glossary'), ('ov-trace', 'Screen map'), ('ov-sum', 'Summary')],
+ 'overview': [('ov-info', 'Document information'), ('ov-what', 'What it is'), ('ov-run', 'How to run'), ('ov-steps', 'Walkthrough steps'), ('ov-cast', 'Cast & records'), ('ov-story', 'Hero story'), ('ov-tour', 'Screen tour'), ('ov-qa', 'Client questions'), ('ov-gloss', 'Glossary'), ('ov-trace', 'Screen map'), ('ov-sum', 'Summary')],
  'sales': [(u['id'].lower(), u['id']) for u in UCS['sales']],
  'service': [(u['id'].lower(), u['id']) for u in UCS['service']],
  'experience': [(u['id'].lower(), u['id']) for u in UCS['experience']],

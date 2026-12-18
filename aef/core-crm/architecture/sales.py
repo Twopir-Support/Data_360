@@ -1,0 +1,326 @@
+from helpers import table, ul, ol, kv, code, sec, spec, flow, L, dl, subnav, specbar, ISSUES
+from parts import feat_table, uc
+
+OWN_ADMIN = 'AEF Salesforce admin/IT (configures); Twopir Salesforce Apex/Flow developer (builds)'
+OWN_DEV = 'Twopir Salesforce Apex/Flow developer; reviewed by the Twopir developer/reviewer'
+DEP_FLOW = '<code>Flow</code> (flow definition + active version)'
+
+FEATS = [
+ (L('acr', 'Contacts to Multiple Accounts') + ' (Account Contact Relationship)', 'Advisor’s primary firm on Contact.Account; other and past firm relationships with role, start and end dates (UCS1-BR-01)', 'UC-S1', '[[CFG]]', '[[KC]] verified; enabled in Account Settings, not Metadata API'),
+ (L('dynf', 'Dynamic Forms') + ' and ' + L('dyna', 'Dynamic Actions'), 'LP-01 / LP-02 sections that hide when empty (priority section only when Data 360 is live, UCS1-BR-04); actions filtered by record state', 'UC-S1, UC-S2', '[[CFG]]', '[[KC]] verified'),
+ (L('timeline', 'Activity timeline'), 'Calls, meetings, emails and tasks on advisor, firm, opportunity and Donor Application pages', 'UC-S1, UC-S2', '[[OOB]]', '[[KC]] verified; Donor Application must be activity-enabled [[TBV]]'),
+ (L('path', 'Path') + ' with key fields and guidance', 'Opportunity stages (LP-03) and Donor Application Gateway Step (LP-04); up to 5 key fields and 1,000 characters of guidance per step', 'UC-S2', '[[CFG]]', '[[KC]] verified'),
+ ('Record-triggered and schedule-triggered ' + L('flowtype', 'Flows'), 'FL-S01 to FL-S05: link applications, daily stuck check, firm change, Closed Won gate, weekly digest', 'UC-S1, UC-S2, UC-S3', '[[CFG]]', '[[KC]] verified (' + L('flowtrig', 'trigger types') + ')'),
+ (L('pi', 'Pipeline Inspection'), 'Ravi’s weekly review: pipeline metrics, change indicators, push counts, deal flags (UCS3-BR-04)', 'UC-S3', '[[CFG]]', '[[KC]] included in Enterprise Edition+ (' + L('pi_ee', 'release note') + '); needs historical trending; flow chart needs Revenue Intelligence (not used)'),
+ (L('fc', 'Collaborative Forecasts') + ' (Help: Pipeline Forecasting)', 'Opportunity Amount by close month; categories from stage (UCS3-BR-02); manager rollup by role hierarchy', 'UC-S3', '[[CFG]]', '[[KC]] verified (' + L('fc_def', 'definitions') + ')'),
+ (L('dash', 'Lightning reports and dashboards') + ' incl. ' + L('dyndash', 'dynamic dashboards'), 'RPT-S01 to RPT-S03, DB-S01 on LP-06', 'UC-S2, UC-S3', '[[CFG]]', '[[KC]] verified; dynamic dashboards can’t be subscribed to'),
+ (L('slack', 'Send Slack Message') + ' (Flow core action)', 'FL-S05 weekly pipeline digest to #aef-sales-leadership (AD-32, INT-08)', 'UC-S3', '[[CFG]]', '[[KC]] verified; needs a connected Slack app and workspace'),
+ (L('eac', 'Einstein Activity Capture') + ' or Outlook/Gmail integration', 'Optional: RM emails and meetings on the advisor timeline (INT-14)', 'UC-S1', '[[CFG]]', '[[KC]] verified; AEF mail platform [[TBV]]'),
+ (L('plan', 'Account Plans'), 'Optional later: measurable objectives for top firms (e.g. Harbor Trust)', 'UC-S1 (later)', '[[CFG]]', '[[KC]] verified; not in phase 1 scope [[REC]]'),
+ ('Not used: ' + L('se', 'Sales Engagement') + ' cadences; ' + L('elevate', 'Slack Sales Elevate'), 'Sales Engagement is an add-on; Slack Sales Elevate retires 1 Mar 2027. Quick cadences can be added later', '—', '—', '[[KC]] verified · [[REC]]'),
+]
+
+UCS = [
+{'id': 'UC-S1', 'name': 'Advisor &amp; firm relationship management',
+ 'head': [('Users', 'RMs: Tom Reyes, Ana Patel'), ('Challenges', 'CH-01, CH-09'), ('Rules', 'UCS1-BR-01 to UCS1-BR-04'), ('Process', 'P-01 relationship development')],
+ 'objective': 'Give an RM one advisor page that shows the advisor’s primary firm and every other firm relationship (UCS1-BR-01), open opportunities, applications, funds and open cases (UCS1-BR-03), and keep history and ownership right when an advisor moves firm (UCS1-BR-02). Hero moment: Tom opens Sarah Chen and sees her Lakeside relationship, funds, open opportunity o1, open case 00031207 and, when Data 360 is live, priority 72. [[PR]]',
+ 'products': [('Sales Cloud: Contact (advisor), Account (firm), Account Contact Relationship', 'Relationship model (AD-23)', '[[CFG]]'),
+              ('Lightning App Builder: LP-01, LP-02 with Dynamic Forms / Dynamic Actions', 'One-page advisor and firm views', '[[CFG]]'),
+              ('Flow FL-S03 Advisor – Firm Change Handler', 'Ownership and history on firm change', '[[CFG]]'),
+              ('Activity timeline; INT-14 activity capture (optional)', 'Engagement history', '[[OOB]]'),
+              ('Service Cloud related list (open cases)', 'Open case on the advisor page', '[[CFG]]'),
+              ('Data 360 CI-05 copy field (existing set)', 'Priority score + reasons, enhancement when live', '[[CFG]]'),
+              ('Agentforce AG-01 panel (existing set)', 'Link only; not rebuilt here', '[[CFG]]')],
+ 'data': ['Contact: CRD Number, Partner Gateway ID, Gateway Access Status, Advisor Since (§8.2, Proposed) [[PR]]',
+          'Account Contact Relationship: Roles (Advisor, Branch Lead, Firm Admin), Start Date, End Date, Is Direct (standard object) [[KC]]',
+          'Account: Firm Type, Firm ID, Partner Gateway Enabled, Stuck Applications, Firm Flag [[PR]]',
+          'Read-only: Opportunity, Donor Application, Donor Fund, Case related lists; fund figures are advisor-level aggregates (UCS1-BR-03, UC1-BR-03) [[PR]]',
+          'Existing object API names for Donor Application and Donor Fund are not known [[TBV]]'],
+ 'processing': ['FL-S03 runs after Contact.AccountId changes: closes the old relationship (End Date), reassigns the Contact to the new firm’s owning RM, notifies both RMs; open applications and cases stay with the advisor (UCS1-BR-02).',
+                'LP-01 priority section is shown only when the CI-05 copy field has a value, so it is hidden, not blank, until Data 360 is live (UCS1-BR-04).',
+                'No custom code: everything is Configuration. [[REC]]'],
+ 'ints': 'INT-14 (email and calendar activity capture, optional) · INT-13 (Pardot engagement on the advisor page, existing connector) · INT-06 (Data 360 copy field CI-05, enhancement when live). See <a href="#a5">a5</a>.',
+ 'ui': 'SCR-C02 Advisor record (Sarah Chen) → LP-01; SCR-C03 Firm record (Lakeside; Harbor Trust) → LP-02. See <a href="#a8">a8</a>.',
+ 'deps': ['Contacts to Multiple Accounts turned on in Account Settings before LP-01 related lists are configured (manual step) [[KC]]',
+          'PS-01 AEF Sales – Relationship Manager in PSG-01 [[PR]]',
+          'Existing Contact/Account sharing stays as is; Contact ownership change uses the RM role hierarchy (UCS3-BR-03) [[AS]]',
+          'Data 360 CI-05 copy field exists only when the Data 360 set is live [[KC]]'],
+ 'std': [('Account Contact Relationship and Related Contacts / Related Accounts lists', 'LP-01, LP-02', '[[OOB]]'),
+         ('Dynamic Forms field sections with visibility rules', 'LP-01, LP-02', '[[CFG]]'),
+         ('FL-S03 record-triggered Flow', 'Contact after save', '[[CFG]]'),
+         ('Custom notification to both RMs', 'FL-S03', '[[CFG]]'),
+         ('Custom code', 'None', '—')],
+ 'steps': ['Turn on Contacts to Multiple Accounts (Account Settings) in each org; add the Roles picklist values Advisor, Branch Lead, Firm Admin.',
+           'Create the Proposed Contact and Account fields (§8.2) with field-level security for PS-01.',
+           'Build LP-01 and LP-02 with Dynamic Forms sections; add Related Accounts / Related Contacts, Opportunities, Donor Applications, Donor Funds, Cases and the activity timeline.',
+           'Add the CI-05 field section with a visibility rule “field is not blank”.',
+           'Build and test FL-S03 (firm change) with the notification type.',
+           'Load existing advisor-firm history as Account Contact Relationship records with Data Loader (the Data Import Wizard is not supported) [[KC]].'],
+ 'flow': ('UC-S1 · advisor moves firm', ['Advisor / firm', 'Salesforce (FL-S03)', 'RMs'],
+          [(0, 'Advisor changes primary firm'), (1, 'Contact.AccountId change detected'), (1, 'Old relationship gets End Date'), (1, 'Owner = new firm’s RM'), (2, 'Both RMs notified'), (2, 'RM opens LP-01: full history')]),
+ 'demo': dl('contact_sarah', 'Sarah Chen advisor page') + ', ' + dl('account_lakeside', 'Lakeside firm page'),
+ 'issues': '<a href="%s">Potential Problems register (filter: Sales)</a>' % ISSUES},
+{'id': 'UC-S2', 'name': 'Opportunity-to-application pipeline and stuck-application recovery',
+ 'head': [('Users', 'RMs: Tom Reyes, Ana Patel'), ('Challenges', 'CH-04, CH-10'), ('Rules', 'UCS2-BR-01 to UCS2-BR-05'), ('Process', 'P-03 fund application · P-04 fund establishment')],
+ 'objective': 'Link every gateway application to the advisor’s opportunity (UCS2-BR-04), flag applications that are stuck (2+ days idle) or stalled (7+ days) once a day (UCS2-BR-01), give the RM one follow-up task per stuck application (UCS2-BR-02), flag firms with 5+ stuck (UCS2-BR-03) and stop Closed Won until the application is Submitted (UCS2-BR-05). Hero moment: Tom’s Home shows DAP-2026-04471 stuck 3 days at the IPS step next to “Year-end DAF · new client” ($1.2M, Proposal), among 12 stuck at his firms (Lakeside 2, Keystone 6, Northbridge 4); Ana sees 9 stuck at Harbor Trust. Keystone (6) and Harbor Trust (9) carry the firm flag; after Sarah’s upload the org count goes from 23 to 22. [[PR]]',
+ 'products': [('Sales Cloud: Opportunity + Path (LP-03)', 'Pipeline stage and guidance', '[[CFG]]'),
+              ('Existing Donor Application object + Path on Gateway Step (LP-04)', 'Application progress', '[[CFG]]'),
+              ('FL-S01, FL-S02, FL-S04', 'Link, daily stuck check, Closed Won gate', '[[CFG]]'),
+              ('AP-02 ApplicationExceptionService (called by FL-S02)', 'Stalled → exception cases (UC-V2)', '[[CUS]]'),
+              ('LP-05 RM Home, RPT-S02', 'Stuck work list by firm', '[[CFG]]'),
+              ('Data 360 Application Abandonment Flag / DA-01 (existing set)', 'Real-time signal writing the same fields, enhancement when live (AD-24)', '[[CFG]]'),
+              ('Agentforce AFA-05 “what’s stuck” (existing set)', 'Link only', '[[CFG]]')],
+ 'data': ['Donor Application: Opportunity, Last Gateway Activity, Days Since Gateway Activity (formula), Stuck Status (On track, Stuck, Stalled), Missing Item, Issue Category, Exception Case [[PR]]',
+          'Opportunity: Type (New Donor Fund, Multiple Donor Funds, Foundation conversion), Donor Application lookup [[PR]]',
+          'Account: Stuck Applications, Firm Flag (maintained by the daily run) [[PR]]',
+          'Task: one open follow-up per stuck application (UCS2-BR-02) [[PR]]'],
+ 'processing': ['FL-S01 (after create) finds the advisor’s single open “New Donor Fund” opportunity and links both ways; zero or several → task for the RM to link (UCS2-BR-04).',
+                'FL-S02 (daily 06:00 ET) classifies open applications by Days Since Gateway Activity: ≥ 7 Stalled, ≥ 2 Stuck, else On track; creates the RM task if none is open; passes Stuck and Stalled ones to AP-02, which decides which need an exception case (AD-24).',
+                'AP-02 also refreshes Account Stuck Applications and Firm Flag with one aggregate query so firm-level rules (UCS2-BR-03) hold across Flow batches. [[REC]]',
+                'FL-S04 (before save) blocks Closed Won while the linked application is Started or In Progress (UCS2-BR-05).',
+                'When Data 360 DA-01 is live it updates the same Stuck Status field; FL-S02’s “open task exists” check prevents duplicate tasks (R-22). [[REC]]'],
+ 'ints': 'INT-12 (gateway activity is written natively to Donor Application when Partner Gateway is an Experience Cloud site, AD-21) · INT-06 (Data 360 DA-01, enhancement when live).',
+ 'ui': 'SCR-C01 RM Home → LP-05; SCR-C04 Opportunity with Path → LP-03; SCR-C05 Donor Application DAP-2026-04471 → LP-04.',
+ 'deps': ['Last Gateway Activity must be written on every gateway action (FL-X01 and the application save) — the rule depends on it [[PR]]',
+          'Exact existing status values on Donor Application [[TBV]]',
+          'How the existing org links an advisor to an opportunity (Opportunity Contact Role or a custom lookup) [[TBV]]',
+          'PS-01 (RM), schedule-triggered flow running user with access to Donor Application and Task [[TBV]]'],
+ 'std': [('Path on Opportunity and Donor Application', 'LP-03, LP-04', '[[CFG]]'),
+         ('FL-S01, FL-S02, FL-S04', 'Record- and schedule-triggered', '[[CFG]]'),
+         ('Report chart + list view on Home', 'LP-05', '[[CFG]]'),
+         ('AP-02 (bulk de-duplication and firm aggregation)', 'Apex invocable', '[[CUS]]'),
+         ('Why custom: a Flow cannot aggregate stuck counts across all records of a firm in one batch-safe step', 'AD-24, AD-28', '[[REC]]')],
+ 'steps': ['Confirm Donor Application API names and status values; add the Proposed fields and the formula field.',
+           'Make sure Last Gateway Activity is set by every gateway write (site and FL-X01).',
+           'Build FL-S01 and FL-S04; add Path to LP-03 and LP-04.',
+           'Build FL-S02 with AP-02 (Service tab); schedule daily 06:00 ET.',
+           'Build LP-05 RM Home with the stuck list, Today’s Tasks and RPT-S02 chart.',
+           'Test with the 23-application canon set (9 at Harbor Trust) in a sandbox.'],
+ 'flow': ('UC-S2 · stuck application reaches the RM', ['Partner Gateway', 'Salesforce automation', 'RM (Tom Reyes)'],
+          [(0, 'Sarah stops at IPS step 2'), (1, 'FL-S01 links o1 at create'), (1, 'FL-S02 06:00: idle 3 days = Stuck'), (1, 'One follow-up task'), (2, 'LP-05 shows DAP-2026-04471'), (2, 'Tom calls Sarah'), (0, 'IPS uploaded, On track')]),
+ 'demo': dl('home', 'RM Home') + ', ' + dl('application_a1', 'DAP-2026-04471') + ', ' + dl('opportunity_o1', 'opportunity o1') + ', ' + dl('applications', 'applications list'),
+ 'issues': '<a href="%s">Potential Problems register (filter: Sales)</a>' % ISSUES},
+{'id': 'UC-S3', 'name': 'Pipeline inspection, forecasting and sales leadership',
+ 'head': [('Users', 'Head of Sales: Ravi Menon'), ('Challenges', 'CH-11'), ('Rules', 'UCS3-BR-01 to UCS3-BR-04'), ('Process', 'P-01 · P-06 performance monitoring')],
+ 'objective': 'Replace spreadsheet pipeline reviews with Pipeline Inspection and Collaborative Forecasts on Opportunity Amount (expected initial contribution, UCS3-BR-01), categories from stage (UCS3-BR-02), team visibility by role hierarchy (UCS3-BR-03) and a 30-day no-activity flag on Proposal deals (UCS3-BR-04); push a weekly digest to Slack. Hero moment: Ravi reviews $14.4M team pipeline (Tom $7.5M, Ana $6.9M) and the Q4 forecast (Commit $6.0M, rising to $7.2M when o1 moves to Negotiation; quotas Tom $4.0M, Ana $5.0M), and flags James Wu’s proposal stalled 41 days. [[PR]]',
+ 'products': [('Pipeline Inspection', 'Weekly review view', '[[CFG]]'),
+              ('Collaborative Forecasts (Pipeline Forecasting)', 'Q4 forecast and quotas', '[[CFG]]'),
+              ('Reports RPT-S01, RPT-S03; dashboard DB-S01; LP-06', 'Leadership Home', '[[CFG]]'),
+              ('FL-S05 + Send Slack Message (INT-08)', 'Monday digest to #aef-sales-leadership', '[[CFG]]'),
+              ('Agentforce AG-05 coaching (existing set)', 'Link only', '[[CFG]]')],
+ 'data': ['Opportunity: Amount (expected initial contribution, US$), Close Date, StageName, Forecast Category (standard) [[PR]]',
+          'Stage → category: Prospecting–Needs Analysis = Pipeline, Proposal = Best Case, Negotiation = Commit, Closed Won = Closed (UCS3-BR-02) [[PR]]',
+          'Quotas: Tom $4.0M, Ana $5.0M per quarter (demo placeholders, illustrative) [[AS]]',
+          'Opportunity historical trending on (needed by Pipeline Inspection) [[KC]]'],
+ 'processing': ['Forecast categories are set on each stage in the Opportunity stage picklist, so no automation is needed. [[REC]]',
+                'Pipeline Inspection flags the 30-day rule with a list view filter on Last Activity and stage, saved as a shared Pipeline Inspection view (exact filter options [[TBV]]).',
+                'FL-S05 builds totals by owner and the flagged list, then posts one message (≤ 4,000 characters recommended) as the Slack app.'],
+ 'ints': 'INT-08 Salesforce ↔ Slack (Send Slack Message, AD-32). No other integrations.',
+ 'ui': 'SCR-C06 Pipeline Inspection; SCR-C07 Forecasts; SCR-C08 DB-S01 on LP-06; SCR-C23 Slack #aef-sales-leadership (illustrative).',
+ 'deps': ['Sales Cloud Enterprise Edition or above (Pipeline Inspection included) [[TBV]] for AEF’s edition',
+          'Role hierarchy reflects Head of Sales → RMs (UCS3-BR-03, SEC-23) [[AS]]',
+          'PS-02 AEF Sales – Sales Leadership; forecast-enabled users [[PR]]',
+          'Forecast definition agreed with the Head of Sales (R-26) [[TBV]]',
+          'Slack workspace connected; #aef-sales-leadership created and the Slack app invited [[TBV]]'],
+ 'std': [('Pipeline Inspection', 'Opportunities tab', '[[OOB]]'),
+         ('Forecast type Opportunity Amount, monthly, hierarchy rollup', 'Forecasts tab', '[[CFG]]'),
+         ('DB-S01 + LP-06', 'Leadership Home', '[[CFG]]'),
+         ('FL-S05 schedule-triggered Flow', 'Mondays 07:30 ET', '[[CFG]]'),
+         ('Custom code', 'None', '—')],
+ 'steps': ['Turn on Pipeline Inspection and Opportunity historical trending.',
+           'Map forecast categories on each Opportunity stage; enable forecasts; create the Opportunity Amount forecast type; enable forecast users; load quotas.',
+           'Build RPT-S01, RPT-S03 and DB-S01; build LP-06 and assign it to Ravi’s profile in APP-01.',
+           'Create the shared Pipeline Inspection view “Proposal 30+ days no activity”.',
+           'Build FL-S05 and test it against a Slack test channel before pointing it at #aef-sales-leadership.'],
+ 'flow': ('UC-S3 · weekly pipeline review', ['Salesforce', 'Slack', 'Head of Sales'],
+          [(0, 'Mon 07:30 FL-S05 totals'), (1, 'Digest in #aef-sales-leadership'), (2, 'Ravi opens Pipeline Inspection'), (0, 'o5 flagged 41 days'), (2, 'Reviews Q4 forecast'), (2, 'Coaches Ana on o5')]),
+ 'demo': dl('pipeline', 'Pipeline Inspection') + ', ' + dl('forecasts', 'Forecasts') + ', ' + dl('leadership', 'Ravi’s Home') + ', ' + dl('slack_sales', 'Slack digest'),
+ 'issues': '<a href="%s">Potential Problems register (filter: Sales)</a>' % ISSUES},
+]
+
+V_CTX = 'System context without sharing — record-triggered default'
+
+CARDS = []
+CARDS.append('<h3 class="grp">Apps and Lightning pages</h3>')
+CARDS.append(spec('APP-01', 'AEF Sales (Lightning app)', '[[CFG]]', [
+  ('Status', 'Reused from the Data 360 and Agentforce sets; this set adds tabs only [[KC]]'),
+  ('Navigation', 'Home (LP-05 / LP-06), Accounts, Contacts, Opportunities (Pipeline Inspection), Forecasts, Donor Applications, Reports, Dashboards'),
+  ('Utility bar', 'History, Notes (unchanged)'),
+  ('Assigned to', 'PS-01 and PS-02 users through app visibility on their profiles [[AS]]')],
+  deploy='<code>CustomApplication</code>, <code>CustomTab</code>', manual='Confirm app visibility per profile; check the Forecasts tab is visible only once forecasts are enabled', owner=OWN_ADMIN, serves='UC-S1, UC-S2, UC-S3'))
+LP = [
+ ('LP-01', 'Advisor Record Page', 'AEF_Advisor_Record_Page', 'Contact', [
+   'Highlights panel with Dynamic Actions: Log a Call, New Task, New Event, Send Email; “Open Advisor Assistant” (AG-01, existing set) visible only when Agentforce is live',
+   'Dynamic Forms section “Advisor”: CRD Number, Partner Gateway ID, Gateway Access Status, Advisor Since, Account (primary firm)',
+   'Dynamic Forms section “Priority (Data 360)”: CI-05 score and reasons; visibility rule: score is not blank (UCS1-BR-04)',
+   'Related Accounts (Account Contact Relationships with Roles, Start/End Date)',
+   'Related lists: Opportunities, Donor Applications (Advisor), Donor Funds (Advisor), Cases (open first) — a filtered “open cases only” list would use Dynamic Related List – Single [[TBV]]',
+   'Activity timeline'], 'APP-01 org default for Contact; also APP-02 (console) [[PR]]', 'UC-S1', 'UCS1-BR-01, UCS1-BR-03, UCS1-BR-04'),
+ ('LP-02', 'Firm Record Page', 'AEF_Firm_Record_Page', 'Account', [
+   'Dynamic Forms: Firm Type, Firm ID, Partner Gateway Enabled, Stuck Applications',
+   'Firm Flag section shown only when Firm Flag is not blank (UCS2-BR-03); Harbor Trust shows “9 stuck applications”',
+   'Related Contacts (all advisors incl. indirect), Opportunities, Donor Applications, Cases, Entitlements',
+   'Report chart: RPT-S02 filtered to this firm',
+   'Activity timeline'], 'APP-01, APP-02', 'UC-S1, UC-S2, UC-V2', 'UCS1-BR-01, UCS2-BR-03'),
+ ('LP-03', 'Opportunity Record Page', 'AEF_Opportunity_Record_Page', 'Opportunity', [
+   'Path on Stage with key fields and guidance (see Path card)',
+   'Related Record component: linked Donor Application (Status, Gateway Step, Stuck Status, Missing Item)',
+   'Contact Roles, activity timeline, Next Step',
+   'Dynamic Action “Link application” visible when Donor Application is blank (launches a simple lookup edit) [[PR]]'], 'APP-01', 'UC-S2, UC-S3', 'UCS2-BR-04, UCS2-BR-05'),
+ ('LP-04', 'Donor Application Record Page', 'AEF_Donor_Application_Record_Page', 'Donor Application (existing; API name [[TBV]])', [
+   'Path on Gateway Step (Donor and fund details → Investment Policy Statement → Successors and grant preferences → Review and submit)',
+   'Fields: Application Number, Status, Stuck Status, Days Since Gateway Activity, Missing Item, Issue Category, Advisor, Firm, Opportunity, Exception Case',
+   'Files related list (gateway uploads), Cases related list, activity timeline'], 'APP-01 and APP-02 (console assignment)', 'UC-S2, UC-V2, UC-X1', 'UCS2-BR-01, UCX1-BR-03'),
+ ('LP-05', 'RM Home', 'AEF_RM_Home', 'Home', [
+   'List View component: Donor Applications “My stuck applications” (Stuck Status = Stuck or Stalled, owner’s firms) [[PR]]',
+   'Today’s Tasks; Key Deals (my open opportunities)',
+   'Report chart RPT-S02 (my firms, by firm)',
+   'Agentforce panel (existing set) when live'], 'APP-01, RM profile', 'UC-S2, UC-S1', 'UCS2-BR-01, UCS2-BR-02'),
+ ('LP-06', 'Sales Leadership Home', 'AEF_Sales_Leadership_Home', 'Home', [
+   'Dashboard component DB-S01 AEF Sales Leadership',
+   'Report chart RPT-S03 Forecast vs Quota by RM',
+   'List view: Proposal deals with no activity 30+ days (UCS3-BR-04)',
+   'Link to Pipeline Inspection and Forecasts'], 'APP-01, Head of Sales profile (or app-and-profile assignment) [[AS]]', 'UC-S3', 'UCS3-BR-03, UCS3-BR-04'),
+]
+for lid, label, api, obj, comps, assign, ucs, rules in LP:
+    CARDS.append(spec(lid, label, '[[CFG]]', [('API name', '<code>%s</code> [[PR]]' % api), ('Object / type', obj), ('Assignment', assign)],
+        '<h5>Components</h5>' + ul(comps), deploy='<code>FlexiPage</code> (+ <code>CustomApplication</code> action overrides for assignment)',
+        manual='Activate and assign in each org if assignment is not carried by the app metadata [[TBV]]', owner=OWN_ADMIN, serves='%s · %s' % (ucs, rules)))
+
+CARDS.append('<h3 class="grp">Configuration</h3>')
+CARDS.append(spec('cfg-acr', 'Contacts to Multiple Accounts', '[[CFG]]', [
+  ('Feature', L('acr', 'Contacts to Multiple Accounts') + ', object ' + L('acr_obj', 'AccountContactRelation') + ' [[KC]]'),
+  ('Setup', 'Account Settings → “Allow users to relate a contact to multiple accounts”; Roles picklist values Advisor, Branch Lead, Firm Admin [[PR]]'),
+  ('Behaviour', 'Primary account = direct relationship; others indirect. Turning it off deletes indirect relationships. Duplicate matching ignores indirect relationships [[KC]]'),
+  ('History', 'End Date marks past relationships; records are never deleted (UCS1-BR-01) [[PR]]'),
+  ('Data load', 'Existing multi-firm history with Data Loader (not the Data Import Wizard) [[KC]]')],
+  deploy='Not Metadata API for the enablement [[KC]]; Roles picklist values as <code>StandardValueSet</code> or field metadata [[TBV]]', manual='Enable in Account Settings in every org before deploying LP-01/LP-02', owner='AEF Salesforce admin/IT', serves='UC-S1 · UCS1-BR-01, AD-23'))
+CARDS.append(spec('cfg-path', 'Path settings (Opportunity and Donor Application)', '[[CFG]]', [
+  ('Feature', L('path', 'Path') + ': up to 5 key fields and 1,000 characters of guidance per step; per record type [[KC]]'),
+  ('Opportunity path', 'Prospecting (key fields: Advisor contact role, Type) · Needs Analysis (Amount, Close Date) · Proposal (Donor Application, Next Step; guidance: “Confirm the advisor has started the gateway application”) · Negotiation (Donor Application Status) · Closed Won (guidance: “Needs application Submitted or later”, UCS2-BR-05) [[PR]]'),
+  ('Donor Application path', 'Field Gateway Step (picklist 1–4); key fields Missing Item, Last Gateway Activity, Stuck Status [[PR]]'),
+  ('Note', 'Gateway Step must be a picklist for Path; if it is a number today, add a picklist mirror [[TBV]]')],
+  deploy='<code>PathAssistant</code>', manual='Turn on Path in Path Settings per org', owner=OWN_ADMIN, serves='UC-S2 · UCS2-BR-05, UCX1-BR-03'))
+CARDS.append(spec('cfg-forecast', 'Collaborative Forecasts (Pipeline Forecasting)', '[[CFG]]', [
+  ('Feature', L('fc', 'Forecast types') + ' (up to 4 active), ' + L('fc_def', 'definitions') + ' [[KC]]'),
+  ('Forecast type', 'Opportunity Revenue (Amount), Close Date, monthly periods, rollup by role hierarchy (AD-25) [[PR]]'),
+  ('Categories', 'Stage mapping per UCS3-BR-02 set on the StageName picklist values [[PR]]'),
+  ('Quotas', 'Quarterly per RM; demo placeholders Tom $4.0M, Ana $5.0M [[AS]]; loaded as ForecastingQuota data [[TBV]]'),
+  ('Users', 'Forecast-enabled: Ravi Menon (manager), Tom Reyes, Ana Patel'),
+  ('Q4 2026 canon', 'Commit $6.0M (o3), Best Case $2.1M (o1 $1.2M, o5 $0.9M), Closed $0 in Q4, Pipeline Q1 2027 $6.3M. Moving o1 to Negotiation makes Commit $7.2M and Best Case $0.9M')],
+  body='<p>A forecast on a custom currency field would need Opportunity Splits with a custom split type, so AD-25 stays on standard Amount (which is also what Einstein Forecasting uses). [[KC]] [[REC]]</p>',
+  deploy='<code>ForecastingSettings</code> [[TBV]]; quotas are data', manual='Enable forecasts, activate the forecast type, enable forecast users, load quotas (per org)', owner='AEF Salesforce admin/IT', serves='UC-S3 · UCS3-BR-01, UCS3-BR-02, AD-25'))
+CARDS.append(spec('cfg-pi', 'Pipeline Inspection', '[[CFG]]', [
+  ('Feature', L('pi', 'Pipeline Inspection') + ' — metrics, change indicators, push count, deal insights [[KC]]'),
+  ('Prerequisites', 'Opportunity historical trending on; Enterprise Edition or above; on by default only in orgs created Summer ’23 or later [[KC]]'),
+  ('Views', '“My team – this quarter”, “Proposal 30+ days no activity” (UCS3-BR-04), “Closing in 7 days” [[PR]]'),
+  ('Access', 'PS-02 and RMs for their own pipeline (SEC-23) [[PR]]'),
+  ('Not used', 'Pipeline flow chart (needs Revenue Intelligence add-on) [[KC]]')],
+  deploy='Enablement and trending in Setup; settings metadata name [[TBV]]', manual='Turn on Pipeline Inspection and historical trending; create shared views', owner='AEF Salesforce admin/IT', serves='UC-S3 · UCS3-BR-03, UCS3-BR-04, AD-25'))
+CARDS.append(spec('cfg-notify', 'RM alert custom notification type', '[[CFG]]', [
+  ('Purpose', 'Desktop and mobile notification to RMs from FL-S03 and FL-X01'),
+  ('Name', 'Proposed: “AEF RM Alert” — not in the §8 catalogue; listed as gap G-01 in <a href="#a14">a14</a> [[REC]]')],
+  deploy='<code>CustomNotificationType</code>', manual='None', owner=OWN_ADMIN, serves='UC-S1, UC-X1 · UCS1-BR-02, UCX1-BR-02'))
+
+CARDS.append('<h3 class="grp">Flows</h3>')
+CARDS.append(flow('FL-S01', 'Donor Application – Link to Opportunity', 'Donor_Application_Link_Opportunity', 'Record-triggered flow, after save',
+  'Donor Application · created · entry: Opportunity is blank AND Advisor is not blank',
+  V_CTX + '. Why: the record may be created by a gateway user (advisor) who cannot see opportunities; the flow reads one advisor’s open opportunities and writes two lookups only.',
+  [('recApp', 'Record ($Record)', 'In', 'New Donor Application'), ('colRoles', 'Record collection (OpportunityContactRole)', '—', 'Advisor’s primary roles'), ('colOppIds', 'Text collection', '—', 'Opportunity Ids'), ('colOpps', 'Record collection (Opportunity)', '—', 'Open New Donor Fund opportunities'), ('numOpps', 'Number', '—', 'Count of colOpps')],
+  ['<b>Get Records</b> OpportunityContactRole: ContactId = $Record.Advisor, IsPrimary = true → colRoles (advisor link pattern [[TBV]])',
+   '<b>Loop</b> colRoles → <b>Assignment</b> add OpportunityId to colOppIds',
+   '<b>Get Records</b> Opportunity: Id In colOppIds AND IsClosed = false AND Type = “New Donor Fund” → colOpps',
+   '<b>Assignment</b> numOpps = count(colOpps)',
+   '<b>Decision</b> “Exactly one?”: outcome <i>One</i> (numOpps = 1); default <i>None or many</i>',
+   '<i>One</i> → <b>Update Records</b> $Record.Opportunity = colOpps[0].Id; <b>Update Records</b> that Opportunity.Donor Application = $Record.Id',
+   '<i>None or many</i> → <b>Create Records</b> Task: Owner = Firm (Account) owner, WhatId = $Record.Id, Subject “Link application {Application Number} to an opportunity”, Due = today + 1 (UCS2-BR-04)'],
+  'Fault connector on every DML → <b>Send Email</b> core action to the AEF Salesforce admin group with {!$Flow.FaultMessage} and the application number; the application save is not blocked (after-save).',
+  [('One open New Donor Fund opportunity', 'Sarah Chen + o1; new DAP-2026-04471', 'Both lookups set; no task'),
+   ('No opportunity', 'Advisor with none', 'One task to the firm owner RM'),
+   ('Two opportunities', 'Advisor with 2 open', 'Task; no link'),
+   ('Bulk 200 applications', 'Data load', 'No limit errors; one query per element per batch')],
+  DEP_FLOW, 'Activate the flow version in each org', OWN_DEV, 'UC-S2 · UCS2-BR-04'))
+CARDS.append(flow('FL-S02', 'Donor Application – Daily Stuck Check', 'Donor_Application_Daily_Stuck_Check', 'Schedule-triggered flow (daily 06:00 ET)',
+  'Object Donor Application · condition Status In (Started, In Progress) · one interview per record, run in batches by the platform',
+  'System context (schedule-triggered). Running user [[TBV]]: it must be able to read Donor Application and create Tasks; AP-02 needs Case create (see AP-02).',
+  [('$Record', 'Donor Application', 'In', 'Application being checked'), ('varNewStatus', 'Text', '—', 'On track / Stuck / Stalled'), ('colOpenTasks', 'Record collection (Task)', '—', 'Existing open follow-up'), ('varOwnerId', 'Text', '—', 'Firm owner RM')],
+  ['<b>Decision</b> “Activity age”: <i>Stalled</i> Days Since Gateway Activity ≥ 7 · <i>Stuck</i> ≥ 2 · default <i>On track</i> (UCS2-BR-01)',
+   '<b>Assignment</b> varNewStatus per outcome',
+   '<b>Decision</b> “Changed?” varNewStatus ≠ $Record.Stuck Status → <b>Update Records</b> $Record.Stuck Status = varNewStatus',
+   '<i>On track</i> → end',
+   '<i>Stuck / Stalled</i> → <b>Get Records</b> Account (Firm) → varOwnerId = Owner',
+   '<b>Get Records</b> Task: WhatId = $Record.Id AND IsClosed = false AND Subject starts with “Stuck application” → colOpenTasks',
+   '<b>Decision</b> none open → <b>Create Records</b> Task: Owner = varOwnerId, Subject “Stuck application {Application Number} · {Missing Item}”, Priority Normal (Stalled = High), Due today (UCS2-BR-02)',
+   '<i>Stuck / Stalled</i> → <b>Action</b> Apex AP-02 <code>createExceptionCases</code> (applicationId = $Record.Id, isStalled = outcome is Stalled) — bulkified by the platform per batch; AP-02 creates an exception for every Stalled application and for stuck applications in a firm-and-issue group of 5+ (UCV2-BR-01, UCV2-BR-02, canon: 9 at Harbor Trust)',
+   'Firm flag (UCS2-BR-03): refreshed inside AP-02 from an aggregate query, not per interview [[REC]]'],
+  'Fault connector → Send Email to the admin group with application number and fault message; next day’s run retries automatically. Monitor failed interviews in Setup (Paused and Failed Flow Interviews).',
+  [('Idle 3 days', 'DAP-2026-04471 (Last Gateway Activity = today − 3)', 'Stuck; one task for Tom Reyes'),
+   ('Second run next day', 'Same record, task open', 'No duplicate task'),
+   ('Idle 7 days', 'Application at Harbor Trust', 'Stalled; AP-02 creates one exception case'),
+   ('9 stuck at one firm', 'Harbor Trust canon', 'Firm Flag set; parent case 00031215 pattern'),
+   ('Data 360 already set Stuck', 'DA-01 wrote Stuck Status', 'No duplicate task (R-22)'),
+   ('Volume', 'All open applications', 'Completes within limits; schedule-triggered interview limit [[TBV]] (R-30)')],
+  DEP_FLOW, 'Activate; confirm the schedule time zone (ET) and the running user in each org', OWN_DEV, 'UC-S2, UC-V2 · UCS2-BR-01 to 03, UCV2-BR-01, UCV2-BR-02, AD-24'))
+CARDS.append(flow('FL-S03', 'Advisor – Firm Change Handler', 'Advisor_Firm_Change_Handler', 'Record-triggered flow, after save',
+  'Contact · updated · entry: AccountId is changed AND $Record__Prior.AccountId is not blank',
+  V_CTX + '. Why: it closes relationships on a firm the editing user may not own and changes record owner.',
+  [('$Record / $Record__Prior', 'Contact', 'In', 'New and old values'), ('recOldRel', 'AccountContactRelation', '—', 'Old firm relationship'), ('recNewFirm', 'Account', '—', 'New firm (owner)'), ('recOldFirm', 'Account', '—', 'Old firm (owner)')],
+  ['<b>Get Records</b> AccountContactRelation: ContactId = $Record.Id AND AccountId = $Record__Prior.AccountId → recOldRel',
+   '<b>Decision</b> found? <i>Yes</i> → <b>Update Records</b> recOldRel.EndDate = today, IsActive = false; <i>No</i> → <b>Create Records</b> AccountContactRelation (old firm, Roles = Advisor, EndDate = today, IsActive = false). Platform behaviour of the old direct relationship on primary change [[TBV]]',
+   '<b>Get Records</b> Account recNewFirm and recOldFirm',
+   '<b>Update Records</b> $Record.OwnerId = recNewFirm.OwnerId (UCS1-BR-02)',
+   '<b>Action</b> Send Custom Notification (AEF RM Alert) to recNewFirm.OwnerId and recOldFirm.OwnerId: “{Advisor} moved from {old} to {new}”',
+   'No change to open Donor Applications or Cases (they stay with the advisor)'],
+  'Fault → Send Email to admin group; the Contact save is kept (after-save).',
+  [('Advisor moves firm', 'Test advisor from Keystone to Lakeside', 'Old relationship end-dated; owner = Lakeside RM; both RMs notified'),
+   ('Advisor already had an indirect relationship to the new firm', 'Existing ACR', 'No duplicate relationship'),
+   ('Bulk update 200 contacts', 'Data Loader', 'Completes; one notification per contact')],
+  DEP_FLOW, 'Activate', OWN_DEV, 'UC-S1 · UCS1-BR-01, UCS1-BR-02, AD-23'))
+CARDS.append(flow('FL-S04', 'Opportunity – Closed Won Gate', 'Opportunity_Closed_Won_Gate', 'Record-triggered flow, before save',
+  'Opportunity · created or updated · entry: StageName = “Closed Won” AND (ISNEW or StageName is changed)',
+  'System context (before save). Why: must evaluate the linked application regardless of who edits the opportunity.',
+  [('$Record', 'Opportunity', 'In', 'Opportunity being saved'), ('recApp', 'Donor Application', '—', 'Linked application')],
+  ['<b>Decision</b> Donor Application lookup blank → go to error',
+   '<b>Get Records</b> Donor Application Id = $Record.Donor Application → recApp',
+   '<b>Decision</b> recApp.Status In (Started, In Progress) → error; else end (save continues)',
+   '<b>Custom Error</b> element on the Stage field: “Closed Won needs the linked donor application to be Submitted or later (UCS2-BR-05).” Custom Error in before-save flows [[TBV]]; fallback: a validation rule cannot read the lookup’s status without a cross-object formula, which works here (formula on the lookup’s Status field) [[REC]]'],
+  'If Get Records fails, the save fails with the standard flow error; tested before release.',
+  [('Application Submitted', 'o7-style record', 'Closed Won saved'),
+   ('Application In Progress', 'o1 + DAP-2026-04471', 'Save blocked with the message'),
+   ('No application linked', 'Opportunity without lookup', 'Save blocked'),
+   ('Bulk close via Data Loader', '200 rows mixed', 'Valid rows saved, invalid rows error (allOrNone false)')],
+  DEP_FLOW, 'Activate', OWN_DEV, 'UC-S2 · UCS2-BR-05'))
+CARDS.append(flow('FL-S05', 'Weekly Pipeline Digest to Slack', 'Weekly_Pipeline_Digest_Slack', 'Schedule-triggered flow (weekly, Mondays 07:30 ET), no start object',
+  'Runs once per schedule',
+  'System context. Why: the digest totals the whole team and posts as the Slack app (not as a user who may not be connected) [[KC]] per ' + L('slack', 'Send Slack Message') + '.',
+  [('colOpen', 'Record collection (Opportunity)', '—', 'Open opportunities'), ('colFlag', 'Record collection (Opportunity)', '—', 'Proposal, no activity 30+ days'), ('txtDigest', 'Text template', '—', 'Message body'), ('numTom / numAna…', 'Currency', '—', 'Totals by owner (loop)')],
+  ['<b>Get Records</b> Opportunity: IsClosed = false → colOpen',
+   '<b>Loop</b> colOpen → <b>Assignment</b> add Amount to the owner’s total; count by Forecast Category',
+   '<b>Get Records</b> Opportunity: StageName = Proposal AND LastActivityDate ≤ today − 30 (formula resource) → colFlag (UCS3-BR-04)',
+   '<b>Assignment</b> txtDigest: “Team pipeline $14.4M · Tom $7.5M · Ana $6.9M · Commit $6.0M · Best Case $2.1M · Flagged: Client DAF bundle (James Wu) 41 days” with record links; no donor names (SEC-10) [[PR]]',
+   '<b>Action</b> Send Slack Message: workspace = AEF, conversation = #aef-sales-leadership, post as Slack app, message = txtDigest (≤ 4,000 characters recommended) [[KC]]'],
+  'Fault → Send Email to the admin group (“Weekly digest not posted”) with the fault message; no retry.',
+  [('Normal week', 'Canon o1–o7', 'One message with $14.4M and the o5 flag'),
+   ('Slack disconnected', 'Workspace not connected', 'Fault email; no partial post'),
+   ('No flagged deals', 'All active', 'Message says “No stalled proposals”')],
+  DEP_FLOW, 'Connect Slack in each org; invite the app to #aef-sales-leadership; activate', OWN_DEV, 'UC-S3 · UCS3-BR-04, AD-32, INT-08'))
+
+CARDS.append('<h3 class="grp">Reports and dashboards</h3>')
+for rid, name, defn, ucs in [
+  ('RPT-S01', 'Advisor Pipeline by Stage', 'Opportunities report: open, grouped by Stage then Owner; sum Amount; chart: stacked bar. Name reused from the Agentforce demo [[KC]]', 'UC-S3'),
+  ('RPT-S02', 'Applications Started, Not Submitted', 'Donor Applications report: Status In (Started, In Progress), grouped by Firm then Stuck Status; count; chart on LP-05 and LP-02. Name reused [[KC]]', 'UC-S2'),
+  ('RPT-S03', 'Forecast vs Quota by RM', 'Forecast/quota reporting by RM for the quarter (forecast report type availability [[TBV]]); alternative: Opportunities by Owner with quota as a custom summary [[REC]]', 'UC-S3'),
+  ('DB-S01', 'AEF Sales Leadership', 'Dynamic dashboard (runs as viewer): pipeline by RM (RPT-S01), stuck applications by firm (RPT-S02), forecast vs quota (RPT-S03). Dynamic dashboards need Manage Dynamic Dashboards and can’t be subscribed to [[KC]]', 'UC-S3')]:
+    CARDS.append(spec(rid, name, '[[CFG]]', [('Definition', defn), ('Folder', 'AEF Sales Reports (shared with PS-01/PS-02 users) [[PR]]')],
+        deploy='<code>Report</code> / <code>Dashboard</code> + <code>ReportFolder</code>/<code>DashboardFolder</code>', manual='Share folders per org; set the dashboard running user to “viewer”', owner='AEF Salesforce admin/IT', serves=ucs))
+
+
+def html():
+    o = ['<div class="tpanel" id="sales" role="tabpanel" aria-labelledby="t-sales" hidden><div class="wrap">']
+    o.append('<p class="intro">Sales Cloud gives RMs one view of advisors and firms, connects opportunities to gateway applications so stuck work surfaces every morning, and gives the Head of Sales Pipeline Inspection and forecasts. Everything here is Configuration except AP-02, which lives in the Service tab. [[REC]]</p>')
+    o.append(subnav([('a4-sales', 'a4 Sales features'), ('a7-sales', 'a7 By use case'), ('uc-s1', 'UC-S1'), ('uc-s2', 'UC-S2'), ('uc-s3', 'UC-S3'), ('a16-sales', 'a16 Build cards')]))
+    o.append(sec('a4-sales', 'a4', 'Sales Cloud feature architecture', 'Twelve standard Sales Cloud capabilities cover the three Sales use cases; two newer options are deliberately not used.', feat_table(FEATS)))
+    o.append(sec('a7-sales', 'a7', 'Technical architecture by use case · Sales', 'Each use case below is a build sheet: rules, products, data, processing, integrations, screens, dependencies and steps.', ''.join(uc(d) for d in UCS)))
+    o.append(sec('a16-sales', 'a16', 'Build specification · Sales', 'Cards for APP-01, LP-01 to LP-06, the Sales configuration, FL-S01 to FL-S05 and the Sales reports. Expand a card for its build detail.', specbar() + ''.join(CARDS)))
+    o.append('</div></div>')
+    return ''.join(o)
